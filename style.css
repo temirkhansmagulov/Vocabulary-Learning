@@ -1541,3 +1541,107 @@ main.wrap {
 .cmpt th::first-letter {
   text-transform: uppercase;
 }
+
+/* new words */
+.stack {
+  display: grid;
+  gap: 8px;
+}
+.between {
+  justify-content: space-between;
+}
+.headword {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.spkb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 22px;
+}
+.info summary {
+  padding: 6px 0;
+}
+.info > div {
+  display: grid;
+  gap: 10px;
+  padding: 8px 0;
+}
+.opts [data-choose] {
+  min-height: 56px;
+  font-size: 18px;
+}
+.hearit .pri {
+  font-size: 20px;
+  min-height: 64px;
+  padding-inline: 26px;
+}
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.slots span {
+  display: flex;
+  gap: 5px;
+}
+.slots i {
+  font-style: normal;
+  text-align: center;
+  width: 24px;
+  height: 40px;
+  border-bottom: 3px solid var(--line);
+}
+.slots.good {
+  color: var(--ok);
+}
+.slots.good i {
+  border-color: var(--ok);
+}
+.tiles2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tiles2 button {
+  width: 50px;
+  height: 54px;
+  padding: 0;
+  font-size: 24px;
+}
+.tiles2 button:disabled {
+  opacity: 0.25;
+}
+.card:focus {
+  outline: none;
+}
+/* the main button stays in sight on a small screen */
+.stack:has(> #next) {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 8px 0 calc(12px + env(safe-area-inset-bottom));
+  margin-bottom: -14px;
+}
+.inlesson .pic {
+  font-size: 60px;
+}
+@media (max-width: 719px) {
+  body.inlesson {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .inlesson nav {
+    display: none;
+  }
+  .inlesson #toast {
+    top: calc(74px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+}

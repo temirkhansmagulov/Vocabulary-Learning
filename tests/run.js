@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ localStorage: {} });
-for (const f of ['memory', 'storage', 'i18n', 'answers', 'help']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
@@ -39,7 +39,43 @@ const second = run('step(first, 3, first.due, 0.5)');
 assert(second.due - first.due > first.due - 100);
 assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
 
-// every text the pages ask for exists
+// new words: groups, the order of questions, answer options and letters
+const words = content.words;
+ctx.ids = (n) => Array.from({ length: n }, (_, i) => 'w' + i);
+for (const [n, sizes] of [[0, ''], [1, '1'], [3, '3'], [4, '2,2'], [5, '3,2'], [6, '3,3'], [7, '3,2,2']])
+  assert.equal(run(`groupWords(ids(${n})).map((g) => g.length).join()`), sizes, `${n} words`);
+for (let i = 0; i < 200; i++) {
+  assert.notEqual(run(`nextWord(['a', 'b', 'c'], () => 1, ['c', 'a'])`), 'a');
+  assert.equal(run(`nextWord(['a', 'b', 'c'], () => 1, ['a', 'b'], 'a')`), 'c');
+}
+assert.equal(run(`nextWord(['a'], () => 1, ['a'], 'a')`), 'a');
+ctx.words = words;
+ctx.syn = content.synonyms;
+for (const w of words) {
+  ctx.w = w;
+  for (const kind of ['meaningOptions(w, words, () => false, syn)', 'wordOptions(w, words, syn)']) {
+    const list = run(kind).map((id) => words.find((x) => x.id === id));
+    assert.equal(new Set(list.map((x) => (kind[0] === 'm' ? x.russian : x.word))).size, 4, `${w.id}: ${kind}`);
+    assert.equal(list.filter((x) => x.id === w.id).length, 1);
+    for (const x of list) {
+      ctx.x = x;
+      if (x !== w) assert(!run('tooClose(w, x, syn)'), `${w.id} and ${x.id} are both right`);
+      if (x !== w && kind[0] === 'w') assert.notEqual(x.ipa, w.ipa);
+    }
+  }
+  const tiles = [...run('letterTiles(w.word)')];
+  for (const l of w.word.replace(/[^a-z]/gi, '')) {
+    assert(tiles.includes(l), `${w.id}: no letter ${l}`);
+    tiles.splice(tiles.indexOf(l), 1);
+  }
+  assert(tiles.length <= 2);
+}
+
+// every text the pages ask for exists, and none is written twice
+for (const block of fs.readFileSync(path.join(root, 'js', 'i18n.js'), 'utf8').split(/^  (?=\w+: \{$)/m)) {
+  const keys = [...block.matchAll(/^    (\w+):/gm)].map((m) => m[1]);
+  assert.equal(keys.filter((k, i) => keys.indexOf(k) !== i).join(), '', 'js/i18n.js: written twice');
+}
 const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('');
 const texts = run('Object.keys(TEXT.en)');
 for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g)) assert(texts.includes(key), `js/i18n.js: no text "${key}"`);

@@ -20,6 +20,7 @@
 | Reading backups | `js/backup.js` |
 | Screens and lessons | `js/app.js` |
 | Word lists, search and filters | `js/app.js`, from “слова: страницы” |
+| The lesson with new words: steps, order, answer options | `js/lesson.js` (screens in `js/app.js`, “new words”) |
 | Answer checking | `js/answers.js` |
 | Revision schedule | `js/memory.js` |
 | How progress is saved | `js/storage.js` |

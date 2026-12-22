@@ -19,7 +19,7 @@
       return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5);
     },
     wk = (d) => Math.floor((d + 3) / 7);
-  let P, L, used, recent, tests, sents, opt, checked, miles;
+  let P, L, used, recent, tests, sents, opt, checked, miles, begun;
   function read() {
     P = get('p', {});
     L = get('log', {});
@@ -30,6 +30,7 @@
     opt = { day: 6, ...get('opt', {}) };
     checked = get('checked', {});
     miles = get('miles', {});
+    begun = get('begun', {});
     drills = get('drills', []);
   }
   const mixd = (w) => {
@@ -94,14 +95,19 @@
   const freshAll = () =>
     waiting()
       .filter((c) => !tooEarly(c))
-      .sort((a, b) => levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id));
+      .sort((a, b) => stepOf(b.id) - stepOf(a.id) || levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id));
+  // How many steps of the lesson a new word has finished
+  const stepOf = (id) => begun[id]?.k || 0;
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
   let view = 'today',
     q = [],
     done = 0,
     shown = null,
     sess = [],
-    mode = 'home', // home, study (kind: rev or new), sentences, check, test
+    mode = 'home', // home, study, sentences, check, test
+    lesson = null, // the lesson with new words, see «new words»
+    taught = [], // words finished in this lesson
+    muted = false, // no listening questions until the lesson ends
     undo = null,
     deck = null,
     drills = [],
@@ -199,6 +205,8 @@
     showTranslation: '👁️',
     hideTranslation: '🙈',
     showEnglish: '🔄',
+    cantListen: '🔇',
+    eraseLetter: '⌫',
     dontKnowIt: '❌',
     knowIt: '✅',
     forgot: '😕',
@@ -243,8 +251,10 @@
     esc(c.example).replace(/\[(.+?)\]/, (_, w) =>
       open ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
     );
+  // The two sides of a card in a deck
   const front = (c) =>
     `${pic(c)}${en(c)}<p lang="en">${esc(c.definition)}</p><p class="sent" lang="en">${cz(c, 1)}</p>`;
+  const back = (c) => `${pic(c)}<p class="ru">${esc(c.russian)}</p><p class="sent">${esc(c.exampleRu)}</p>`;
   // Other cards with the same spelling. In lessons only meanings the learner has already started, as plain text;
   // while browsing all of them, as buttons.
   const sameSpelling = new Map(); // filled once, because comparing every word with every other is slow
@@ -270,7 +280,6 @@
       )
       .join('')}</div>`;
   };
-  const back = (c) => `${pic(c)}<p class="ru">${esc(c.russian)}</p><p class="sent">${esc(c.exampleRu)}</p>`;
   const full = (c) =>
     `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${esc(c.note)}</p>${otherMeanings(c)}`;
 
@@ -388,23 +397,26 @@
     shown = null;
     undo = null;
     mode = 'home';
+    clearTimeout(lessonTimer);
+    lesson = null;
+    taught = [];
+    muted = false;
   }
   // The learner chooses: revise words, learn new ones or make sentences. More than the daily plan is always possible.
   function begin(what) {
     if (what === 'new' && !freshAll().length) return go('goals');
     build();
     mode = what === 'sentences' ? what : 'study';
-    if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type', rate: 1 }));
-    if (what === 'new')
-      q = freshAll()
-        .slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3)
-        .map((c) => ({ id: c.id, k: 'intro' }));
-    if (mode === 'study' && !q.length) mode = 'home';
+    if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type' }));
+    if (what === 'new') startLesson(freshAll().slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3));
+    if (mode === 'study' && !q.length && !lesson) mode = 'home';
     go('today');
     if (view === 'today') scrollTo(0, 0);
+    sayQuestion();
   }
   // Quick check: one topic, or 50 words mixed from the learner's goals
   function quick(set) {
+    build();
     const seen = (c) => checked['w:' + c.id];
     if (set) {
       const all = WORDS.filter((c) => c.set === set && !P[c.id]),
@@ -429,13 +441,11 @@
     q = q.map((c) => ({ id: c.id, k: 'check' }));
     checked[set || 'goals'] = 1;
     put('checked', checked);
-    done = 0;
-    shown = null;
-    undo = null;
     go('today');
   }
   const toCheck = () => freshAll().filter((c) => !checked['w:' + c.id]).length;
   function test() {
+    build();
     const all = learn().filter((c) => !P[c.id].known),
       mix = (a) =>
         a
@@ -449,16 +459,14 @@
       pick = [...a, ...b, ...nw.slice(10, 20 - b.length)];
     mode = 'test';
     q = mix(pick).map((c) => ({ id: c.id, k: 'type', test: 1 }));
-    done = 0;
-    shown = null;
-    undo = null;
-    sess = [];
     go('today');
   }
   const canTest = () =>
     learn().filter((c) => !P[c.id].known).length >= 10 && (!tests.length || T() - tests.at(-1).d >= 6);
 
   function today() {
+    wide();
+    if (lesson) return drawLesson();
     const it = q[0],
       c = it && BY.get(it.id),
       total = done + q.length,
@@ -484,29 +492,199 @@
     }
     let h;
     const due1 = (g) => {
-      if (!it.rate) return '';
       const n = step(P[c.id], g, T(), 0.5).due - T();
       return `<small>${tr('inDays', n)}</small>`;
     };
     if (it.k === 'check')
       h = `${kind('blue', '🤔', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button>`;
-    else if (it.k === 'intro')
-      h = `${kind('learning', '✨', tr('newWord'))}${shown ? back(c) : front(c)}<button class="quiet" style="align-self:start" data-a="turn">${shown ? lab('showEnglish') : lab('showTranslation')}</button><div class="end" style="display:grid;gap:10px">${snd(c)}<p class="mut small"><span aria-hidden="true">🗣️</span> ${tr('repeatAloud')}</p><div class="g"><button class="pri" data-a="met">${tr('next')}${ARROW}</button><button data-a="knew">${lab('alreadyKnow')}</button></div></div>`;
     else if (it.k === 'flip')
       h = shown
         ? `${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
         : `${kind('active', '🧠', tr('recall'))}${en(c)}<p class="sent" lang="en">${cz(c, 1)}</p><div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button><button data-say="${esc(c.word)}">${lab('listen')}</button></div>`;
-    else if (!shown)
-      h = `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p>${it.test ? '' : `<div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div>`}<form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button>${it.test ? '' : `<button type="button" data-a="hint">${lab('hint')}</button>`}<button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
+    else if (!shown) h = typeCard(c, it.test);
     else
-      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 && it.rate ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
-    $('st').innerHTML =
-      hi +
-      m +
-      `<div class="card" ${{ flip: shown ? '' : 'data-tap="peek"', intro: 'data-tap="turn"' }[it.k] || ''}>${h}</div>`;
+      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${it.test ? '' : due1(shown.g)}</button>${shown.g > 1 && !it.test ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
+    $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
     credit();
     if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
   }
+  function typeCard(c, isTest) {
+    return `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p>${isTest ? '' : `<div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div>`}<form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button>${isTest ? '' : `<button type="button" data-a="hint">${lab('hint')}</button>`}<button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
+  }
+
+  // ---------- new words: js/lesson.js decides the order and the options, here are the screens
+  let lessonTimer;
+  function startLesson(cards) {
+    if (!cards.length) return;
+    const ids = cards.map((c) => c.id);
+    lesson = { ids, groups: groupWords(ids), asked: [], missed: null, item: null };
+    lesson.item = nextItem();
+  }
+  const canHear = () => {
+    if (muted || !window.speechSynthesis) return false;
+    const voices = speechSynthesis.getVoices(); // empty while the browser is still loading them
+    return !voices.length || voices.some((v) => /^en/i.test(v.lang));
+  };
+  function nextItem() {
+    const { groups, asked, missed } = lesson;
+    while (groups.length && groups[0].every((id) => P[id])) groups.shift();
+    if (!groups.length) return null;
+    const left = groups[0].filter((id) => !P[id]),
+      id = left.find((id) => !stepOf(id)) ?? nextWord(left, stepOf, asked, missed),
+      c = BY.get(id),
+      item = { id, k: LESSON_STEPS[stepOf(id)] };
+    if (item.k === 'meaning')
+      item.options = meaningOptions(c, WORDS, (x) => !!P[x.id] || lesson.ids.includes(x.id), SYNONYMS);
+    if (item.k === 'hear') item.options = wordOptions(c, WORDS, SYNONYMS);
+    if (item.k === 'build') Object.assign(item, { tiles: letterTiles(c.word), used: [] });
+    return item;
+  }
+  // The word is played when its card opens, except where that would give the answer away
+  function sayQuestion() {
+    const it = lesson?.item;
+    if (it && view === 'today' && !it.res && ['meet', 'meaning', 'hear'].includes(it.k) && canHear())
+      speak(BY.get(it.id).word);
+  }
+  function nextQuestion() {
+    clearTimeout(lessonTimer);
+    if (!lesson) return;
+    lesson.asked.push(lesson.item.id);
+    lesson.item = nextItem();
+    if (!lesson.item) lesson = null;
+    today();
+    if (view === 'today') scrollTo(0, 0);
+    sayQuestion();
+  }
+  function remember(id, grade, known) {
+    P[id] = { ...step(null, grade, T(), (id.charCodeAt(0) % 7) / 7), ...(known && { known }) };
+    delete begun[id];
+    put('p', P);
+    put('begun', begun);
+  }
+  // After a right answer the lesson goes on by itself. info.stay: there is something to read first
+  function settle(ok, info = {}) {
+    const it = lesson.item,
+      was = begun[it.id];
+    if (it.res) return;
+    undo = null;
+    it.res = { ok, ...info };
+    if (!ok) {
+      begun[it.id] = { ...was, m: (was.m || 0) + 1 };
+      lesson.missed = it.id;
+    } else if (it.k !== LESSON_STEPS.at(-1)) begun[it.id] = { ...was, k: was.k + 1 };
+    else {
+      remember(it.id, info.g === 2 || was.m > 1 ? 2 : 3);
+      day().n++;
+      put('log', L);
+      sess.push(it.id);
+      taught.push(it.id);
+    }
+    put('begun', begun);
+    today();
+    const word = BY.get(it.id).word,
+      sound = canHear() && it.k !== 'hear';
+    if (sound) speak(word);
+    if (ok && !info.stay) lessonTimer = setTimeout(nextQuestion, (sound ? 1200 : 900) + word.length * 40);
+  }
+  const speaker = (c) =>
+    `<button class="spkb" data-say="${esc(c.word)}" aria-label="${tr('listen')}"><span aria-hidden="true">🔊</span></button>`;
+  const headword = (c) => `<div class="headword"><p class="big" lang="en">${esc(c.word)}</p>${speaker(c)}</div>`;
+  // Notes about reading are on the card itself, the others behind «More»
+  const aboutReading = (c) => /чита|слышн|ударение/.test(c.note);
+  const wordCard = (c) =>
+    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div>${aboutReading(c) ? `<p class="note small">${esc(c.note)}</p>` : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">/${esc(c.ipa)}/ <span class="small">${tr('pos')[c.pos]}</span></p><p lang="en">${esc(c.definition)}</p>${c.note && !aboutReading(c) ? `<p class="note small">${esc(c.note)}</p>` : ''}${snd(c)}</div></details>`;
+  const options = (it, label, lang, cls = '') =>
+    `<div class="opts ${cls}">${it.options
+      .map((id) => {
+        const right = it.res && id === it.id;
+        return `<button class="${right ? 'yes' : ''}" data-choose="${esc(id)}" ${it.res ? 'disabled' : ''} lang="${lang}">${right ? '✅ ' : ''}${esc(label(BY.get(id)))}</button>`;
+      })
+      .join('')}</div>`;
+  const dontKnow = (it) => (it.res ? '' : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`);
+  const asks = (c) =>
+    `${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p>`;
+  function slots(c, it) {
+    let n = 0;
+    return `<p class="slots ${it.res ? 'good' : ''}" lang="en" aria-label="${esc(it.used.map((i) => it.tiles[i]).join('')) || tr('answer')}">${c.word
+      .split(' ')
+      .map(
+        (w) =>
+          `<span>${[...w].map((x) => (isLetter(x) ? `<i>${it.used.length > n ? it.tiles[it.used[n++]] : (n++, '')}</i>` : `<b>${x}</b>`)).join('')}</span>`,
+      )
+      .join('')}</p>`;
+  }
+  const VIEWS = {
+    meet: (c) =>
+      `${kind('learning', '✨', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button><button class="quiet" data-a="knew">${lab('alreadyKnow')}</button></div>`,
+    meaning: (c, it) =>
+      `${kind('blue', '🤔', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, language)}${dontKnow(it)}</div>`,
+    hear: (c, it) =>
+      canHear()
+        ? `${kind('blue', '👂', tr('listenChoose'))}<div class="row hearit"><button class="pri" data-say="${esc(c.word)}">${lab('listen')}</button><button data-say="${esc(c.word)}" data-slow="1">${lab('slower')}</button></div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
+        : `${kind('blue', '🤔', tr('chooseWord'))}${asks(c)}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${dontKnow(it)}</div>`,
+    build: (c, it) =>
+      `${kind('blue', '🧩', tr('buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${x}</button>`).join('')}</div>${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
+    type: (c, it) =>
+      it.res
+        ? `${kind('blue', '✍️', tr('writeIt'))}${asks(c)}<p class="slots good" lang="en">${esc(c.word)}</p>`
+        : typeCard(c),
+  };
+  function lessonCard(it) {
+    const c = BY.get(it.id),
+      { res } = it;
+    if (!res || (res.ok && !res.stay))
+      return VIEWS[it.k](c, it) + (res ? `<p class="sr" role="status">${tr('right')}</p>` : '');
+    const chosen = res.chosen && BY.get(res.chosen),
+      note = chosen
+        ? tr('youChose', `<span lang="en">${esc(chosen.word)}</span> – ${esc(chosen.russian)}`)
+        : res.a
+          ? tr('youWrote', esc(res.a))
+          : '';
+    return `<p class="verdict v${res.ok ? 2 : 1}" role="status"><b>${res.ok ? `🟡 ${tr('almost')} ${res.t}` : `❌ ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
+  }
+  function drawLesson() {
+    const { ids, item } = lesson,
+      finished = ids.filter((id) => P[id]).length,
+      steps = ids.reduce((n, id) => n + (P[id] ? LESSON_STEPS.length : stepOf(id)), 0),
+      tiles = document.activeElement?.closest?.('.tiles2');
+    $('st').innerHTML =
+      `<div class="meter"><span>${tr('counter', tr('session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / LESSON_STEPS.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div><div class="card" tabindex="-1">${lessonCard(item)}</div>`;
+    credit();
+    const waits = item.res && (!item.res.ok || item.res.stay);
+    (waits || item.k === 'meet'
+      ? $('next')
+      : (!item.res && (item.k === 'type' ? $('ans') : tiles && document.querySelector('.tiles2 :enabled'))) ||
+        document.querySelector('#st .card')
+    ).focus({ preventScroll: true });
+  }
+  function choose(id) {
+    const it = lesson?.item;
+    if (it && !it.res) settle(id === it.id, { chosen: id });
+  }
+  function putLetter(i) {
+    const it = lesson?.item;
+    if (!it || it.res || it.used.includes(i)) return;
+    it.used.push(i);
+    const word = [...BY.get(it.id).word].filter(isLetter).join(''),
+      mine = it.used.map((n) => it.tiles[n]).join('');
+    if (mine.length < word.length) today();
+    else settle(mine === word, { a: mine });
+  }
+  // On a computer: 1–4 choose an answer, letters and Backspace build the word
+  document.addEventListener('keydown', (e) => {
+    const it = lesson?.item;
+    if (!it || it.res || view !== 'today' || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea'))
+      return;
+    if (it.options?.[+e.key - 1]) choose(it.options[+e.key - 1]);
+    else if (it.k === 'build' && e.key === 'Backspace') act.erase();
+    else if (it.k === 'build') {
+      const i = it.tiles.findIndex((x, n) => x.toLowerCase() === e.key.toLowerCase() && !it.used.includes(n));
+      if (i >= 0) putLetter(i);
+    }
+  });
+  // In a lesson the bottom menu is hidden, so the card has more room
+  const wide = () => document.body.classList.toggle('inlesson', view === 'today' && (!!lesson || q.length > 0));
+
   // Before the very first lesson the app asks for a name and a colour
   const meeting = () =>
     mode === 'home' &&
@@ -531,7 +709,7 @@
       return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', learn().filter((c) => P[c.id].known).length, opt.day)}</p><div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     const top =
       mode === 'study'
-        ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
+        ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr('nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
         : praise();
     return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${toCheck() ? `<button data-quick="">${lab('quickCheck')}</button>` : ''}</div>`;
   }
@@ -540,7 +718,8 @@
     const x = day(),
       n = due().length,
       left = Math.min(opt.day - x.n, freshAll().length),
-      free = freshAll().length;
+      free = freshAll().length,
+      started = freshAll().filter((c) => stepOf(c.id)).length;
     const card = (what, icon, name, note, state) =>
       `<button class="pickme ${state}" ${state === 'off' ? 'disabled' : `data-do="${what}"`}><span class="tic" aria-hidden="true">${icon}</span><span><b>${name}</b><span>${note}</span></span><span class="arr" aria-hidden="true">${state === 'off' ? '' : '›'}</span></button>`;
     const list = [
@@ -560,7 +739,9 @@
           : left > 0
             ? paused()
               ? tr('reviseFirst')
-              : tr('newLeft', left)
+              : started
+                ? tr('newContinue', started)
+                : tr('newLeft', left)
             : tr(x.n ? 'newDone' : 'newExtra', x.n),
         !free ? (waiting().length || WORDS.every((c) => P[c.id]) ? 'off' : '') : left > 0 && !n ? 'go' : '',
       ),
@@ -575,6 +756,8 @@
     ];
     return `<div class="picks">${list.join('')}</div>`;
   }
+  const sayWord = (c) =>
+    `<button class="sw" data-say="${esc(c.word)}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk" aria-hidden="true">🔊</span></button>`;
   // Own sentences: a few words to use, another few on request
   let wordsFrom = 0,
     draft = ''; // typed but not saved yet
@@ -591,10 +774,10 @@
       start = wordsFrom * size >= pool.length ? (wordsFrom = 0) : wordsFrom * size,
       ws = pool.slice(start, start + size),
       past = sents.slice(-5).reverse();
-    return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">${kind('active', '✍️', tr('doSentences'))}<button class="quiet" data-a="home" aria-label="${tr('leave')}">✕</button></div><p>${tr('writeSentences')}</p><div class="row">${ws.map((c) => `<button class="sw" data-say="${esc(c.word)}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk" aria-hidden="true">🔊</span></button>`).join('')}</div>${pool.length > size ? `<button class="quiet" style="justify-self:start;align-self:start" data-a="otherWords"><span aria-hidden="true">🔀</span> ${tr('otherWords')}</button>` : ''}<form id="own" style="display:grid;gap:10px"><textarea id="txt" rows="5" lang="en" aria-label="${tr('yourSentences')}" placeholder="${tr('yourSentences')}">${esc(draft)}</textarea><div class="row"><button class="pri">${lab('saveCheck')}</button><button type="button" class="out" data-a="talk">${lab('talk')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg></button></div><p id="fix" class="note" style="white-space:pre-wrap" hidden></p></form>${past.length ? `<details><summary>${tr('pastSentences')}</summary>${past.map((x) => `<p lang="en" class="note" style="margin-top:8px;white-space:pre-wrap">${esc(x.t)}</p>`).join('')}</details>` : ''}</div>`;
+    return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">${kind('active', '✍️', tr('doSentences'))}<button class="quiet" data-a="home" aria-label="${tr('leave')}">✕</button></div><p>${tr('writeSentences')}</p><div class="row">${ws.map(sayWord).join('')}</div>${pool.length > size ? `<button class="quiet" style="justify-self:start;align-self:start" data-a="otherWords"><span aria-hidden="true">🔀</span> ${tr('otherWords')}</button>` : ''}<form id="own" style="display:grid;gap:10px"><textarea id="txt" rows="5" lang="en" aria-label="${tr('yourSentences')}" placeholder="${tr('yourSentences')}">${esc(draft)}</textarea><div class="row"><button class="pri">${lab('saveCheck')}</button><button type="button" class="out" data-a="talk">${lab('talk')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg></button></div><p id="fix" class="note" style="white-space:pre-wrap" hidden></p></form>${past.length ? `<details><summary>${tr('pastSentences')}</summary>${past.map((x) => `<p lang="en" class="note" style="margin-top:8px;white-space:pre-wrap">${esc(x.t)}</p>`).join('')}</details>` : ''}</div>`;
   }
   function answer(a) {
-    const it = q[0],
+    const it = lesson?.item || q[0],
       c = BY.get(it.id),
       res = checkAnswer(a, c, SYNONYMS);
     if (res === 'synonym') {
@@ -612,6 +795,7 @@
       g = 2;
       t = tr('oneLetter');
     }
+    if (lesson) return settle(g > 1, { g, t, a: a.trim(), stay: g === 2 });
     shown = { g, t, a: a.trim() };
     today();
   }
@@ -638,27 +822,20 @@
         put('tests', tests);
       }
     } else {
-      if (it.rate) {
-        const d = day();
-        if (P[c.id]) {
-          d.r++;
-          if (g > 1) d.ok++;
-          recent.push(g > 1 ? 1 : 0);
-          recent = recent.slice(-40);
-        } else d.n++;
-        const seed = ((c.id.charCodeAt(0) * 7) % 11) / 11;
-        P[c.id] = { ...step(P[c.id], g, T(), seed) };
-        if (g === 1) P[c.id].known = false;
-        sess.push(c.id);
-        put('p', P);
-        put('log', L);
-        put('recent', recent);
-      }
-      if (g === 1) q.splice(Math.min(3, q.length), 0, { id: c.id, k: it.k, first: it.first });
-      else {
-        done++;
-        if (it.first) q.splice(Math.min(3, q.length), 0, { id: c.id, k: 'type', rate: 1 });
-      }
+      const d = day(),
+        seed = ((c.id.charCodeAt(0) * 7) % 11) / 11;
+      d.r++;
+      if (g > 1) d.ok++;
+      recent.push(g > 1 ? 1 : 0);
+      recent = recent.slice(-40);
+      P[c.id] = { ...step(P[c.id], g, T(), seed) };
+      if (g === 1) P[c.id].known = false;
+      sess.push(c.id);
+      put('p', P);
+      put('log', L);
+      put('recent', recent);
+      if (g === 1) q.splice(Math.min(3, q.length), 0, { id: c.id, k: it.k });
+      else done++;
     }
     shown = null;
     today();
@@ -1393,6 +1570,9 @@
       'p',
       more(d.p, P, (x) => (x.n || 0) * 1e6 + (x.last || 0)),
     );
+    const merged = get('p', {}),
+      unfinished = Object.entries(more(d.begun || {}, begun, (x) => x.k)).filter(([id]) => !merged[id]);
+    put('begun', Object.fromEntries(unfinished));
     put(
       'log',
       more(d.log || {}, L, (x) => x.r + x.n),
@@ -1638,6 +1818,7 @@
     $('stage').hidden = page !== 'today';
     $('pg').hidden = page === 'today';
     page === 'today' ? today() : PAGE[page](id);
+    wide();
   }
   function go(route, replace) {
     if (!exists(route)) route = 'words';
@@ -1707,26 +1888,30 @@
       shown = {};
       today();
     },
-    turn() {
-      shown = shown ? null : {};
-      today();
-    },
     met() {
-      const it = q.shift();
+      begun[lesson.item.id] = { k: 1 };
+      put('begun', begun);
       undo = null;
-      shown = null;
-      q.splice(Math.min(2, q.length), 0, { id: it.id, k: 'flip', first: 1 });
-      today();
+      nextQuestion();
     },
+    // A known word gives its place in the lesson to another one
     knew() {
-      undo = JSON.stringify({ q, done, P, L, recent, sess });
-      const id = q.shift().id;
-      P[id] = { ...step(null, 4, T(), (id.charCodeAt(0) % 7) / 7), known: true };
-      put('p', P);
-      const inq = new Set(q.map((x) => x.id)),
-        n = freshAll().find((c) => !inq.has(c.id));
-      if (n) q.push({ id: n.id, k: 'intro' });
-      shown = null;
+      undo = JSON.stringify({ q, done, P, L, recent, sess, lesson, begun });
+      const { ids, groups, item } = lesson;
+      remember(item.id, 4, true);
+      const other = freshAll().find((c) => !ids.includes(c.id));
+      for (const list of [ids, groups[0]]) list.splice(list.indexOf(item.id), 1, ...(other ? [other.id] : []));
+      nextQuestion();
+    },
+    nextQuestion,
+    cantListen() {
+      muted = true;
+      hush();
+      today();
+      toast(tr('readingNow'));
+    },
+    erase() {
+      lesson.item.used.pop();
       today();
     },
     no() {
@@ -1739,16 +1924,15 @@
       today();
     },
     yes() {
-      undo = JSON.stringify({ q, done, P, L, recent, sess });
+      undo = JSON.stringify({ q, done, P, L, recent, sess, begun });
       const id = q.shift().id;
-      P[id] = { ...step(null, 4, T(), (id.charCodeAt(0) % 7) / 7), known: true };
-      put('p', P);
+      remember(id, 4, true);
       done++;
       shown = null;
       today();
     },
     hint() {
-      const it = q[0],
+      const it = lesson?.item || q[0],
         w = formInExample(BY.get(it.id));
       it.hint = (it.hint || 0) + 1;
       $('hint').hidden = false;
@@ -1756,11 +1940,14 @@
       $('ans').focus();
     },
     give() {
-      answer('');
+      if (lesson) settle(false);
+      else answer('');
     },
     undo() {
       const u = JSON.parse(undo);
-      ({ q, done, P, L, recent, sess } = u);
+      clearTimeout(lessonTimer);
+      ({ q, done, P, L, recent, sess, lesson = null, begun = begun } = u);
+      put('begun', begun);
       undo = null;
       shown = null;
       put('p', P);
@@ -1769,10 +1956,12 @@
       today();
     },
     home() {
+      const saved = lesson?.ids.some((id) => !P[id] && stepOf(id));
       build();
       go('today');
       today();
       scrollTo(0, 0);
+      if (saved) toast('💾 ' + tr('lessonSaved'));
     },
     otherWords() {
       wordsFrom++;
@@ -1936,7 +2125,9 @@
       const y = scrollY;
       progress();
       scrollTo(0, y);
-    } else if (d.pick) pick(+d.pick);
+    } else if (d.choose) choose(d.choose);
+    else if (d.tile) putLetter(+d.tile);
+    else if (d.pick) pick(+d.pick);
     else if (d.drill) startDrill(d.drill);
     else if (d.sound) openSound(d.sound);
     else if (d.opt) {

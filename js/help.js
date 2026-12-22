@@ -3,7 +3,7 @@ const HELP = {
   en: [
     [
       'How to study each day',
-      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Revise words</b>: best to do first, because these words are easy to forget now.</li><li><b>Learn new words</b>: listen, say the word aloud twice, look at the translation, then write it from memory.</li><li><b>Make sentences</b>: use your words in your own sentences.</li></ol><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. In ⚙️ <b>Settings</b> open <b>Learning goals</b> to choose the levels and topics of your new words, how many you learn a day and how many days a week you study. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
+      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Revise words</b>: best to do first, because these words are easy to forget now.</li><li><b>Learn new words</b>: meet two or three words, then choose, listen, build and write them. After a mistake you see the word again and the question comes back later. You can leave at any time and go on from the same place.</li><li><b>Make sentences</b>: use your words in your own sentences.</li></ol><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. In ⚙️ <b>Settings</b> open <b>Learning goals</b> to choose the levels and topics of your new words, how many you learn a day and how many days a week you study. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
     ],
     [
       'The quick check',
@@ -45,7 +45,7 @@ const HELP = {
   ru: [
     [
       'Как заниматься каждый день',
-      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Повторить слова</b>: лучше начать с этого, эти слова сейчас легко забыть.</li><li><b>Учить новые слова</b>: послушайте слово, дважды произнесите его вслух, посмотрите перевод и напишите слово по памяти.</li><li><b>Составить предложения</b>: используйте свои слова в собственных предложениях.</li></ol><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. В настройках ⚙️ откройте «Цели обучения»: там можно выбрать уровни и темы новых слов, их число в день и количество дней занятий в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
+      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Повторить слова</b>: лучше начать с этого, эти слова сейчас легко забыть.</li><li><b>Учить новые слова</b>: сначала вы знакомитесь с двумя-тремя словами, потом выбираете, слушаете, собираете из букв и пишете их. После ошибки слово показывается ещё раз, а задание вернётся чуть позже. Урок можно прервать и потом продолжить с того же места.</li><li><b>Составить предложения</b>: используйте свои слова в собственных предложениях.</li></ol><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. В настройках ⚙️ откройте «Цели обучения»: там можно выбрать уровни и темы новых слов, их число в день и количество дней занятий в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
     ],
     [
       'Быстрая проверка',

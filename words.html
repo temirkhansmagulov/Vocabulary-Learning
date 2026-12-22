@@ -11,15 +11,15 @@
     <script>
       // Only iPhones need the whole screen: on Android it leaves an empty strip under the menu
       if (/iPhone|iPad|iPod/.test(navigator.userAgent))
-        document.querySelector('meta[name=viewport]').content += ',viewport-fit=cover';
+        document.querySelector("meta[name=viewport]").content += ",viewport-fit=cover";
       // Set the chosen colours before the page is drawn
       try {
-        const o = JSON.parse(localStorage.words_opt || '{}');
-        document.documentElement.dataset.theme = o.theme || 'blue';
-        document.documentElement.dataset.mode = o.mode || 'auto';
+        const o = JSON.parse(localStorage.words_opt || "{}");
+        document.documentElement.dataset.theme = o.theme || "blue";
+        document.documentElement.dataset.mode = o.mode || "auto";
       } catch {}
     </script>
-    <link rel="stylesheet" href="style.css?v=57dd804a" />
+    <link rel="stylesheet" href="style.css?v=beafd019" />
   </head>
   <body>
     <header>
@@ -65,12 +65,13 @@
     <div id="print" hidden></div>
     <div id="toast" role="status" hidden></div>
     <script src="js/memory.js?v=f0cf68ce"></script>
-    <script src="js/storage.js?v=359c6207"></script>
-    <script src="js/i18n.js?v=563a6010"></script>
+    <script src="js/storage.js?v=c2fdfaf3"></script>
+    <script src="js/i18n.js?v=f8ec45de"></script>
     <script src="js/answers.js?v=a03ed9ed"></script>
-    <script src="js/help.js?v=ef021613"></script>
+    <script src="js/lesson.js?v=064e4c24"></script>
+    <script src="js/help.js?v=b7bc6cdf"></script>
     <script src="js/report.js?v=d9dc3274"></script>
     <script src="js/backup.js?v=25c6355e"></script>
-    <script src="js/app.js?v=e0eb1040"></script>
+    <script src="js/app.js?v=6a4eeb6a"></script>
   </body>
 </html>

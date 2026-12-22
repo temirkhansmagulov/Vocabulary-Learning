@@ -1,0 +1,110 @@
+// How a new word is taught: the order of the steps, which word comes next and the answer options.
+// Pure functions, covered by tests/run.js. The screens are in js/app.js, «new words».
+
+// A word goes through these steps in this order. The number of finished steps is saved for each word.
+const LESSON_STEPS = ['meet', 'meaning', 'hear', 'build', 'type'];
+const GROUP_SIZE = 3;
+
+const shuffled = (list, rand = Math.random) =>
+  list
+    .map((x) => [rand(), x])
+    .sort((a, b) => a[0] - b[0])
+    .map((x) => x[1]);
+
+// New words are met in small groups: 7 words -> 3, 2 and 2, so nobody is left alone if it can be avoided
+function groupWords(ids, size = GROUP_SIZE) {
+  const count = Math.ceil(ids.length / size),
+    groups = [];
+  for (let i = 0, from = 0; i < count; i++) {
+    const n = Math.ceil((ids.length - from) / (count - i));
+    groups.push(ids.slice(from, from + n));
+    from += n;
+  }
+  return groups;
+}
+
+// The next word to practise. Never the same word twice in a row while there are others,
+// a missed word waits for two other questions if it can, and words that are behind come first.
+function nextWord(ids, stepOf, asked, missed, rand = Math.random) {
+  const without = (list, skip) => {
+    const rest = list.filter((id) => !skip.includes(id));
+    return rest.length ? rest : list;
+  };
+  let list = without(ids, asked.slice(-1));
+  if (missed && asked.slice(-2).includes(missed)) list = without(list, [missed]);
+  const lowest = Math.min(...list.map(stepOf));
+  return shuffled(
+    list.filter((id) => stepOf(id) <= lowest + 1),
+    rand,
+  )[0];
+}
+
+// 'испуганный; (be afraid) бояться' -> ['испуганный', 'бояться']
+const meanings = (card) =>
+  card.russian
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/\([^)]*\)/g, '')
+    .split(/[,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+// Two cards that could both be the right answer must never be in one question
+function tooClose(a, b, synonyms = []) {
+  const [x, y] = [a.word.toLowerCase(), b.word.toLowerCase()];
+  return (
+    x === y || meanings(a).some((m) => meanings(b).includes(m)) || synonyms.some((g) => g.includes(x) && g.includes(y))
+  );
+}
+
+// The right card and three others in random order. score: how good a card is as a wrong option
+function withWrong(card, words, synonyms, score, rand) {
+  const wrong = [];
+  const list = words
+    .filter((x) => !tooClose(card, x, synonyms))
+    .map((x) => [score(x) + rand(), x])
+    .sort((a, b) => b[0] - a[0]);
+  for (const [, x] of list) {
+    if (wrong.length === 3) break;
+    if (!wrong.some((w) => tooClose(w, x) || w.ipa === x.ipa)) wrong.push(x);
+  }
+  return shuffled([card, ...wrong], rand).map((x) => x.id);
+}
+
+// Wrong meanings: the same part of speech, and words the learner has met, so a new word isn't obvious
+const meaningOptions = (card, words, met, synonyms = [], rand = Math.random) =>
+  withWrong(card, words, synonyms, (x) => (x.pos === card.pos) * 2 + met(x) * 0.5 + (x.set === card.set) * 0.3, rand);
+
+// Wrong words that look or sound a little like the right one. Words that sound the same are left out.
+function wordOptions(card, words, synonyms = [], rand = Math.random) {
+  const letters = [...new Set(card.word)];
+  const like = (x) =>
+    (letters.filter((l) => x.word.includes(l)).length / Math.max(letters.length, new Set(x.word).size)) * 3 +
+    (x.word[0] === card.word[0]) -
+    Math.abs(x.word.length - card.word.length) * 0.3;
+  return withWrong(
+    card,
+    words.filter((x) => x.ipa !== card.ipa),
+    synonyms,
+    like,
+    rand,
+  );
+}
+
+const isLetter = (x) => /[a-z]/i.test(x);
+
+// Letters to tap. Short words get two extra ones, or there would be nothing to think about.
+function letterTiles(word, rand = Math.random) {
+  const letters = [...word].filter(isLetter),
+    extra =
+      letters.length > 5
+        ? []
+        : shuffled(
+            [...'aeiourstnlmdp'].filter((x) => !word.includes(x)),
+            rand,
+          ).slice(0, 2);
+  let tiles;
+  do tiles = shuffled([...letters, ...extra], rand);
+  while (tiles.join('').startsWith(letters.join('')) && new Set(tiles).size > 1);
+  return tiles;
+}
