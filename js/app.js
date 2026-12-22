@@ -88,20 +88,64 @@
   }
 
   // ---------- озвучка
-  function speak(t, rate = 0.95) {
+  const onIphone =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // Safari: ask for the kind of sound that silent mode doesn't mute. It may not help on every iPhone.
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch {}
+  let stoppedAt = 0;
+  let speaking = null; // also keeps the browser from throwing the phrase away before it is spoken
+  function speak(t, rate = 0.95, again = false) {
     const S = window.speechSynthesis;
     if (!S) return toast(tr('noVoice'));
     const vs = S.getVoices(),
+      us = vs.filter((v) => /en[-_]US/i.test(v.lang)),
+      // the second try takes a voice stored on the device
       v =
-        vs.find((v) => /en[-_]US/i.test(v.lang) && /samantha|google|natural|aria|jenny/i.test(v.name)) ||
-        vs.find((v) => /en[-_]US/i.test(v.lang)) ||
+        (again
+          ? us.find((v) => v.localService && v.name !== speaking?.voice?.name)
+          : us.find((v) => /samantha|google|natural|aria|jenny/i.test(v.name))) ||
+        us[0] ||
         vs.find((v) => /^en/i.test(v.lang)),
       u = new SpeechSynthesisUtterance(t);
     u.lang = 'en-US';
     if (v) u.voice = v;
     u.rate = rate;
-    S.cancel();
-    S.speak(u);
+    let started = false;
+    u.onstart = () => {
+      started = true;
+      if (onIphone && !opt.soundTip) {
+        opt.soundTip = 1;
+        put('opt', opt);
+        toast('🔇 ' + tr('silentTip'));
+      }
+    };
+    u.onend = () => (started = true);
+    speaking = u;
+    const start = () => {
+      if (speaking !== u) return;
+      if (S.paused) S.resume();
+      S.speak(u);
+      setTimeout(() => {
+        if (started || speaking !== u) return;
+        if (again) toast('🔇 ' + tr('soundFailed'));
+        else speak(t, rate, true);
+      }, 2500);
+    };
+    // Safari can lose a phrase that comes right after cancel(), so cancel only when needed and then wait a moment
+    if (S.speaking || S.pending) {
+      S.cancel();
+      stoppedAt = Date.now();
+    }
+    const wait = stoppedAt + 150 - Date.now();
+    if (wait > 0) setTimeout(start, wait);
+    else start();
+  }
+  function hush() {
+    speaking = null;
+    stoppedAt = Date.now();
+    window.speechSynthesis?.cancel();
   }
   try {
     speechSynthesis.getVoices();
@@ -821,7 +865,7 @@
     const row = (route, icon, name, note) =>
       `<button class="lrow topic" data-go="sounds/${route}"><span class="tic" aria-hidden="true">${icon}</span><span><b>${esc(name)}</b><span class="mut small">${esc(note)}</span></span></button>`;
     $('pg').innerHTML =
-      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><button class="pri wide" style="margin-top:16px" data-go="sounds/practice">${lab('practice')}${ARROW}<small>${tr('practiceNote')}</small></button></section><section><h2>${tr('rules')}</h2><div class="lrows">${row('alphabet', '🔤', tr('alphabet'), tr('alphabetNote'))}${row('chart', '👄', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div></section>`;
+      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><button class="pri wide" style="margin-top:16px" data-go="sounds/practice">${lab('practice')}${ARROW}<small>${tr('practiceNote')}</small></button></section><section><h2>${tr('rules')}</h2><div class="lrows">${row('alphabet', '🔤', tr('alphabet'), tr('alphabetNote'))}${row('chart', '👄', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div><p style="margin-top:14px"><button class="quiet" data-a="soundHelp"><span aria-hidden="true">🔇</span> ${tr('noSound')}</button></p></section>`;
   }
   function alphabetPage() {
     const { letters, confused } = SOUNDS.alphabet;
@@ -1313,6 +1357,11 @@
     $('pg').innerHTML =
       `<section><h2><span aria-hidden="true">👤</span> ${tr('yourName')}</h2><form id="nameform" class="row" style="flex-wrap:nowrap"><input id="name" maxlength="30" autocomplete="given-name" aria-label="${tr('yourName')}" value="${esc(opt.name || '')}"><button class="pri">${tr('save')}</button></form><p class="mut small" style="margin-top:8px">${tr('nameNote')}</p></section>
   <section><h2><span aria-hidden="true">🎨</span> ${tr('appearance')}</h2>${colourPicker()}<div class="seg" style="margin-top:16px">${['auto', 'light', 'dark'].map((x) => choice('mode', x, `<span aria-hidden="true">${{ auto: '📱', light: '☀️', dark: '🌙' }[x]}</span> ${tr('modes')[x]}`, (opt.mode || 'auto') === x)).join('')}</div></section>
+  <section id="soundcheck"><h2><span aria-hidden="true">🔊</span> ${tr('soundCheck')}</h2><button data-say="Hello! Can you hear me?">${lab('listen')}</button><p style="margin:12px 0 0;font-weight:600">${tr('noSound')}</p><ul>${tr(
+    'soundSteps',
+  )
+    .map((x) => `<li>${x}</li>`)
+    .join('')}</ul></section>
   <section><h2><span aria-hidden="true">🌐</span> ${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
     .join('')}</div></section>
@@ -1588,9 +1637,13 @@
       // Stopped in the middle: the questions already answered still count
       if (drill.i < drill.items.length) saveDrill(drill.i + (drill.picked === null ? 0 : 1));
       drill = null;
-      window.speechSynthesis?.cancel();
+      hush();
       drawDrill('[data-drill]');
       scrollTo(0, 0);
+    },
+    soundHelp() {
+      go('settings');
+      $('soundcheck').scrollIntoView();
     },
     closeSound() {
       $('sheetbox').close();
