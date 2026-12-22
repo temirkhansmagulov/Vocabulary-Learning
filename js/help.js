@@ -3,11 +3,11 @@ const HELP = {
   en: [
     [
       'How to study each day',
-      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Revise words</b>: best to do first, because these words are easy to forget now.</li><li><b>Learn new words</b>: listen, say the word aloud twice, look at the translation, then write it from memory.</li><li><b>Make sentences</b>: use your words in your own sentences.</li></ol><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. The goal is 5 days a week. You can change the number of new words, your name and the colours in ⚙️ <b>Settings</b>. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
+      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Revise words</b>: best to do first, because these words are easy to forget now.</li><li><b>Learn new words</b>: listen, say the word aloud twice, look at the translation, then write it from memory.</li><li><b>Make sentences</b>: use your words in your own sentences.</li></ol><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. In ⚙️ <b>Settings</b> open <b>Learning goals</b> to choose the levels and topics of your new words, how many you learn a day and how many days a week you study. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
     ],
     [
       'The quick check',
-      "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>The app sometimes shows known words again to make sure you still remember them.</p><p>Before each new topic there is a check like this. You can stop at any time and your answers are saved.</p>",
+      "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>The app sometimes shows known words again to make sure you still remember them.</p><p>You can check more words at any time with “What do I already know?” on Today or on a topic page. You can stop whenever you like and your answers are saved.</p>",
     ],
     [
       'Buttons on the cards',
@@ -15,7 +15,7 @@ const HELP = {
     ],
     [
       'Topics and word lists',
-      '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or choose “Learn this topic” to start with it.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
+      '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
     ],
     [
       'What New, Learning, Learned and Active mean',
@@ -45,11 +45,11 @@ const HELP = {
   ru: [
     [
       'Как заниматься каждый день',
-      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Повторить слова</b>: лучше начать с этого, эти слова сейчас легко забыть.</li><li><b>Учить новые слова</b>: послушайте слово, дважды произнесите его вслух, посмотрите перевод и напишите слово по памяти.</li><li><b>Составить предложения</b>: используйте свои слова в собственных предложениях.</li></ol><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. Цель – 5 дней в неделю. Число новых слов, имя и цвета можно изменить в настройках ⚙️. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
+      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Повторить слова</b>: лучше начать с этого, эти слова сейчас легко забыть.</li><li><b>Учить новые слова</b>: послушайте слово, дважды произнесите его вслух, посмотрите перевод и напишите слово по памяти.</li><li><b>Составить предложения</b>: используйте свои слова в собственных предложениях.</li></ol><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. В настройках ⚙️ откройте «Цели обучения»: там можно выбрать уровни и темы новых слов, их число в день и количество дней занятий в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
     ],
     [
       'Быстрая проверка',
-      '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Знакомые слова иногда будут появляться снова, чтобы убедиться, что вы их помните.</p><p>Такая проверка есть перед каждой новой темой. Её можно прервать в любой момент, ответы сохранятся.</p>',
+      '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Знакомые слова иногда будут появляться снова, чтобы убедиться, что вы их помните.</p><p>Проверить другие слова можно в любое время: кнопка «Что я уже знаю?» есть в разделе «Сегодня» и на странице каждой темы. Проверку можно прервать, ответы сохранятся.</p>',
     ],
     [
       'Кнопки на карточках',
@@ -57,7 +57,7 @@ const HELP = {
     ],
     [
       'Темы и списки слов',
-      '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или нажать «Учить эту тему», чтобы начать с неё.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
+      '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
     ],
     [
       'Что значат статусы слов',

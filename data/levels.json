@@ -1,0 +1,6 @@
+[
+  {"id": "A1", "choose": true, "text": {"en": "The first words: home, food, family", "ru": "Первые слова: дом, еда, семья"}},
+  {"id": "A2", "choose": true, "start": true, "text": {"en": "Everyday situations", "ru": "Повседневные ситуации"}},
+  {"id": "B1", "choose": true, "start": true, "text": {"en": "Work, opinions and plans", "ru": "Работа, мнения и планы"}},
+  {"id": "B2", "choose": false, "with": "B1", "text": {"en": "Detailed discussions", "ru": "Подробные обсуждения"}}
+]

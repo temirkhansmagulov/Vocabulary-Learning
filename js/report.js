@@ -4,7 +4,7 @@ const PAGE_W = 1240;
 const PAGE_H = 1754;
 const REPORT_COLORS = { new: '#8a99a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
 
-// d: { name, dates, days: [{ label, n, r }], studyDays, n, r, pct, test, by, words, hard, totals, history, calendar }
+// d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, test, by, words, hard, totals, history, calendar }
 function drawReport(d, accent) {
   const pages = [reportPage1(d, accent)];
   if (d.words.length || d.hard.length) pages.push(reportPage2(d, accent));
@@ -81,7 +81,7 @@ function reportPage1(d, accent) {
   x.fillRect(0, 0, PAGE_W, 236);
   text(tr('reportTitle', d.name), M, 118, 58, { weight: 800, color: '#fff', max: W - 170 });
   text(d.dates, M, 172, 27, { color: '#ffffffd9', max: W - 170 });
-  text(d.studyDays >= 5 ? '🏆' : '📚', PAGE_W - M, 158, 100, { align: 'right' });
+  text(d.studyDays >= d.weekGoal ? '🏆' : '📚', PAGE_W - M, 158, 100, { align: 'right' });
 
   // four numbers
   const tiles = [

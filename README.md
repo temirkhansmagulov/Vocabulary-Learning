@@ -8,7 +8,8 @@
 | To change | Edit |
 |---|---|
 | Words, translations, examples, pictures | `data/words.csv` |
-| Set names, levels and their order | `data/sets.json` |
+| Topic names, icons and their order | `data/sets.json` |
+| Levels: descriptions, and which ones learners can choose | `data/levels.json` |
 | Synonyms that get a hint, not a mistake | `data/synonyms.txt` |
 | Pronunciation pages and practice | `data/sounds.json` |
 | Interface texts and languages | `js/i18n.js` |
@@ -37,7 +38,8 @@
 | Column | Meaning |
 |---|---|
 | `id` | Permanent name of the card. **Never change it**: learners' progress is linked to it. Leave it empty for a new word. If the same word already exists, write a new id such as `right-n` |
-| `set` | An id from `data/sets.json` |
+| `set` | The topic, an id from `data/sets.json` |
+| `level` | `A1`, `A2`, `B1` or `B2`. It belongs to the card, so two meanings of a word can have different levels |
 | `word` | The English word. Fixing its spelling is safe |
 | `pos` | `n`, `v`, `adj`, `adv`, `conj`, `prep`, `pron` or `phr` (phrasal verb) |
 | `ipa` | American transcription. If empty, it is made automatically, so check it |
@@ -59,7 +61,7 @@ the first, and cards with the same spelling link to each other.
 ### A new set
 
 Add a line to `data/sets.json`, then use its `id` in the `set` column. A set can have any number of words. Learners study
-sets in the order of the file. `"shuffle": false` keeps the words of a set in file order.
+topics in the order of the file.
 
 ### Deleting a word
 
@@ -105,6 +107,11 @@ The interface is in English, and learners can switch it to Russian at the top of
 language: add it to `LANGUAGES`, copy the `ru` block in `js/i18n.js` and translate it, then do the same in `js/help.js`, and add the
 names in `data/sets.json` and the tips in `data/sounds.json`. The tests list anything that is missing. This changes only the
 interface. Translations of the words are in `data/words.csv`.
+
+## Opening a new level
+
+When there are enough B2 words, change `"choose": false` to `true` for B2 in `data/levels.json`. It then appears in Learning goals.
+Until then B2 words are taught together with the level named in `"with"`. `"start": true` marks the levels ticked for new learners.
 
 ## Learners' progress
 

@@ -1,6 +1,7 @@
 // The app itself: screens, sessions and buttons. Content comes from content.json (see README).
 {
   let SETS = [],
+    LEVELS = [],
     WORDS = [],
     SOUNDS = {},
     SYNONYMS = [],
@@ -39,25 +40,67 @@
   };
   const setOf = (id) => SETS.find((s) => s.id === id),
     topicName = (s) => s.name[language] ?? s.name.en,
-    setName = (id) => `${topicName(setOf(id))} (${setOf(id).level})`;
-  const queue = () => {
-    const o = SETS.map((s) => s.id);
-    if (o.includes(opt.first)) o.unshift(...o.splice(o.indexOf(opt.first), 1));
-    return o;
-  };
+    setName = (id) => topicName(setOf(id));
+  // ---------- learning goals: opt.levels and opt.topics. Without them everything is chosen.
+  const canChoose = () => LEVELS.filter((l) => l.choose).map((l) => l.id),
+    myLevels = () => canChoose().filter((l) => !opt.levels || opt.levels.includes(l)),
+    myTopics = () => {
+      const a = (opt.topics || []).filter((id) => setOf(id));
+      return a.length ? a : null; // null: all topics
+    },
+    levelRank = (c) => LEVELS.findIndex((l) => l.id === c.level);
+  function levelFits(c) {
+    const l = LEVELS.find((x) => x.id === c.level),
+      as = l?.choose ? l.id : l?.with; // a level that can't be chosen yet is taught with another one
+    return myLevels().includes(as);
+  }
+  const topicFits = (c) => !myTopics() || myTopics().includes(c.set),
+    fits = (c) => levelFits(c) && topicFits(c),
+    waiting = () => WORDS.filter((c) => !P[c.id] && fits(c));
+  function toggleLevel(id) {
+    const now = myLevels(),
+      next = now.includes(id) ? now.filter((l) => l !== id) : [...now, id];
+    if (!next.length) return toast(tr('oneLevel'));
+    opt.levels = canChoose().filter((l) => next.includes(l));
+    goalsChanged();
+  }
+  // "All topics" is one choice of its own: the first topic ticked replaces it, unticking the last one brings it back
+  function toggleTopic(id) {
+    const now = myTopics() || [],
+      next = !id ? [] : now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+    opt.topics = next.length && next.length < SETS.length ? next : undefined;
+    goalsChanged();
+  }
+  function goalsChanged() {
+    delete opt.first; // the old choice of one topic
+    opt.goalsSeen = 1;
+    put('opt', opt);
+  }
+  // The weekly goal can change, and weeks that are over keep the goal they had
+  const goalOf = (week) => {
+      const from = Object.keys(opt.weekGoals || {})
+        .map(Number)
+        .filter((w) => w <= week);
+      return from.length ? opt.weekGoals[Math.max(...from)] : 5;
+    },
+    weekGoal = () => goalOf(wk(T()));
+
   // A second meaning waits until the previous card with the same spelling is known or a week old.
+  // If that card is outside the learner's goals, there is nothing to wait for.
   const tooEarly = (c) => {
     const before = PREVIOUS.get(c.id);
     if (!before) return false;
     const p = P[before.id];
-    return !p || (!p.known && T() - p.at < 7);
+    return p ? !p.known && T() - p.at < 7 : fits(before);
   };
-  const freshAll = () => {
-    const o = queue();
-    return WORDS.filter((c) => !P[c.id] && !tooEarly(c)).sort(
-      (a, b) => o.indexOf(a.set) - o.indexOf(b.set) || (setOf(a.set).shuffle !== false ? mixd(a.id) - mixd(b.id) : 0),
-    );
-  };
+  // New words: easier levels first, topics mixed
+  const freshAll = () =>
+    waiting()
+      .filter((c) => !tooEarly(c))
+      .sort(
+        (a, b) =>
+          (b.set === opt.first) - (a.set === opt.first) || levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id),
+      );
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
   let view = 'today',
     q = [],
@@ -173,7 +216,6 @@
     quickCheck: '🤔',
     openCards: '🃏',
     cardsShort: '🃏',
-    learnTopic: '📌',
     hideAll: '🙈',
     showAll: '👁️',
     talk: '💬',
@@ -250,6 +292,8 @@
     for (const d in L) if (counted(L[d])) w[wk(+d)] = (w[wk(+d)] || 0) + 1;
     return w;
   };
+  const noNewText = () =>
+    tr(WORDS.every((c) => P[c.id]) ? 'taskAllStarted' : waiting().length ? 'taskSoon' : 'taskNoMatch');
   function tasks() {
     const x = L[T()] || { n: 0, r: 0 },
       n = due().length,
@@ -264,7 +308,7 @@
           : can
             ? tr('taskLearn', can)
             : !freshAll().length
-              ? tr('taskAllStarted')
+              ? noNewText()
               : x.n
                 ? tr('taskLearned')
                 : tr('taskNoNew'),
@@ -287,7 +331,12 @@
   const GOALS = [
     ['s', [10, 25, 50, 100, 250, 500, 1000], solid, (n) => tr('goalLearned', n)],
     ['u', [10, 25, 50, 100, 250, 500], () => Object.keys(used).length, (n) => tr('goalActive', n)],
-    ['w', [1, 4, 12, 24, 52], () => Object.values(weeks()).filter((n) => n >= 5).length, (n) => tr('goalWeeks', n)],
+    [
+      'w',
+      [1, 4, 12, 24, 52],
+      () => Object.entries(weeks()).filter(([k, n]) => n >= goalOf(+k)).length,
+      (n) => tr('goalWeeks', n),
+    ],
   ];
   let news = [];
   function reach() {
@@ -324,7 +373,7 @@
       return `<span class="${y ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i>${y ? '✓' : ''}</i>${d}</span>`;
     };
     return `<section><h2>${tr('tasks')}</h2><ul class="tasks">${list.map(row).join('')}</ul>${list.every(([y]) => y) ? `<p class="note good" style="margin-top:14px"><span aria-hidden="true">🎉</span> <b>${tr('allDone')}</b></p>` : `<p style="margin-top:14px"><button class="pri" data-go="today">${tr('toLesson')}${ARROW}</button></p>`}</section>
-  <section><h2>${tr('thisWeek')}</h2><div class="wk" role="img" aria-label="${tr('weekLabel', w)}">${tr('days').map(dot).join('')}</div><p style="margin-top:12px">${w >= 5 ? '🏆 ' + tr('weekDone') : tr('weekDays', w)}</p></section>`;
+  <section><h2>${tr('thisWeek')}</h2><div class="wk" role="img" aria-label="${tr('weekLabel', w, weekGoal())}">${tr('days').map(dot).join('')}</div><p style="margin-top:12px">${w >= weekGoal() ? '🏆 ' + tr('weekDone') : tr('weekDays', w, weekGoal())}</p></section>`;
   }
 
   // ---------- план на день
@@ -341,6 +390,7 @@
   }
   // The learner chooses: revise words, learn new ones or make sentences. More than the daily plan is always possible.
   function begin(what) {
+    if (what === 'new' && !freshAll().length) return go('goals');
     build();
     mode = what === 'sentences' ? what : 'study';
     if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type', rate: 1 }));
@@ -352,16 +402,38 @@
     go('today');
     if (view === 'today') scrollTo(0, 0);
   }
+  // Quick check: one topic, or 50 words mixed from the learner's goals
   function quick(set) {
+    const seen = (c) => checked['w:' + c.id];
+    if (set) {
+      const all = WORDS.filter((c) => c.set === set && !P[c.id]),
+        mine = all.filter(levelFits);
+      q = mine.length ? mine : all;
+    } else {
+      const by = LEVELS.filter((l) => l.choose).map((l) =>
+        waiting()
+          .filter(
+            (c) =>
+              [l.id, ...LEVELS.filter((x) => x.with === l.id && !x.choose).map((x) => x.id)].includes(c.level) &&
+              !seen(c) &&
+              !tooEarly(c),
+          )
+          .sort((a, b) => levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id)),
+      );
+      q = [];
+      while (q.length < 50 && by.some((a) => a.length))
+        for (const a of by) if (a.length && q.length < 50) q.push(a.shift());
+    }
     mode = 'check';
-    q = WORDS.filter((c) => c.set === set && !P[c.id]).map((c) => ({ id: c.id, k: 'check' }));
-    checked[set] = 1;
+    q = q.map((c) => ({ id: c.id, k: 'check' }));
+    checked[set || 'goals'] = 1;
     put('checked', checked);
     done = 0;
     shown = null;
     undo = null;
     go('today');
   }
+  const toCheck = () => freshAll().filter((c) => !checked['w:' + c.id]).length;
   function test() {
     const all = learn().filter((c) => !P[c.id].known),
       mix = (a) =>
@@ -448,20 +520,19 @@
       const t = tests.at(-1);
       return `<div class="card"><div class="pic" aria-hidden="true">${t.ok / t.of >= 0.8 ? '🏆' : '💪'}</div><p class="big">${tr('testScore', t.ok, t.of)}</p><p class="ru">${t.ok / t.of >= 0.8 ? tr('testGood') : tr('testBad')}</p>${t.miss.length ? `<p>${tr('testMistakes', `<span lang="en">${t.miss.map((id) => esc(BY.get(id)?.word ?? id)).join(', ')}</span>`)}</p>` : ''}<div class="end"><button class="pri" data-a="home">${tr('continue')}${ARROW}</button></div></div>`;
     }
-    const nx = freshAll()[0]?.set,
-      s0 = nx != null && !checked[nx] ? nx : null,
-      start = !learn().length && !d.n && !Object.keys(checked).length;
+    const start = !learn().length && !d.n && !Object.keys(checked).length;
+    if (meeting() && !opt.levels) opt.levels = LEVELS.filter((l) => l.choose && l.start).map((l) => l.id);
     if (meeting())
-      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
+      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label><div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker()}</div>${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
     if (start && mode === 'home')
-      return `<div class="card"><div class="pic" aria-hidden="true">🤔</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', inSet(SETS[0].id).length, opt.day)}</p><div class="row end"><button class="pri" data-quick="${SETS[0].id}">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
+      return `<div class="card"><div class="pic" aria-hidden="true">🤔</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(50, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
     if (mode === 'check')
       return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', learn().filter((c) => P[c.id].known).length, opt.day)}</p><div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     const top =
       mode === 'study'
         ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
         : praise();
-    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${s0 != null ? `<button data-quick="${s0}"><span class="em" aria-hidden="true">🤔</span> ${tr('checkNext', topicName(setOf(s0)))}</button>` : ''}</div>`;
+    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${toCheck() ? `<button data-quick="">${lab('quickCheck')}</button>` : ''}</div>`;
   }
   // What to do today. Nothing here is locked: the order is only a suggestion
   function choices() {
@@ -484,14 +555,15 @@
         '✨',
         tr('doNew'),
         !free
-          ? tr('taskAllStarted')
+          ? noNewText()
           : left > 0
             ? paused()
               ? tr('reviseFirst')
               : tr('newLeft', left)
             : tr(x.n ? 'newDone' : 'newExtra', x.n),
-        !free ? 'off' : left > 0 && !n ? 'go' : '',
+        !free ? (waiting().length || WORDS.every((c) => P[c.id]) ? 'off' : '') : left > 0 && !n ? 'go' : '',
       ),
+      `<button class="goalline" data-go="goals"><span aria-hidden="true">🎯</span> ${goalsText()} <u>${tr('change')}</u></button>`,
       card(
         'sentences',
         '✍️',
@@ -500,7 +572,12 @@
         !learn().length ? 'off' : !n && left <= 0 && !x.u ? 'go' : '',
       ),
     ];
-    return `<div class="picks">${list.join('')}</div>`;
+    // Once, for people who used the app before there were learning goals
+    const note =
+      learn().length && !opt.goalsSeen && !opt.levels
+        ? `<div class="card short newgoals"><p><b>${tr('goalsNew')}</b> ${tr('goalsNewText')}</p><div class="row"><button class="pri" data-go="goals">${tr('chooseGoals')}${ARROW}</button><button class="quiet" data-a="hideGoalsNote">${tr('notNow')}</button></div></div>`
+        : '';
+    return `${note}<div class="picks">${list.join('')}</div>`;
   }
   // Own sentences: a few words to use, another few on request
   let wordsFrom = 0,
@@ -684,7 +761,7 @@
     } catch {}
     const first = !o.level;
     o.words = [...new Set(ws.map((c) => c.word))].join('\n');
-    if (first) o.level = 'A2';
+    if (first) o.level = myLevels().at(-1);
     if (!o.help) o.help = 'Russian';
     try {
       localStorage.talk_opts = JSON.stringify(o);
@@ -710,26 +787,32 @@
     `<span class="pbar" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 
   function words() {
-    const current = freshAll()[0]?.set;
+    const mine = myTopics();
     const tile = (s) => {
       const a = inSet(s.id),
-        n = a.filter((c) => P[c.id]).length;
-      return `<button class="tile ${s.id === current ? 'on' : ''}" data-go="set/${s.id}"><span class="tic" aria-hidden="true">${s.icon || '📁'}</span><b>${esc(topicName(s))}</b>${s.id === current ? `<span class="current"><span aria-hidden="true">📍</span> ${tr('currentTopic')}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('of', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
+        n = a.filter((c) => P[c.id]).length,
+        fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
+      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${s.id}"><span class="tic" aria-hidden="true">${s.icon || '📁'}</span><b>${esc(topicName(s))}</b>${fresh ? `<span class="current">${tr('newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
     };
-    const levels = [...new Set(SETS.map((s) => s.level))];
+    const group = (title, sets) =>
+      sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button></section>${levels
-        .map(
-          (l) =>
-            `<section><h2>${tr('topics', l)}</h2><div class="tiles">${SETS.filter((s) => s.level === l)
-              .map(tile)
-              .join('')}</div></section>`,
-        )
-        .join('')}`;
+      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()}</span></span></button></section>${
+        mine
+          ? group(
+              '📌 ' + tr('myTopics'),
+              SETS.filter((s) => mine.includes(s.id)),
+            ) +
+            group(
+              tr('otherTopics'),
+              SETS.filter((s) => !mine.includes(s.id)),
+            )
+          : group(tr('topicsTitle'), SETS)
+      }`;
   }
 
   const wordRow = (c) =>
-    `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b> <span class="mut small">/${esc(c.ipa)}/</span></span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}${chip(stage(c))}</div></div>`;
+    `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b> <span class="mut small">/${esc(c.ipa)}/</span></span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb"><span class="lvl">${c.level}</span> ${chip(stage(c))}</span></div></div>`;
   const hideButton = () =>
     `<button data-a="hideRu" aria-pressed="${hideRu}">${hideRu ? lab('showAll') : lab('hideAll')}</button>`;
 
@@ -737,16 +820,17 @@
     const s = setOf(id),
       a = inSet(id),
       n = a.filter((c) => P[c.id]).length,
-      current = freshAll()[0]?.set === id;
+      mine = myTopics()?.includes(id),
+      fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
     neighbors = a.map((c) => c.id);
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<h2><span aria-hidden="true">${s.icon || ''}</span> ${esc(topicName(s))} <span class="mut" style="font-weight:400">${s.level}</span></h2><div class="row chips">${STAGES.slice(
+      `<section>${backLink('words', tr('words'))}<h2><span aria-hidden="true">${s.icon || ''}</span> ${esc(topicName(s))}</h2><div class="row chips">${STAGES.slice(
         1,
       )
         .map((x) => `${chip(x)}<b>${a.filter((c) => stage(c) === x).length}</b>`)
         .join(
           '',
-        )}</div>${current ? `<p class="note small" style="margin:10px 0"><span aria-hidden="true">📍</span> ${tr('currentTopicText')}</p>` : ''}<p class="mut small" style="margin-top:10px">${tr('started', n, a.length)}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>${current ? '' : `<button data-first="${id}">${lab('learnTopic')}</button>`}` : ''}</div></section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2>${hideButton()}</div>${tip(tr('tapWord'))}${a.map(wordRow).join('')}</section>`;
+        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}<button data-topic="${id}" aria-pressed="${!!mine}">${mine ? '✅ ' + tr('inMyTopics') : `<span class="em" aria-hidden="true">📌</span> ${tr(myTopics() ? 'addTopic' : 'onlyTopic')}`}</button></div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2>${hideButton()}</div>${tip(tr('tapWord'))}${a.map(wordRow).join('')}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -756,7 +840,7 @@
     const a = WORDS.filter(
       (c) =>
         (!f.set || c.set === f.set) &&
-        (!f.level || setOf(c.set).level === f.level) &&
+        (!f.level || c.level === f.level) &&
         (!f.stage || (f.stage === 'hard' ? P[c.id]?.l >= 3 : stage(c) === f.stage)) &&
         (!f.pos || c.pos === f.pos) &&
         (!q || fold(c.word).includes(q) || fold(c.russian).includes(q)),
@@ -777,7 +861,7 @@
         'set',
         tr('topic'),
         [['', tr('allTopics')], ...SETS.map((s) => [s.id, setName(s.id)])],
-      )}${select('level', tr('level'), [['', tr('any')], ...[...new Set(SETS.map((s) => s.level))].map((l) => [l, l])])}${select(
+      )}${select('level', tr('level'), [['', tr('any')], ...LEVELS.map((l) => [l.id, l.id])])}${select(
         'stage',
         tr('status'),
         [['', tr('any')], ...[...STAGES, 'hard'].map((x) => [x, tr('stage')[x]])],
@@ -811,7 +895,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}<div>${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p></div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}<div><span class="lvl">${c.level}</span> ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p></div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
   }
 
   function cardsPage(id) {
@@ -939,7 +1023,7 @@
     const { spelling, rhymes, hear, silent } = SOUNDS.practice,
       single = WORDS.filter((c) => /^[a-z]{4,}$/.test(c.word) && !siblings(c).length && !TWO_STRESSES.test(c.word)),
       known = single.filter((c) => P[c.id]),
-      bank = known.length >= 40 ? known : single.filter((c) => setOf(c.set).level === 'A2'),
+      bank = known.length >= 40 ? known : single.filter((c) => ['A1', 'A2'].includes(c.level)),
       one = (a) => a[Math.floor(Math.random() * a.length)];
     // options: [word, transcription]; right: its number after mixing
     const ask = (q, options, right, more = {}) => {
@@ -1135,6 +1219,7 @@
       x = tests.at(-1);
     return tr('report', {
       ...s,
+      goal: weekGoal(),
       date: new Date().toLocaleDateString(language === 'en' ? 'en-GB' : language),
       learning: s.by('learning'),
       learned: s.by('learned'),
@@ -1293,6 +1378,7 @@
           r: L[t - b]?.r || 0,
         })),
         studyDays: s.days,
+        weekGoal: weekGoal(),
         n: s.n,
         r: s.r,
         pct: s.pct,
@@ -1353,9 +1439,47 @@
     opt.name = name.trim().slice(0, 30);
     put('opt', opt);
   }
+  // ---------- learning goals page
+  const goalsText = () =>
+    `${myLevels().join(', ')} · ${myTopics() ? tr('topicsCount', myTopics().length) : tr('allTopics').toLowerCase()}`;
+  const box = (on) => `<i class="tick ${on ? 'y' : ''}" aria-hidden="true">${on ? '✓' : ''}</i>`;
+  const levelPicker = () =>
+    `<div class="lrows">${LEVELS.filter((l) => l.choose)
+      .map((l) => {
+        const on = myLevels().includes(l.id);
+        return `<button type="button" class="pickrow" role="checkbox" aria-checked="${on}" data-level="${l.id}">${box(on)}<span><b>${l.id}</b> <span class="mut small">${esc(text(l.text))}</span></span></button>`;
+      })
+      .join('')}</div>`;
+  function goalsPage() {
+    opt.goalsSeen = 1;
+    put('opt', opt);
+    const mine = myTopics(),
+      fresh = (id) => WORDS.filter((c) => !P[c.id] && c.set === id && levelFits(c)).length;
+    const topic = (id, icon, name, n, on) =>
+      `<button class="tile gt ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" data-topic="${id}">${box(on)}<span class="tic" aria-hidden="true">${icon}</span><b>${esc(name)}</b><span class="mut small">${tr('newCount', n)}</span></button>`;
+    $('pg').innerHTML =
+      `<section>${backLink('settings', tr('settings'))}<h2>${tr('goalsPage')}</h2><p class="mut">${tr('goalsPageText')}</p></section>
+  <section><h2>${tr('levels')}</h2>${levelPicker()}</section>
+  <section><h2>${tr('topicsTitle')}</h2><button class="pickrow" role="checkbox" aria-checked="${!mine}" data-topic="">${box(!mine)}<span><b>${tr('allTopics')}</b> <span class="mut small">${tr('newCount', WORDS.filter((c) => !P[c.id] && levelFits(c)).length)}</span></span></button><p class="mut small" style="margin:10px 0">${tr('orChoose')}</p><div class="tiles">${SETS.map((x) => topic(x.id, x.icon || '📁', topicName(x), fresh(x.id), !!mine?.includes(x.id))).join('')}</div></section>
+  <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
+  }
+  function goalSummary() {
+    const n = waiting().length;
+    return `<span aria-hidden="true">${n ? '🎯' : '⚠️'}</span> ${n ? tr('goalSum', n, opt.day ? Math.ceil(n / opt.day) : 0) : tr('taskNoMatch')}`;
+  }
+  // After a tap the page is drawn again; the place, the typed name and the focus stay
+  function redraw(focus) {
+    const y = scrollY,
+      typed = $('name')?.value;
+    show();
+    if (typed !== undefined && $('name')) $('name').value = typed;
+    scrollTo(0, y);
+    document.querySelector(focus)?.focus({ preventScroll: true });
+  }
   function settings() {
     $('pg').innerHTML =
       `<section><h2><span aria-hidden="true">👤</span> ${tr('yourName')}</h2><form id="nameform" class="row" style="flex-wrap:nowrap"><input id="name" maxlength="30" autocomplete="given-name" aria-label="${tr('yourName')}" value="${esc(opt.name || '')}"><button class="pri">${tr('save')}</button></form><p class="mut small" style="margin-top:8px">${tr('nameNote')}</p></section>
+  <section><button class="lrow topic" style="width:100%" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()} · ${tr('perDayShort', opt.day)}</span></span></button></section>
   <section><h2><span aria-hidden="true">🎨</span> ${tr('appearance')}</h2>${colourPicker()}<div class="seg" style="margin-top:16px">${['auto', 'light', 'dark'].map((x) => choice('mode', x, `<span aria-hidden="true">${{ auto: '📱', light: '☀️', dark: '🌙' }[x]}</span> ${tr('modes')[x]}`, (opt.mode || 'auto') === x)).join('')}</div></section>
   <section id="soundcheck"><h2><span aria-hidden="true">🔊</span> ${tr('soundCheck')}</h2><button data-say="Hello! Can you hear me?">${lab('listen')}</button><p style="margin:12px 0 0;font-weight:600">${tr('noSound')}</p><ul>${tr(
     'soundSteps',
@@ -1364,8 +1488,7 @@
     .join('')}</ul></section>
   <section><h2><span aria-hidden="true">🌐</span> ${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
-    .join('')}</div></section>
-  <section><h2><span aria-hidden="true">🎯</span> ${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p></section>`;
+    .join('')}</div></section>`;
   }
   function help() {
     $('pg').innerHTML =
@@ -1400,6 +1523,7 @@
     progress,
     report: reportPage,
     settings,
+    goals: goalsPage,
     help,
   };
   const scrolls = new Map();
@@ -1421,7 +1545,13 @@
   }
   function show() {
     const { page, id } = parse(view),
-      tab = ['all', 'set', 'cards', 'word'].includes(page) ? 'words' : page === 'report' ? 'progress' : page;
+      tab = ['all', 'set', 'cards', 'word'].includes(page)
+        ? 'words'
+        : page === 'report'
+          ? 'progress'
+          : page === 'goals'
+            ? 'settings'
+            : page;
     document
       .querySelectorAll('nav button,#helpb,#setb')
       .forEach((b) =>
@@ -1491,6 +1621,7 @@
     if ($('perday')) {
       $('perday').value = opt.day;
       $('perdaynote').innerHTML = tr('planText', opt.day);
+      $('goalsum').innerHTML = goalSummary();
     }
   }
   const act = {
@@ -1529,6 +1660,8 @@
     },
     no() {
       undo = JSON.stringify({ q, done, P, L, recent, sess });
+      checked['w:' + q[0].id] = 1; // not asked again in the next check
+      put('checked', checked);
       q.shift();
       done++;
       shown = null;
@@ -1679,6 +1812,11 @@
         shares = navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches;
       if ((await send('', file)) && !shares) toast('✅ ' + tr('pdfSaved'));
     },
+    hideGoalsNote() {
+      opt.goalsSeen = 1;
+      put('opt', opt);
+      today();
+    },
     skipName() {
       saveName('');
       today();
@@ -1751,13 +1889,17 @@
       const text = document.createElement('span');
       text.textContent = BY.get(d.reveal).russian;
       b.replaceWith(text);
-    } else if (d.quick) quick(d.quick);
-    else if (d.first) {
-      opt.first = d.first;
+    } else if (d.quick !== undefined) quick(d.quick);
+    else if (d.level) {
+      toggleLevel(d.level);
+      redraw(`[data-level="${d.level}"]`);
+    } else if (d.topic !== undefined) {
+      toggleTopic(d.topic);
+      redraw(`[data-topic="${d.topic}"]`);
+    } else if (d.week) {
+      opt.weekGoals = { ...opt.weekGoals, [wk(T())]: +d.week };
       put('opt', opt);
-      build();
-      show();
-      toast('📌 ' + tr('topicChosen'));
+      redraw(`[data-week="${d.week}"]`);
     } else if (d.a) act[d.a](b);
   });
   // Swipe between the cards of a deck
@@ -1881,6 +2023,7 @@
       const res = await fetch('content.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const content = await res.json();
+      LEVELS = content.levels;
       SETS = content.sets;
       WORDS = content.words;
       SOUNDS = content.sounds;

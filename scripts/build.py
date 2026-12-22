@@ -17,10 +17,9 @@ DATA = ROOT / "data"
 OUT = ROOT / "content.json"
 PAGE = ROOT / "words.html"
 
-COLUMNS = ["id", "set", "word", "pos", "ipa", "russian", "definition", "example", "example_ru", "note", "picture", "also_accept"]
+COLUMNS = ["id", "set", "level", "word", "pos", "ipa", "russian", "definition", "example", "example_ru", "note", "picture", "also_accept"]
 REQUIRED = ["word", "russian", "definition", "example", "example_ru"]
 POS = {"n", "v", "adj", "adv", "conj", "prep", "pron", "phr"}
-LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
 
 errors, warnings = [], []
 
@@ -53,7 +52,7 @@ def read_words():
     return rows, extra
 
 
-def check_words(rows, extra, set_ids):
+def check_words(rows, extra, set_ids, level_ids):
     words, seen, texts = [], {}, {}
     given = {r["id"] for r in rows if r["id"]}
     for r in rows:
@@ -63,6 +62,8 @@ def check_words(rows, extra, set_ids):
                 errors.append(f"{where}: '{c}' is empty")
         if r["set"] not in set_ids:
             errors.append(f"{where}: set '{r['set']}' is not in sets.json")
+        if r["level"] not in level_ids:
+            errors.append(f"{where}: level '{r['level']}' must be one of {level_ids}")
         if r["pos"] not in POS:
             errors.append(f"{where}: pos '{r['pos']}' must be one of {sorted(POS)}")
         if len(re.findall(r"\[[^\[\]]+\]", r["example"])) != 1 or r["example"].count("[") != 1:
@@ -90,7 +91,7 @@ def check_words(rows, extra, set_ids):
             else:
                 errors.append(f"{where}: 'ipa' is empty and could not be made automatically")
         card = {
-            "id": r["id"], "set": r["set"], "word": r["word"], "pos": r["pos"], "ipa": r["ipa"].strip("/"),
+            "id": r["id"], "set": r["set"], "level": r["level"], "word": r["word"], "pos": r["pos"], "ipa": r["ipa"].strip("/"),
             "russian": r["russian"], "definition": r["definition"], "example": r["example"],
             "exampleRu": r["example_ru"], "note": r["note"], "picture": r["picture"],
         }
@@ -106,10 +107,22 @@ def check_sets(sets):
     ids = [s.get("id") for s in sets]
     for s in sets:
         name = s.get("name")
-        if not s.get("id") or not isinstance(name, dict) or not name.get("en") or s.get("level") not in LEVELS:
-            errors.append(f'sets.json: every set needs id, "name": {{"en": ..., "ru": ...}} and level {sorted(LEVELS)}: {s}')
+        if not s.get("id") or not isinstance(name, dict) or not name.get("en"):
+            errors.append(f'sets.json: every topic needs id and "name": {{"en": ..., "ru": ...}}: {s}')
     for i in {i for i in ids if ids.count(i) > 1}:
         errors.append(f"sets.json: id '{i}' is used twice")
+    return ids
+
+
+def check_levels(levels):
+    ids = [x.get("id") for x in levels]
+    for x in levels:
+        if not x.get("id") or not x.get("text", {}).get("en"):
+            errors.append(f'levels.json: every level needs id and "text": {{"en": ..., "ru": ...}}: {x}')
+        if not x.get("choose") and x.get("with") not in [y["id"] for y in levels if y.get("choose")]:
+            errors.append(f"levels.json: {x.get('id')} can't be chosen, so 'with' must name a level that can")
+    if not any(x.get("choose") and x.get("start") for x in levels):
+        errors.append("levels.json: at least one level needs both 'choose' and 'start'")
     return ids
 
 
@@ -243,10 +256,11 @@ def stamp_page():
 
 
 def main():
-    sets, sounds = load_json("sets.json"), load_json("sounds.json")
+    sets, sounds, levels = load_json("sets.json"), load_json("sounds.json"), load_json("levels.json")
+    level_ids = check_levels(levels)
     set_ids = check_sets(sets)
     rows, extra = read_words()
-    words = check_words(rows, extra, set_ids)
+    words = check_words(rows, extra, set_ids, level_ids)
     for i in set_ids:
         if not any(w["set"] == i for w in words):
             errors.append(f"set '{i}' has no words")
@@ -270,7 +284,7 @@ def main():
     def lines(items):  # one item per line, so Git shows exactly which words changed
         return "[\n" + ",\n".join(json.dumps(i, ensure_ascii=False, separators=(",", ":")) for i in items) + "\n]"
 
-    OUT.write_text(f'{{"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"words":{lines(words)}}}\n', "utf-8")
+    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"words":{lines(words)}}}\n', "utf-8")
     PAGE.write_text(stamp_page(), "utf-8")
 
 
