@@ -224,9 +224,7 @@
     practice: '🎯',
     wholeAlphabet: '▶️',
     myReport: '📄',
-    savePdf: '📤',
-    print: '🖨️',
-    sendText: '✉️',
+    savePdf: '📥',
     allWords: '🔍',
     undo: '↩️',
   };
@@ -1468,7 +1466,7 @@
   }
   function reportPage() {
     $('pg').innerHTML =
-      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button><button data-a="print">${lab('print')}</button><button data-a="report">${lab('sendText')}</button></div><div id="sheet"></div></section>`;
+      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button></div><div id="sheet"></div></section>`;
     const pages = reportPages(),
       shown = pages.slice(0, 4).map((page) => page(1));
     shown[0].setAttribute('role', 'img');
@@ -1659,9 +1657,10 @@
     show();
     scrollTo(0, scrolls.get(view) || 0);
   });
-  async function send(text, file) {
-    const d = file ? { files: [file] } : { text };
-    if (navigator.share && (!file || navigator.canShare?.(d)) && matchMedia('(pointer:coarse)').matches) {
+  // Phones show their own menu for saving a file, computers download it
+  async function saveFile(file) {
+    const d = { files: [file] };
+    if (navigator.canShare?.(d) && matchMedia('(pointer:coarse)').matches) {
       try {
         await navigator.share(d);
         return true;
@@ -1669,22 +1668,14 @@
         if (e.name === 'AbortError') return false;
       }
     }
-    if (file) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 9000);
-      return true;
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(tr('copied'));
-    } catch {
-      toast(tr('copyFailed'));
-    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+    return true;
   }
   function setLanguage(value) {
     if (!SETS.length) opt = load('opt', {});
@@ -1880,12 +1871,6 @@
       deck.turn = false;
       cards();
     },
-    report() {
-      send(report());
-    },
-    print() {
-      print();
-    },
     reportWords() {
       opt.reportWords = opt.reportWords === false;
       put('opt', opt);
@@ -1900,7 +1885,7 @@
       clearTimeout(wait);
       if (!file) return toast(tr('pdfFailed'));
       const shares = navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches;
-      if ((await send('', file)) && !shares) toast('✅ ' + tr('pdfSaved'));
+      if ((await saveFile(file)) && !shares) toast('✅ ' + tr('pdfSaved'));
     },
     skipName() {
       saveName('');
@@ -1910,7 +1895,7 @@
       const d = { app: 'english-words', version: 1, at: Date.now() };
       for (const k of KEYS) d[k] = get(k, null);
       const name = 'english-words-' + new Date().toLocaleDateString('sv') + '.json';
-      if (await send('', new File([JSON.stringify(d)], name, { type: 'application/json' }))) {
+      if (await saveFile(new File([JSON.stringify(d)], name, { type: 'application/json' }))) {
         put('backup', Date.now());
         redraw('[data-a="backup"]');
         toast(tr('checkFile'));
