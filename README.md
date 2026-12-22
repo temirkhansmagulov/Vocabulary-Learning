@@ -11,10 +11,11 @@
 | Set names, levels and their order | `data/sets.json` |
 | Synonyms that get a hint, not a mistake | `data/synonyms.txt` |
 | The sounds page | `data/sounds.json` |
-| The instructions page | `js/help.js` |
+| Interface texts and languages | `js/i18n.js` |
+| The Help page | `js/help.js` |
 | Colours and layout | `style.css` |
 | Screens and lessons | `js/app.js` |
-| Word lists, search and filters | `js/app.js`, from «слова: страницы» |
+| Word lists, search and filters | `js/app.js`, from “слова: страницы” |
 | Answer checking | `js/answers.js` |
 | Revision schedule | `js/memory.js` |
 | How progress is saved | `js/storage.js` |
@@ -81,6 +82,13 @@ python -m http.server 8000       # then open http://localhost:8000/words.html
 ```
 
 Opening `words.html` as a file does not work, because the page has to load `content.json`.
+
+## Interface languages
+
+The interface is in English, and learners can switch it to Russian at the top of the page. All texts are in `js/i18n.js`. To add a
+language: add it to `LANGUAGES`, copy the `ru` block in `js/i18n.js` and translate it, then do the same in `js/help.js`, and add the
+names in `data/sets.json` and the tips in `data/sounds.json`. The tests list anything that is missing. This changes only the
+interface. Translations of the words are in `data/words.csv`.
 
 ## Learners' progress
 

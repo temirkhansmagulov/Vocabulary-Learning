@@ -1,39 +1,87 @@
-// Text of the «Инструкция» page: [title, HTML].
-const HELP = [
-  [
-    'Как заниматься каждый день',
-    '<p>Хватит 20–25 минут. Удобно выбрать постоянное время, например после завтрака.</p><ol><li><b>Повторите</b> слова, которые пришли на сегодня.</li><li><b>Выучите новые</b>: послушайте слово, повторите вслух два раза, переверните карточку, затем напишите его по памяти.</li><li><b>Используйте</b>: напишите 2 предложения или поговорите с репетитором 5 минут.</li></ol><p>Мало времени? Сделайте 10 ответов, и день засчитается. Цель – 5 дней в неделю. Пропущенный день ничего не обнуляет.</p>',
+// Text of the Help page in every interface language: [title, HTML].
+const HELP = {
+  en: [
+    [
+      'How to study each day',
+      '<p>20 to 25 minutes is enough. Choose a fixed time, for example after breakfast.</p><ol><li><b>Revise</b> the words for today.</li><li><b>Learn new words</b>: listen, say the word aloud twice, look at the translation, then write it from memory.</li><li><b>Use them</b>: write 2 sentences or talk to the tutor for 5 minutes.</li></ol><p>No time? Give 10 answers and the day still counts. The goal is 5 days a week. If you miss a day, you lose nothing.</p>',
+    ],
+    [
+      'The quick check',
+      "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>The app sometimes shows known words again to make sure you still remember them.</p><p>Before each new topic there is a check like this. You can stop at any time and your answers are saved.</p>",
+    ],
+    [
+      'Buttons on the cards',
+      "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>Slower</b>: says the word slowly.</li><li><b>Undo</b>: goes back to your last answer.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p>",
+    ],
+    [
+      'Topics and word lists',
+      '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or choose “Learn this topic” to start with it.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
+    ],
+    [
+      'What New, Learning, Learned and Active mean',
+      '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you wrote or said it yourself.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word three times, it becomes <b>Difficult</b>. Write a sentence about yourself with it.</p>',
+    ],
+    [
+      'Sounds and pronunciation',
+      '<p>Choose one sound a week in <b>Sounds</b>. Listen, repeat, then compare the pairs. Once a month, record yourself on the same topic and compare the recordings.</p><p>No sound? Check the volume and turn off silent mode.</p>',
+    ],
+    [
+      'Talking to the tutor',
+      '<p>This part is for adults only (18+). You need a free Google key.</p><ol><li>Open <b>Speaking</b> and follow the link to Google AI Studio.</li><li>Create a key, copy it and paste it on the Speaking page. Do not turn on billing at Google.</li><li>Press Start talking and allow the microphone.</li></ol><p>Take your time. You can interrupt the tutor. After the talk you get corrections. “Practise these words with the tutor” sends your current words there.</p><p><b>Important:</b> never show your key to anyone. In the free version Google can use the conversations and people may read them, so do not say anything private.</p>',
+    ],
+    [
+      'Install it on your phone',
+      '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. You need the internet.</p>',
+    ],
+    [
+      'Keep your progress safe',
+      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save backup”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore from backup” and choose the latest file.</li></ol><p>Conversations are saved separately, with Save backup on the Speaking page.</p>',
+    ],
+    [
+      'The test and the report',
+      '<p>The weekly test opens when you have started at least 10 words. It has up to 20 words, from Russian to English. 16 out of 20 is a good result. You see the mistakes again in the next lesson.</p><p>“Send a report” in <b>Progress</b> shows your helper how you are doing. The app never sends it by itself.</p>',
+    ],
   ],
-  [
-    'Быстрая проверка в начале',
-    '<p>Нажимайте «Знаю», только если сразу помните перевод и можете составить предложение. Сомневаетесь – нажмите «Учить».</p><p>Знакомые слова иногда вернутся, чтобы проверить, не забылись ли они. Всего 20 наборов. Перед каждым новым набором приложение предложит такую же проверку. Её можно прервать в любой момент, ответы сохранятся.</p><p>В разделе «Слова» откройте любой набор и нажмите «Учить этот набор», если хотите начать с него.</p><p>Там же есть страница «Все слова» с поиском и фильтрами. Кнопка «Скрыть переводы» помогает проверить себя по списку.</p>',
+  ru: [
+    [
+      'Как заниматься каждый день',
+      '<p>Достаточно 20–25 минут. Лучше выбрать постоянное время, например после завтрака.</p><ol><li><b>Повторите</b> слова на сегодня.</li><li><b>Выучите новые</b>: послушайте слово, дважды произнесите его вслух, посмотрите перевод и напишите слово по памяти.</li><li><b>Используйте их</b>: составьте 2 предложения или поговорите с репетитором 5 минут.</li></ol><p>Нет времени? Дайте 10 ответов, и день засчитается. Цель – 5 дней в неделю. Если пропустите день, ничего не потеряется.</p>',
+    ],
+    [
+      'Быстрая проверка',
+      '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Знакомые слова иногда будут появляться снова, чтобы убедиться, что вы их помните.</p><p>Такая проверка есть перед каждой новой темой. Её можно прервать в любой момент, ответы сохранятся.</p>',
+    ],
+    [
+      'Кнопки на карточках',
+      '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Помедленнее</b>: слово прозвучит медленно.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p>',
+    ],
+    [
+      'Темы и списки слов',
+      '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или нажать «Учить эту тему», чтобы начать с неё.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
+    ],
+    [
+      'Что значат статусы слов',
+      '<ul><li><b>Новое</b>: вы ещё не начали его учить.</li><li><b>Учу</b>: слово часто повторяется.</li><li><b>Выучено</b>: вы помните его 3 недели и дольше или знали с самого начала.</li><li><b>Активное</b>: вы сами написали или произнесли это слово.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появляется не раньше чем через неделю после первого.</p><p>Если вы забыли слово три раза, оно становится <b>трудным</b>. Составьте с ним предложение о себе.</p>',
+    ],
+    [
+      'Звуки и произношение',
+      '<p>В разделе «Звуки» выбирайте один звук на неделю. Послушайте, повторите, сравните похожие слова. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Нет звука? Проверьте громкость и отключите беззвучный режим.</p>',
+    ],
+    [
+      'Разговор с репетитором',
+      '<p>Этот раздел только для взрослых (18+). Для него нужен бесплатный ключ Google.</p><ol><li>Откройте «Разговор» и перейдите по ссылке в Google AI Studio.</li><li>Создайте ключ, скопируйте его и вставьте на странице разговора. Оплату в Google не подключайте.</li><li>Нажмите Start talking и разрешите доступ к микрофону.</li></ol><p>Не торопитесь. Репетитора можно перебивать. После разговора вы увидите исправления. Кнопка «Поговорить с репетитором» передаёт ему слова, которые вы сейчас учите.</p><p><b>Важно:</b> никому не показывайте ключ. В бесплатной версии Google может использовать разговоры, и их могут прочитать люди, поэтому не рассказывайте ничего личного.</p>',
+    ],
+    [
+      'Как установить на телефон',
+      '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Нужен интернет.</p>',
+    ],
+    [
+      'Как не потерять прогресс',
+      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить копию».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить из копии» и выберите последний файл.</li></ol><p>Разговоры сохраняются отдельно: кнопка Save backup на странице разговора.</p>',
+    ],
+    [
+      'Тест и отчёт',
+      '<p>Тест за неделю открывается, когда вы начали учить хотя бы 10 слов. В нём до 20 слов, переводить нужно с русского на английский. Хороший результат – 16 из 20. Слова с ошибками появятся в следующем уроке.</p><p>Кнопка «Отправить отчёт» в разделе «Прогресс» поможет показать ваши успехи тому, кто помогает вам учиться. Само приложение ничего не отправляет.</p>',
+    ],
   ],
-  [
-    'Кнопки на карточках',
-    '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово вернётся.</li><li><b>Очень легко</b>: слово вернётся намного позже.</li><li><b>Подсказка</b>: открывает по одной букве, но слово вернётся раньше.</li><li><b>Медленно</b>: слово звучит в замедленном темпе.</li><li><b>Отменить</b>: возвращает предыдущий ответ.</li></ul><p>Забытое слово появится ещё раз в этом же занятии и завтра.</p>',
-  ],
-  [
-    'Что значат этапы слов',
-    '<ul><li><b>Новое</b>: ещё не начато.</li><li><b>Учу</b>: повторяется часто.</li><li><b>Прочно</b>: держится в памяти 3 недели и дольше или было знакомо с начала.</li><li><b>Использую</b>: вы сами написали или сказали это слово.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появится не раньше, чем через неделю после первого.</p><p>Если слово забыто три раза, оно попадает в «Трудные». Придумайте с ним предложение о себе.</p>',
-  ],
-  [
-    'Звуки и произношение',
-    '<p>В разделе «Звуки» выберите один звук на неделю. Послушайте слово, повторите, затем сравните похожие пары. Раз в месяц запишите себя на диктофон на одну и ту же тему и сравните записи.</p><p>Нет звука? Проверьте громкость и выключите беззвучный режим.</p>',
-  ],
-  [
-    'Разговор с репетитором',
-    '<p>Этот раздел только для взрослых (18+). Для него нужен бесплатный ключ Google.</p><ol><li>Откройте «Разговор» и нажмите ссылку Google AI Studio.</li><li>Создайте ключ, скопируйте и вставьте его на странице разговора. Оплату в Google не подключайте.</li><li>Нажмите Start talking и разрешите микрофон.</li></ol><p>Говорите не спеша, репетитора можно перебивать. После разговора появятся исправления. Кнопка «Потренировать слова в разговоре» передаст ему ваши слова.</p><p><b>Важно:</b> никому не показывайте ключ. В бесплатной версии Google может использовать разговоры, и их могут читать сотрудники, поэтому не называйте личные данные.</p>',
-  ],
-  [
-    'Как установить на телефон',
-    '<p>Установите приложение <b>до первого занятия</b>: у значка на экране свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>Потом всегда открывайте приложение этим значком. Нужен интернет.</p>',
-  ],
-  [
-    'Как не потерять прогресс',
-    '<p>Прогресс хранится только на этом телефоне. Он пропадёт, если очистить данные сайта.</p><ol><li>Раз в неделю откройте «Прогресс» и нажмите «Сохранить копию».</li><li>Сохраните файл в облако или в «Избранное» в Telegram.</li><li>На новом телефоне нажмите «Восстановить» и выберите последний файл.</li></ol><p>Разговоры сохраняются отдельно: кнопка Save backup на странице «Разговор».</p>',
-  ],
-  [
-    'Тест и отчёт',
-    '<p>Недельный тест открывается, когда начато не меньше 10 слов: 20 слов или меньше, с русского на английский. Хороший результат – 16 из 20. Ошибки вернутся в следующем занятии.</p><p>Кнопка «Отправить отчёт» в разделе «Прогресс» покажет вашему помощнику, как идут дела. Сам отчёт не отправляется.</p>',
-  ],
-];
+};

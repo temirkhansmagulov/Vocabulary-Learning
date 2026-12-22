@@ -105,8 +105,9 @@ def check_words(rows, extra, set_ids):
 def check_sets(sets):
     ids = [s.get("id") for s in sets]
     for s in sets:
-        if not s.get("id") or not s.get("name") or s.get("level") not in LEVELS:
-            errors.append(f"sets.json: every set needs id, name and level {sorted(LEVELS)}: {s}")
+        name = s.get("name")
+        if not s.get("id") or not isinstance(name, dict) or not name.get("en") or s.get("level") not in LEVELS:
+            errors.append(f'sets.json: every set needs id, "name": {{"en": ..., "ru": ...}} and level {sorted(LEVELS)}: {s}')
     for i in {i for i in ids if ids.count(i) > 1}:
         errors.append(f"sets.json: id '{i}' is used twice")
     return ids

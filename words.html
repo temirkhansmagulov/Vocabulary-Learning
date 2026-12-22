@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -7,20 +7,25 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#124e78" />
-    <title>Английские слова</title>
-    <link rel="stylesheet" href="style.css?v=021b6441" />
+    <title>English words</title>
+    <link rel="stylesheet" href="style.css?v=db0438a2" />
   </head>
   <body>
     <header>
       <div class="wrap">
         <div class="row" style="justify-content: space-between; flex-wrap: nowrap">
-          <h1>Английские слова</h1>
-          <button id="helpb" data-go="help" style="background: #ffffff2b; color: #fff; flex: none">Инструкция</button>
+          <h1 data-t="title">English words</h1>
+          <div class="row" style="flex-wrap: nowrap">
+            <select id="lang"></select>
+            <button id="helpb" data-go="help" data-t="help">Help</button>
+          </div>
         </div>
-        <nav aria-label="Разделы">
-          <button data-go="today">Сегодня</button><button data-go="words">Слова</button
-          ><button data-go="sounds">Звуки</button><button data-go="progress">Прогресс</button
-          ><a href="index.html">Разговор</a>
+        <nav>
+          <button data-go="today" data-t="today">Today</button>
+          <button data-go="words" data-t="words">Words</button>
+          <button data-go="sounds" data-t="sounds">Sounds</button>
+          <button data-go="progress" data-t="progress">Progress</button>
+          <a href="index.html" data-t="speaking">Speaking</a>
         </nav>
       </div>
     </header>
@@ -34,8 +39,9 @@
     <div id="toast" role="status" hidden></div>
     <script src="js/memory.js?v=f0cf68ce"></script>
     <script src="js/storage.js?v=bf1b3a2c"></script>
+    <script src="js/i18n.js?v=da01c8f8"></script>
     <script src="js/answers.js?v=da330f3e"></script>
-    <script src="js/help.js?v=3da73ceb"></script>
-    <script src="js/app.js?v=760750a9"></script>
+    <script src="js/help.js?v=513db2da"></script>
+    <script src="js/app.js?v=bc5d9398"></script>
   </body>
 </html>

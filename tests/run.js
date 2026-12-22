@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ localStorage: {} });
-for (const f of ['memory', 'storage', 'answers']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+for (const f of ['memory', 'storage', 'i18n', 'answers', 'help']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
@@ -37,5 +37,15 @@ assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
 run(`localStorage.words_checked = '{"0":1,"2":1}'; localStorage.words_opt = '{"day":6,"first":18}'; upgradeOldData(); upgradeOldData();`);
 assert.equal(run('localStorage.words_checked'), '{"daily-life":1,"home":1}');
 assert.equal(run('load("opt", {}).first'), 'phrasal-verbs');
+
+// every interface language has every text, topic name and sound tip
+const base = run('Object.keys(TEXT.en).join()');
+for (const l of run('Object.keys(LANGUAGES)')) {
+  ctx.l = l;
+  assert.equal(run('Object.keys(TEXT[l]).join()'), base, `js/i18n.js: texts differ in ${l}`);
+  assert.equal(run('HELP[l].length'), run('HELP.en.length'), `js/help.js: ${l}`);
+  for (const s of content.sets) assert(s.name[l], `sets.json: ${s.id} has no name in ${l}`);
+  for (const s of content.sounds) assert(s.tip[l], `sounds.json: ${s.sound} has no tip in ${l}`);
+}
 
 console.log(`tests passed, ${content.words.length} words checked`);

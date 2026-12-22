@@ -427,7 +427,7 @@ label > * {
   margin-top: auto;
   font-weight: 400;
 }
-.now {
+.current {
   color: var(--link);
   font-size: 14px;
 }
@@ -499,4 +499,27 @@ label > * {
 .wordpage {
   display: grid;
   gap: 14px;
+}
+
+/* header: language and help */
+#helpb,
+#lang {
+  flex: none;
+  width: auto;
+  background: #ffffff2b;
+  color: #fff;
+  border: 0;
+  padding: 8px 12px;
+}
+#lang option {
+  color: #14202a;
+  background: #fff;
+}
+nav button,
+nav a {
+  padding-inline: 8px;
+  font-size: 15px;
+}
+h1 {
+  white-space: nowrap;
 }
