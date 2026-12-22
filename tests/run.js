@@ -66,4 +66,19 @@ for (const l of run('Object.keys(LANGUAGES)')) {
   }
 }
 
+// backups: a zip can be read again, also when another program packed it
+Object.assign(ctx, { Blob, File, Response, DecompressionStream, TextEncoder, TextDecoder });
+vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx);
+(async () => {
+  const good = { app: 'english-words', at: 5, p: { weather: { n: 2 } }, sents: [{ d: 1, t: 'Привет' }] };
+  ctx.good = JSON.stringify(good);
+  const open = (code) => run(`(async () => JSON.stringify(await readBackup(${code})))()`);
+  assert.deepEqual(JSON.parse(await open(`new File([good], 'a.json')`)), good);
+  assert.deepEqual(JSON.parse(await open(`new File([makeZip([['a.json', good], ['a.html', '<p>x']])], 'a.zip')`)), good);
+  assert.deepEqual(JSON.parse(await open(`new File([makeZip([['x/notes.json', '{}'], ['x/a.json', good]])], 'no name')`)), good);
+  for (const bad of [`['<p>page</p>'], 'a.html'`, `['{}'], 'a.json'`, `[makeZip([['a.html', 'x']])], 'a.zip'`, `[''], 'a.json'`])
+    await assert.rejects(open(`new File(${bad})`), undefined, bad);
+  console.log('backup tests passed');
+})();
+
 console.log(`tests passed, ${content.words.length} words checked`);

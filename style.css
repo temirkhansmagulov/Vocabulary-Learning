@@ -1558,3 +1558,20 @@ main.wrap {
   font-weight: 700;
   color: var(--mut);
 }
+
+/* what is in a backup */
+.cmpt {
+  border-collapse: collapse;
+  width: 100%;
+}
+.cmpt th,
+.cmpt td {
+  text-align: start;
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.cmpt th::first-letter {
+  text-transform: uppercase;
+}

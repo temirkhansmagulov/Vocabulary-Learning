@@ -223,6 +223,7 @@
     saveCheck: '💾',
     saveBackup: '⬇️',
     restore: '⬆️',
+    restoreNow: '⬆️',
     slowSpeed: '🐢',
     normalSpeed: '🐇',
     practiseAgain: '🔁',
@@ -1362,8 +1363,134 @@
       got = ls.filter((n) => n <= v).at(-1);
     return `<div style="margin-bottom:16px"><b><span aria-hidden="true">${{ s: '🌳', u: '💬', w: '🏆' }[k]}</span> ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
-  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
+  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><button class="pickrow" style="margin-top:12px" role="checkbox" aria-checked="${opt.backupPage !== false}" data-a="backupPage">${box(opt.backupPage !== false)}<span><b>${tr('withPage')}</b> <span class="mut small">${tr('withPageText')}</span></span></button><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" hidden></div></section>`;
   }
+  // ---------- backup: js/backup.js makes and reads the files, here is what goes into them
+  function backupData() {
+    const s = stats(),
+      t = T(),
+      first = Math.min(...Object.keys(L).map(Number), t),
+      full = { day: 'numeric', month: 'long', year: 'numeric' },
+      total = Object.values(L).reduce((a, x) => a + x.n + x.r, 0),
+      list = learn().sort((a, b) => a.word.localeCompare(b.word, 'en'));
+    return {
+      lang: language,
+      title: tr('pageTitle', opt.name),
+      date: say(t, full),
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--g').trim(),
+      tiles: [
+        [list.length, tr('reportStarted')],
+        [s.by('learned') + s.by('active'), tr('pageLearned')],
+        [Object.values(L).filter(counted).length, tr('studyDays')],
+        [total, tr('pageAnswers')],
+      ],
+      history: historyBars(t - first < 84 ? 'week' : 'month', 12),
+      calendar: calendar(26),
+      days: tr('days'),
+      goals: [
+        [tr('levels'), myLevels().join(', ')],
+        [
+          tr('topicsTitle'),
+          myTopics()
+            ? myTopics()
+                .map((id) => setName(id))
+                .join(', ')
+            : tr('allTopics'),
+        ],
+        [tr('perDay'), opt.day],
+        [tr('weekPlan'), weekGoal()],
+      ],
+      milestones: GOALS.map(([k, , f]) => [tr('goalNames')[k], f()]),
+      tests: tests
+        .slice(-20)
+        .reverse()
+        .map((x) => [say(x.d, full), tr('of', x.ok, x.of)]),
+      words: list.map((c) => ({
+        word: c.word,
+        ipa: c.ipa,
+        russian: c.russian,
+        topic: setName(c.set),
+        level: c.level,
+        stage: stage(c),
+        order: STAGES.indexOf(stage(c)),
+        status: tr('stage')[stage(c)],
+        due: P[c.id].due,
+        next: P[c.id].due <= t ? tr('today') : say(P[c.id].due, { day: 'numeric', month: 'short', year: 'numeric' }),
+      })),
+      text: {
+        history: tr('history'),
+        calendar: tr('calendar'),
+        goals: tr('goalsPage'),
+        milestones: tr('goals'),
+        tests: tr('pageTests'),
+        words: tr('stages'),
+        columns: tr('pageColumns'),
+        none: tr('notStartedAny'),
+        search: tr('searchHint'),
+        revised: tr('reportRevised'),
+        fresh: tr('newWords'),
+        note: tr('pageNote'),
+      },
+    };
+  }
+  let chosenBackup = null;
+  // What is in the file and what is on this device, before anything changes
+  function askRestore(d, file) {
+    const days = (log) => Object.values(log || {}).filter(counted).length,
+      lastDay = Math.max(0, ...Object.keys(d.log || {}).map(Number)),
+      date = d.at
+        ? new Date(d.at).toLocaleDateString(language === 'en' ? 'en-GB' : language, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })
+        : lastDay
+          ? say(lastDay, { day: 'numeric', month: 'long', year: 'numeric' })
+          : '–';
+    const line = (name, a, b) => `<tr><th scope="row">${name}</th><td>${a}</td><td>${b}</td></tr>`;
+    $('sheetbox').innerHTML =
+      `<h2>${tr('restoreAsk')}</h2><p class="mut small">${esc(file.name)}</p><table class="cmpt"><tr><td></td><th scope="col">${tr('inBackup')}</th><th scope="col">${tr('onDevice')}</th></tr>${line(tr('backupDate'), date, tr('today'))}${line(tr('yourName'), esc(d.opt?.name || '–'), esc(opt.name || '–'))}${line(tr('backupWords'), Object.keys(d.p).length, Object.keys(P).length)}${line(tr('studyDays'), days(d.log), days(L))}</table><p>${tr('restoreText')}</p><div class="row"><button class="pri" data-a="applyBackup">${lab('restoreNow')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  // Joins the backup with what is here. For each word and day the version with more study stays.
+  function applyBackup(d) {
+    const more = (a, b, size) => {
+      const o = { ...a };
+      for (const k in b) if (!o[k] || size(b[k]) > size(o[k])) o[k] = b[k];
+      return o;
+    };
+    const union = (a, b) => {
+      const seen = new Set();
+      return [...(Array.isArray(a) ? a : []), ...b]
+        .filter((x) => {
+          const key = JSON.stringify(x);
+          return !seen.has(key) && seen.add(key);
+        })
+        .sort((x, y) => x.d - y.d);
+    };
+    const now = Object.fromEntries(KEYS.map((k) => [k, get(k, null)]));
+    put(
+      'p',
+      more(d.p, P, (x) => (x.n || 0) * 1e6 + (x.last || 0)),
+    );
+    put(
+      'log',
+      more(d.log || {}, L, (x) => x.r + x.n),
+    );
+    for (const k of ['used', 'checked', 'miles']) put(k, { ...d[k], ...now[k] });
+    put('sents', union(d.sents, sents).slice(-300));
+    put('tests', union(d.tests, tests));
+    put('drills', union(d.drills, drills).slice(-200));
+    if (!recent.length && d.recent) put('recent', d.recent);
+    put('opt', { ...opt, ...d.opt });
+    read();
+    applyLanguage();
+    applyLook();
+    build();
+    show();
+    toast('✅ ' + tr('restored'));
+  }
+
   // ---------- report: js/report.js draws it, here are the numbers
   function reportPages() {
     const drilled = drills
@@ -1833,21 +1960,39 @@
       saveName('');
       today();
     },
+    backupPage() {
+      opt.backupPage = opt.backupPage === false;
+      put('opt', opt);
+      redraw('[data-a="backupPage"]');
+    },
     async backup() {
-      const d = { app: 'english-words', version: 1 };
+      const d = { app: 'english-words', version: 1, at: Date.now() },
+        name = 'english-words-' + new Date().toLocaleDateString('sv');
       for (const k of KEYS) d[k] = get(k, null);
-      if (
-        await send(
-          '',
-          new File([JSON.stringify(d)], 'english-words-' + new Date().toLocaleDateString('sv') + '.json', {
-            type: 'application/json',
-          }),
-        )
-      ) {
+      const json = JSON.stringify(d),
+        file =
+          opt.backupPage === false
+            ? new File([json], name + '.json', { type: 'application/json' })
+            : new File(
+                [
+                  makeZip([
+                    [name + '.json', json],
+                    [name + '.html', backupPage(backupData())],
+                  ]),
+                ],
+                name + '.zip',
+                { type: 'application/zip' },
+              );
+      if (await send('', file)) {
         put('backup', Date.now());
-        progress();
+        redraw('[data-a="backup"]');
         toast(tr('checkFile'));
       }
+    },
+    applyBackup() {
+      $('sheetbox').close();
+      applyBackup(chosenBackup);
+      chosenBackup = null;
     },
     restore() {
       $('file').click();
@@ -1981,29 +2126,10 @@
     } else if (t.id === 'file') {
       const f = t.files[0];
       if (!f) return;
+      t.value = ''; // so the same file can be chosen again
       try {
-        const d = JSON.parse(await f.text());
-        if (d.app !== 'english-words' || !d.p || typeof d.p !== 'object') throw 0;
-        const newer = (a, b) => {
-          const o = { ...a };
-          for (const k in b) if (!o[k] || (b[k].n || 0) > (o[k].n || 0)) o[k] = b[k];
-          return o;
-        };
-        const cp = P,
-          cl = L;
-        const look = opt;
-        for (const k of KEYS) if (d[k] != null) put(k, d[k]);
-        put('opt', { ...look, ...d.opt });
-        put('p', newer(d.p, cp));
-        const lg = { ...d.log };
-        for (const k in cl) if (!lg[k] || cl[k].r + cl[k].n > lg[k].r + lg[k].n) lg[k] = cl[k];
-        put('log', lg);
-        read();
-        applyLanguage();
-        applyLook();
-        build();
-        progress();
-        toast(tr('restored'));
+        chosenBackup = await readBackup(f);
+        askRestore(chosenBackup, f);
       } catch {
         toast(tr('badFile'));
       }

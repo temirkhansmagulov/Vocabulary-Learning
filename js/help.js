@@ -35,7 +35,7 @@ const HELP = {
     ],
     [
       'Keep your progress safe',
-      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save backup”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore from backup” and choose the latest file.</li></ol><p>Conversations are saved separately, with Save backup on the Speaking page.</p>',
+      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save backup”. With “Add a page I can read” you also get a web page with your words and results.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore from backup” and choose the latest zip or .json file. You see what is inside before anything changes.</li></ol><p>Conversations are saved separately, with Save backup on the Speaking page.</p>',
     ],
     [
       'The test and the report',
@@ -77,7 +77,7 @@ const HELP = {
     ],
     [
       'Как не потерять прогресс',
-      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить копию».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить из копии» и выберите последний файл.</li></ol><p>Разговоры сохраняются отдельно: кнопка Save backup на странице разговора.</p>',
+      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить копию». С галочкой «Добавить страницу для чтения» вы получите ещё и веб-страницу со своими словами и результатами.</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить из копии» и выберите последний файл zip или .json. Сначала вы увидите, что внутри.</li></ol><p>Разговоры сохраняются отдельно: кнопка Save backup на странице разговора.</p>',
     ],
     [
       'Тест и отчёт',
