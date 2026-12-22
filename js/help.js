@@ -3,7 +3,7 @@ const HELP = {
   en: [
     [
       'How to study each day',
-      "<p>20 to 25 minutes is enough. Choose a fixed time, for example after breakfast.</p><ol><li><b>Revise</b> the words for today.</li><li><b>Learn new words</b>: listen, say the word aloud twice, look at the translation, then write it from memory.</li><li><b>Use them</b>: write 2 sentences or talk to the tutor for 5 minutes.</li></ol><p>No time? Give 10 answers and the day still counts. The goal is 5 days a week. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
+      "<p>20 to 25 minutes is enough. Choose a fixed time, for example after breakfast.</p><ol><li><b>Revise</b> the words for today.</li><li><b>Learn new words</b>: listen, say the word aloud twice, look at the translation, then write it from memory.</li><li><b>Use them</b>: write 2 sentences or talk to the tutor for 5 minutes.</li></ol><p>No time? Give 10 answers and the day still counts. The goal is 5 days a week. You can change the number of new words, your name and the colours in ⚙️ <b>Settings</b>. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
     ],
     [
       'The quick check',
@@ -39,13 +39,13 @@ const HELP = {
     ],
     [
       'The test and the report',
-      '<p>The weekly test opens when you have started at least 10 words. It has up to 20 words, from Russian to English. 16 out of 20 is a good result. You see the mistakes again in the next lesson.</p><p>“Send a report” in <b>Progress</b> shows your helper how you are doing. The app never sends it by itself.</p>',
+      '<p>The weekly test opens when you have started at least 10 words. It has up to 20 words, from Russian to English. 16 out of 20 is a good result. You see the mistakes again in the next lesson.</p><p>“My report” in <b>Progress</b> makes a one-page PDF that shows your helper how you are doing. The app never sends it by itself.</p>',
     ],
   ],
   ru: [
     [
       'Как заниматься каждый день',
-      '<p>Достаточно 20–25 минут. Лучше выбрать постоянное время, например после завтрака.</p><ol><li><b>Повторите</b> слова на сегодня.</li><li><b>Выучите новые</b>: послушайте слово, дважды произнесите его вслух, посмотрите перевод и напишите слово по памяти.</li><li><b>Используйте их</b>: составьте 2 предложения или поговорите с репетитором 5 минут.</li></ol><p>Нет времени? Дайте 10 ответов, и день засчитается. Цель – 5 дней в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
+      '<p>Достаточно 20–25 минут. Лучше выбрать постоянное время, например после завтрака.</p><ol><li><b>Повторите</b> слова на сегодня.</li><li><b>Выучите новые</b>: послушайте слово, дважды произнесите его вслух, посмотрите перевод и напишите слово по памяти.</li><li><b>Используйте их</b>: составьте 2 предложения или поговорите с репетитором 5 минут.</li></ol><p>Нет времени? Дайте 10 ответов, и день засчитается. Цель – 5 дней в неделю. Число новых слов, имя и цвета можно изменить в настройках ⚙️. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
     ],
     [
       'Быстрая проверка',
@@ -81,7 +81,7 @@ const HELP = {
     ],
     [
       'Тест и отчёт',
-      '<p>Тест за неделю открывается, когда вы начали учить хотя бы 10 слов. В нём до 20 слов, переводить нужно с русского на английский. Хороший результат – 16 из 20. Слова с ошибками появятся в следующем уроке.</p><p>Кнопка «Отправить отчёт» в разделе «Прогресс» поможет показать ваши успехи тому, кто помогает вам учиться. Само приложение ничего не отправляет.</p>',
+      '<p>Тест за неделю открывается, когда вы начали учить хотя бы 10 слов. В нём до 20 слов, переводить нужно с русского на английский. Хороший результат – 16 из 20. Слова с ошибками появятся в следующем уроке.</p><p>Кнопка «Мой отчёт» в разделе «Прогресс» делает страницу PDF, чтобы показать ваши успехи тому, кто помогает вам учиться. Само приложение ничего не отправляет.</p>',
     ],
   ],
 };

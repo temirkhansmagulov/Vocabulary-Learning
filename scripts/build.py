@@ -172,7 +172,7 @@ def check_sounds(groups, words):
             if "pairs" in x:
                 lesson["pairs"] = [[example(w, where) for w in p] for p in x["pairs"]]
             lessons.append(lesson)
-        out.append({"id": g["id"], "name": g["name"], "lessons": lessons})
+        out.append({**g, "lessons": lessons})
     return out
 
 

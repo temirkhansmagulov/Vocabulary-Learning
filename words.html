@@ -2,13 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#124e78" />
     <title>English words</title>
-    <link rel="stylesheet" href="style.css?v=cc2b2d5c" />
+    <script>
+      // Set the chosen colours before the page is drawn
+      try {
+        const o = JSON.parse(localStorage.words_opt || '{}');
+        document.documentElement.dataset.theme = o.theme || 'blue';
+        document.documentElement.dataset.mode = o.mode || 'auto';
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="style.css?v=d6a881d8" />
   </head>
   <body>
     <header>
@@ -17,17 +25,28 @@
           <h1 data-t="title">English words</h1>
           <div class="row" style="flex-wrap: nowrap">
             <select id="lang"></select>
-            <button id="helpb" data-go="help" data-t="help">Help</button>
+            <button id="setb" class="icon" data-go="settings" data-label="settings">⚙️</button>
+            <button id="helpb" class="icon" data-go="help" data-label="help">?</button>
           </div>
         </div>
         <nav>
-          <button data-go="today" data-t="today">Today</button>
-          <button data-go="words" data-t="words">Words</button>
-          <button data-go="sounds" data-t="sounds">Sounds</button>
-          <button data-go="progress" data-t="progress">Progress</button>
+          <button data-go="today">
+            <span class="em" aria-hidden="true">📅</span><span data-t="today">Today</span>
+          </button>
+          <button data-go="words">
+            <span class="em" aria-hidden="true">📚</span><span data-t="words">Words</span>
+          </button>
+          <button data-go="sounds">
+            <span class="em" aria-hidden="true">👂</span><span data-t="sounds">Sounds</span>
+          </button>
+          <button data-go="progress">
+            <span class="em" aria-hidden="true">📈</span><span data-t="progress">Progress</span>
+          </button>
           <a href="index.html" class="out"
-            ><span data-t="speaking">Speaking</span
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8" /></svg
+            ><span class="em" aria-hidden="true">💬</span
+            ><span class="lbl"
+              ><span data-t="speaking">Speaking</span
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8" /></svg></span
             ><span class="sr" data-t="otherPage">opens a separate page</span></a
           >
         </nav>
@@ -39,12 +58,14 @@
       </div>
     </div>
     <main class="wrap" id="pg"></main>
+    <div id="print" hidden></div>
     <div id="toast" role="status" hidden></div>
     <script src="js/memory.js?v=f0cf68ce"></script>
     <script src="js/storage.js?v=b01714b8"></script>
-    <script src="js/i18n.js?v=aed9a150"></script>
+    <script src="js/i18n.js?v=63880723"></script>
     <script src="js/answers.js?v=da330f3e"></script>
-    <script src="js/help.js?v=67679c8c"></script>
-    <script src="js/app.js?v=f609dba9"></script>
+    <script src="js/help.js?v=27f10f92"></script>
+    <script src="js/report.js?v=c2fc35c2"></script>
+    <script src="js/app.js?v=669a6386"></script>
   </body>
 </html>

@@ -1,6 +1,7 @@
 [
   {
     "id": "vowels",
+    "icon": "👄",
     "name": { "en": "Vowels", "ru": "Гласные" },
     "lessons": [
       {
@@ -287,6 +288,7 @@
   },
   {
     "id": "consonants",
+    "icon": "👅",
     "name": { "en": "Consonants", "ru": "Согласные" },
     "lessons": [
       {
@@ -594,6 +596,7 @@
   },
   {
     "id": "reading",
+    "icon": "📖",
     "name": { "en": "Reading rules", "ru": "Правила чтения" },
     "lessons": [
       {
@@ -1116,6 +1119,7 @@
   },
   {
     "id": "endings",
+    "icon": "🔚",
     "name": { "en": "Endings", "ru": "Окончания" },
     "lessons": [
       {
@@ -1249,6 +1253,7 @@
   },
   {
     "id": "stress",
+    "icon": "🥁",
     "name": { "en": "Word stress", "ru": "Ударение" },
     "lessons": [
       {
@@ -1419,6 +1424,7 @@
   },
   {
     "id": "speech",
+    "icon": "🗣️",
     "name": { "en": "Natural speech", "ru": "Живая речь" },
     "lessons": [
       {
