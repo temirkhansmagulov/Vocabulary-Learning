@@ -17,7 +17,7 @@
 | Colours, colour themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
 | Emojis on buttons | `EMOJI` in `js/app.js`; topic pictures are `icon` in `data/sets.json` and `data/sounds.json` |
 | The PDF report | `js/report.js` |
-| The backup zip and its readable page | `js/backup.js` |
+| Reading backups | `js/backup.js` |
 | Screens and lessons | `js/app.js` |
 | Word lists, search and filters | `js/app.js`, from “слова: страницы” |
 | Answer checking | `js/answers.js` |

@@ -66,17 +66,21 @@ for (const l of run('Object.keys(LANGUAGES)')) {
   }
 }
 
-// backups: a zip can be read again, also when another program packed it
-Object.assign(ctx, { Blob, File, Response, DecompressionStream, TextEncoder, TextDecoder });
+// backups: the app's own file, and a zip that a phone or computer made from it
+Object.assign(ctx, { Blob, File, Response, DecompressionStream, TextDecoder });
 vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx);
 (async () => {
   const good = { app: 'english-words', at: 5, p: { weather: { n: 2 } }, sents: [{ d: 1, t: 'Привет' }] };
   ctx.good = JSON.stringify(good);
+  ctx.zip = Buffer.from(
+    'UEsDBBQAAAAIAIS8ll05nPsGBgAAAAQAAAATAAAAX19NQUNPU1gvYi8uX2EuanNvbssqzcsGAFBLAwQUAAAACACEvJZdQnLS0gkAAAAHAAAACAAAAGIvYS5odG1ssymwK0hMTwUAUEsDBBQAAAAIAIS8ll3EWryxYgAAAGcAAAAIAAAAYi9hLmpzb24dy7EJgDAURdFVHq+OhYLNX0UsAgYVJAYTsAgBcRF3EATHiBuJdhcON1I7RwGN7afRD8U6L52nAnWgoFbgx5Gr0WEwy9+WgiolBXpjg6egiewoKBX4bczHs+U7n/l6dqY2vVBLAQIUAxQAAAAIAIS8ll05nPsGBgAAAAQAAAATAAAAAAAAAAAAAACAAQAAAABfX01BQ09TWC9iLy5fYS5qc29uUEsBAhQDFAAAAAgAhLyWXUJy0tIJAAAABwAAAAgAAAAAAAAAAAAAAIABNwAAAGIvYS5odG1sUEsBAhQDFAAAAAgAhLyWXcRavLFiAAAAZwAAAAgAAAAAAAAAAAAAAIABZgAAAGIvYS5qc29uUEsFBgAAAAADAAMArQAAAO4AAAAAAA==',
+    'base64',
+  );
   const open = (code) => run(`(async () => JSON.stringify(await readBackup(${code})))()`);
   assert.deepEqual(JSON.parse(await open(`new File([good], 'a.json')`)), good);
-  assert.deepEqual(JSON.parse(await open(`new File([makeZip([['a.json', good], ['a.html', '<p>x']])], 'a.zip')`)), good);
-  assert.deepEqual(JSON.parse(await open(`new File([makeZip([['x/notes.json', '{}'], ['x/a.json', good]])], 'no name')`)), good);
-  for (const bad of [`['<p>page</p>'], 'a.html'`, `['{}'], 'a.json'`, `[makeZip([['a.html', 'x']])], 'a.zip'`, `[''], 'a.json'`])
+  assert.deepEqual(JSON.parse(await open(`new File([zip], 'a.zip')`)), good);
+  assert.deepEqual(JSON.parse(await open(`new File([zip], 'no name')`)), good);
+  for (const bad of [`['<p>page</p>'], 'a.html'`, `['{}'], 'a.json'`, `['PK broken'], 'a.zip'`, `[''], 'a.json'`])
     await assert.rejects(open(`new File(${bad})`), undefined, bad);
   console.log('backup tests passed');
 })();
