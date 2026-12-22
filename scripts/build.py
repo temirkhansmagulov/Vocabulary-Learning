@@ -74,9 +74,9 @@ def check_words(rows, extra, set_ids):
         if r["id"] in seen:
             errors.append(f"{where}: id '{r['id']}' is already on line {seen[r['id']]}")
         seen[r["id"]] = r["_line"]
-        key = (r["word"].lower(), r["pos"])
+        key = (r["word"].lower(), r["russian"].lower())
         if key in texts:
-            warnings.append(f"{where}: same word and pos as line {texts[key]}")
+            warnings.append(f"{where}: same word and translation as line {texts[key]}, is it a copy?")
         texts[key] = r["_line"]
         if not r["ipa"] and r["word"]:
             try:

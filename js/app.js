@@ -4,7 +4,8 @@
     WORDS = [],
     SOUNDS = [],
     SYNONYMS = [],
-    BY = new Map();
+    BY = new Map(),
+    PREVIOUS = new Map(); // card id -> the earlier card with the same spelling
 
   const POS = {
     n: 'сущ.',
@@ -52,9 +53,16 @@
     if (o.includes(opt.first)) o.unshift(...o.splice(o.indexOf(opt.first), 1));
     return o;
   };
+  // A second meaning waits until the previous card with the same spelling is known or a week old.
+  const tooEarly = (c) => {
+    const before = PREVIOUS.get(c.id);
+    if (!before) return false;
+    const p = P[before.id];
+    return !p || (!p.known && T() - p.at < 7);
+  };
   const freshAll = () => {
     const o = queue();
-    return WORDS.filter((c) => !P[c.id]).sort(
+    return WORDS.filter((c) => !P[c.id] && !tooEarly(c)).sort(
       (a, b) => o.indexOf(a.set) - o.indexOf(b.set) || (setOf(a.set).shuffle !== false ? mixd(a.id) - mixd(b.id) : 0),
     );
   };
@@ -125,9 +133,26 @@
     );
   const front = (c) =>
     `${pic(c)}${en(c)}<p lang="en">${esc(c.definition)}</p><p class="sent" lang="en">${cz(c, 1)}</p>`;
+  // Other cards with the same spelling. In lessons only meanings the learner has already started, as plain text;
+  // while browsing all of them, as buttons.
+  const siblings = (c) => WORDS.filter((x) => x.id !== c.id && x.word.toLowerCase() === c.word.toLowerCase());
+  const otherMeanings = (c, browsing) => {
+    const list = siblings(c).filter((x) => browsing || P[x.id]);
+    if (!list.length) return '';
+    const sound = (x) => (x.ipa === c.ipa ? '' : ` читается иначе: /${esc(x.ipa)}/`);
+    const line = (x) =>
+      `<b lang="en">${esc(x.word)}</b> <span class="mut">${POS[x.pos]}</span> ${esc(x.russian)}${sound(x)}`;
+    return `<div class="other small"><p class="mut">${list.length > 1 ? 'Другие значения' : 'Другое значение'}</p>${list
+      .map((x) =>
+        browsing
+          ? `<button data-open="${esc(x.id)}">${line(x)}</button>`
+          : `<p>${line(x)}. <i lang="en">${esc(plain(x))}</i></p>`,
+      )
+      .join('')}</div>`;
+  };
   const back = (c) => `${pic(c)}<p class="ru">${esc(c.russian)}</p><p class="sent">${esc(c.exampleRu)}</p>`;
   const full = (c) =>
-    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${esc(c.note)}</p>`;
+    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${esc(c.note)}</p>${otherMeanings(c)}`;
 
   // ---------- задачи дня, неделя, достижения
   const counted = (x) => !!x && (x.c || x.r + x.n >= 10),
@@ -153,7 +178,7 @@
   function tasks() {
     const x = L[T()] || { n: 0, r: 0 },
       n = due().length,
-      can = Math.max(0, Math.min(opt.day - x.n, opt.day * 5 - weekNew(), WORDS.filter((c) => !P[c.id]).length)),
+      can = Math.max(0, Math.min(opt.day - x.n, opt.day * 5 - weekNew(), freshAll().length)),
       hold = paused() && x.n < opt.day;
     return [
       [
@@ -347,7 +372,7 @@
   function finish() {
     const d = day(),
       n = due().length,
-      free = WORDS.filter((c) => !P[c.id]).length;
+      free = freshAll().length;
     if (mode === 'test') {
       const t = tests.at(-1);
       return `<div class="card"><p class="big">${t.ok} из ${t.of}</p><p class="ru">${t.ok / t.of >= 0.8 ? 'Отличный результат!' : 'Есть что повторить.'}</p>${t.miss.length ? `<p>Ошибки: <span lang="en">${t.miss.map((id) => esc(BY.get(id)?.word ?? id)).join(', ')}</span>. Они вернутся в следующем занятии.</p>` : ''}<div class="end"><button class="pri" data-a="study">К занятию</button></div></div>`;
@@ -529,7 +554,7 @@
       o = JSON.parse(localStorage.talk_opts || '{}');
     } catch {}
     const first = !o.level;
-    o.words = ws.map((c) => c.word).join('\n');
+    o.words = [...new Set(ws.map((c) => c.word))].join('\n');
     if (first) o.level = 'A2';
     if (!o.help) o.help = 'Russian';
     try {
@@ -587,7 +612,7 @@
     const c = deck.a[deck.i],
       b = deck.rev !== deck.turn;
     $('deck').innerHTML =
-      `<div class="card" style="border:1.5px solid var(--line)"><div class="row small mut"><span>${deck.i + 1} из ${deck.a.length}</span>${deck.a.length > 1 ? `<button class="quiet" data-a="rev">Сначала ${deck.rev ? 'английский' : 'русский'}</button>` : ''}<button class="quiet" data-a="shut">Закрыть</button></div>${b ? back(c) : front(c) + `<p class="note small">${esc(c.note)}<br><a style="color:var(--link)" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-russian/${c.word}">Все значения в словаре Cambridge</a></p>`}<div class="end" style="display:grid;gap:10px">${b ? '' : snd(c)}<div class="g">${deck.a.length > 1 ? '<button data-a="prev">Назад</button>' : ''}<button class="pri" data-a="over">Перевернуть</button>${deck.a.length > 1 ? '<button data-a="nextc">Вперёд</button>' : ''}</div></div></div>`;
+      `<div class="card" style="border:1.5px solid var(--line)"><div class="row small mut"><span>${deck.i + 1} из ${deck.a.length}</span>${deck.a.length > 1 ? `<button class="quiet" data-a="rev">Сначала ${deck.rev ? 'английский' : 'русский'}</button>` : ''}<button class="quiet" data-a="shut">Закрыть</button></div>${b ? back(c) : front(c) + `<p class="note small">${esc(c.note)}<br><a style="color:var(--link)" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-russian/${c.word}">Все значения в словаре Cambridge</a></p>`}${otherMeanings(c, true)}<div class="end" style="display:grid;gap:10px">${b ? '' : snd(c)}<div class="g">${deck.a.length > 1 ? '<button data-a="prev">Назад</button>' : ''}<button class="pri" data-a="over">Перевернуть</button>${deck.a.length > 1 ? '<button data-a="nextc">Вперёд</button>' : ''}</div></div></div>`;
   }
   function sounds() {
     $('pg').innerHTML =
@@ -913,6 +938,12 @@
       SOUNDS = content.sounds;
       SYNONYMS = content.synonyms;
       BY = new Map(WORDS.map((c) => [c.id, c]));
+      const last = new Map();
+      for (const c of WORDS) {
+        const key = c.word.toLowerCase();
+        if (last.has(key)) PREVIOUS.set(c.id, last.get(key));
+        last.set(key, c);
+      }
     } catch {
       $('st').innerHTML =
         '<div class="card"><p class="ru">Слова не загрузились</p><p>Проверьте интернет. Прогресс на месте.</p><div class="end"><button class="pri" data-a="reload">Попробовать ещё раз</button></div></div>';

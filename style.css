@@ -404,3 +404,13 @@ label > * {
   max-width: calc(100vw - 24px);
   z-index: 5;
 }
+
+/* cards with the same spelling */
+.other {
+  display: grid;
+  gap: 6px;
+}
+.other button {
+  text-align: start;
+  font-weight: 400;
+}

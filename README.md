@@ -45,6 +45,13 @@
 
 You can add your own columns, for example `kazakh`. They reach `content.json`; `js/app.js` then has to show them.
 
+### Two meanings of one word
+
+Make a second card when the Russian translation is a clearly different word (`tip`: чаевые, совет) or the pronunciation differs
+(`close`). Keep one card for near translations. Give the new line its own `id`, for example `tip-advice`, and put it lower in the
+file than the first meaning, usually in the set `second-meanings`. The app then does the rest: the second card waits a week after
+the first, and cards with the same spelling link to each other.
+
 ### A new set
 
 Add a line to `data/sets.json`, then use its `id` in the `set` column. A set can have any number of words. Learners study
