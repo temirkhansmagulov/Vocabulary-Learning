@@ -205,24 +205,24 @@
     }
   }
   const praise = () => news.map((n) => `<div class="mile"><b>${n[0]}</b>${n[1]}</div>`).join('');
-  function plan() {
-    const e = $('plan');
-    e.hidden = !learn().length || mode !== 'study';
-    if (e.hidden) return;
+  // Count the day and the milestones after every change on the Today page
+  function credit() {
+    if (!learn().length || mode !== 'study') return;
     mark();
     reach();
-    e.className = q.length ? '' : 'first';
+  }
+  // Two sections at the top of the Progress page
+  function tasksSection() {
     const t = T(),
       mon = t - ((t + 3) % 7),
-      w = weeks()[wk(t)] || 0;
-    e.innerHTML = `<ul>${tasks()
-      .map(
-        ([y, l]) =>
-          `<li class="${y ? 'y' : ''}"><i aria-hidden="true">${y ? '✓' : ''}</i><span>${l}${y ? `<span style="position:absolute;clip-path:inset(50%)">, ${tr('done')}</span>` : ''}</span></li>`,
-      )
-      .join('')}</ul><div class="wk" role="img" aria-label="${tr('weekLabel', w)}">${tr('days')
-      .map((d, i) => `<span class="${counted(L[mon + i]) ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i></i>${d}</span>`)
-      .join('')}<p>${w >= 5 ? tr('weekDone') : tr('weekDays', w)}</p></div>`;
+      w = weeks()[wk(t)] || 0,
+      list = tasks();
+    const row = ([y, l]) =>
+      `<li class="${y ? 'y' : ''}"><i aria-hidden="true">${y ? '✓' : ''}</i><span>${l}${y ? `<span style="position:absolute;clip-path:inset(50%)">, ${tr('done')}</span>` : ''}</span></li>`;
+    const dot = (d, i) =>
+      `<span class="${counted(L[mon + i]) ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i></i>${d}</span>`;
+    return `<section><h2>${tr('tasks')}</h2><ul class="tasks">${list.map(row).join('')}</ul>${list.every(([y]) => y) ? `<p style="margin-top:14px"><b>${tr('allDone')}</b></p>` : `<p style="margin-top:14px"><button class="pri" data-go="today">${tr('toLesson')}</button></p>`}</section>
+  <section><h2>${tr('thisWeek')}</h2><div class="wk" role="img" aria-label="${tr('weekLabel', w)}">${tr('days').map(dot).join('')}</div><p style="margin-top:12px">${w >= 5 ? tr('weekDone') : tr('weekDays', w)}</p></section>`;
   }
 
   // ---------- план на день
@@ -289,7 +289,7 @@
       }
       $('st').innerHTML = m + finish();
       news = [];
-      plan();
+      credit();
       return;
     }
     let h;
@@ -311,7 +311,7 @@
     else
       h = `<p class="${shown.g > 1 ? 'ok' : 'bad'}"><b>${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${due1(shown.g)}</button>${shown.g > 1 && it.rate ? `<button data-g="4">${tr('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = m + `<div class="card">${h}</div>`;
-    plan();
+    credit();
     if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
   }
   function finish() {
@@ -332,7 +332,7 @@
     const ws = (sess.length ? [...new Set(sess)].map((id) => BY.get(id)) : fresh8()).slice(0, 6);
     return `<div class="card"><p class="ru">${start ? tr('hello') : tasks().every((t) => t[0]) ? tr('allDone') : tr('sessionDone')}</p>${praise()}<p>${tr('todayTotal', d.n, d.r)} ${n ? tr('waiting', n) : ''} ${low() ? tr('pausedText') : ''}</p>
   ${ws.length ? `<form id="own"><label>${tr('writeSentences')} <span lang="en">${ws.map((c) => esc(c.word)).join(', ')}</span><textarea id="txt" rows="4" lang="en"></textarea></label><p style="margin-top:8px"><button class="pri">${tr('saveCheck')}</button></p><p id="fix" class="note" style="white-space:pre-wrap;margin-top:10px" hidden></p></form>` : ''}
-  <div class="row end">${learn().length ? `<button data-a="talk">${tr('talk')}</button>` : ''}${canTest() ? `<button data-a="test">${tr('test')}</button>` : ''}${s0 != null ? `<button data-quick="${s0}">${tr('checkNext', setName(s0))}</button>` : ''}${!n && free ? `<button data-a="more">${tr('moreWords')}</button>` : ''}${n ? `<button class="pri" data-a="study">${tr('revise')}</button>` : ''}</div></div>`;
+  <div class="row end">${learn().length ? `<button class="out" data-a="talk">${tr('talk')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg></button>` : ''}${canTest() ? `<button data-a="test">${tr('test')}</button>` : ''}${s0 != null ? `<button data-quick="${s0}">${tr('checkNext', setName(s0))}</button>` : ''}${!n && free ? `<button data-a="more">${tr('moreWords')}</button>` : ''}${n ? `<button class="pri" data-a="study">${tr('revise')}</button>` : ''}</div></div>`;
   }
   function answer(a) {
     const it = q[0],
@@ -439,7 +439,6 @@
     put('log', L);
     mark();
     reach();
-    plan();
     fix.hidden = false;
     const base = tr('saved', hit.length) + (news.length ? ' ' + news.map((n) => n[0] + '!').join(' ') : '');
     news = [];
@@ -681,11 +680,12 @@
     });
   }
   function progress() {
+    if (learn().length) mark();
     const s = stats(),
       mx = Math.max(1, ...STAGES.map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `<section><h2>${tr('last7')}</h2><div class="nums"><div><b>${s.days}</b>${tr('studyDays')}</div><div><b>${s.n}</b>${tr('newWords')}</div><div><b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div><b>${tests.length ? tests.at(-1).ok + '/' + tests.at(-1).of : '–'}</b>${tr('lastTest')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-a="report">${tr('sendReport')}</button><button data-a="test" ${canTest() ? '' : 'disabled'}>${tr('test')}</button></div><p class="mut small" style="margin-top:8px">${tr('testRule')}</p></section>
+      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div><b>${s.days}</b>${tr('studyDays')}</div><div><b>${s.n}</b>${tr('newWords')}</div><div><b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div><b>${tests.length ? tests.at(-1).ok + '/' + tests.at(-1).of : '–'}</b>${tr('lastTest')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-a="report">${tr('sendReport')}</button><button data-a="test" ${canTest() ? '' : 'disabled'}>${tr('test')}</button></div><p class="mut small" style="margin-top:8px">${tr('testRule')}</p></section>
   <section><h2>${tr('stages')}</h2>${STAGES.map((x) => `<div class="bar"><span>${tr('stage')[x]}</span><i style="width:${(s.by(x) / mx) * 100}%"></i><b>${s.by(x)}</b></div>`).join('')}<p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${s.hard.length ? `<p style="margin-top:12px"><b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
   <section><h2>${tr('goals')}</h2>${GOALS.map(([k, ls, f, txt]) => {
     const v = f(),
