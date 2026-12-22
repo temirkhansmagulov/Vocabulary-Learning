@@ -23,7 +23,7 @@ const HELP = {
     ],
     [
       'Sounds and pronunciation',
-      '<p>Choose one sound a week in <b>Sounds</b>. Listen, repeat, then compare the pairs. Once a month, record yourself on the same topic and compare the recordings.</p><p>No sound? Check the volume and turn off silent mode.</p>',
+      '<p><b>Sounds</b> has short lessons on sounds, reading rules, endings, stress and natural speech. Do two or three a week, starting with the ones marked “Important”. Listen, repeat aloud, then do the practice. Once a month, record yourself on the same topic and compare the recordings.</p><p>No sound? Check the volume and turn off silent mode.</p>',
     ],
     [
       'Talking to the tutor',
@@ -65,7 +65,7 @@ const HELP = {
     ],
     [
       'Звуки и произношение',
-      '<p>В разделе «Звуки» выбирайте один звук на неделю. Послушайте, повторите, сравните похожие слова. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Нет звука? Проверьте громкость и отключите беззвучный режим.</p>',
+      '<p>В разделе «Звуки» есть короткие уроки о звуках, правилах чтения, окончаниях, ударении и живой речи. Проходите два-три в неделю, начиная с уроков с пометкой «Важно». Послушайте, повторите вслух и потренируйтесь. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Нет звука? Проверьте громкость и отключите беззвучный режим.</p>',
     ],
     [
       'Разговор с репетитором',

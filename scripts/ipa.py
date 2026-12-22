@@ -1,6 +1,7 @@
 """American transcription from the CMU dictionary, used only for words whose `ipa` cell is empty.
 Needs `pip install cmudict`. Check the result: the dictionary has some odd entries."""
 import re
+from functools import lru_cache
 
 V={'AA':'ɑː','AE':'æ','AH':'ə','AO':'ɔː','AW':'aʊ','AY':'aɪ','EH':'e','ER':'ər','EY':'eɪ','IH':'ɪ','IY':'iː','OW':'oʊ','OY':'ɔɪ','UH':'ʊ','UW':'uː'}
 C={'B':'b','CH':'tʃ','D':'d','DH':'ð','F':'f','G':'ɡ','HH':'h','JH':'dʒ','K':'k','L':'l','M':'m','N':'n','NG':'ŋ','P':'p','R':'r','S':'s','SH':'ʃ','T':'t','TH':'θ','V':'v','W':'w','Y':'j','Z':'z','ZH':'ʒ'}
@@ -36,11 +37,16 @@ def ipa(p):
     return o
 
 
-def transcribe(text):
-    """Return IPA for a word or phrase, or None if the dictionary does not know it."""
+@lru_cache
+def dictionary():
     import cmudict
 
-    entries = cmudict.dict()
+    return cmudict.dict()
+
+
+def transcribe(text):
+    """Return IPA for a word or phrase, or None if the dictionary does not know it."""
+    entries = dictionary()
     parts = []
     for word in re.split(r"[ -]", text.lower()):
         if word not in entries:

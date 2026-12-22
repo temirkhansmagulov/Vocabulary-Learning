@@ -323,16 +323,81 @@ main section:last-child {
   border-radius: 4px;
   min-width: 2px;
 }
-.snd {
-  border-top: 1px solid var(--line);
-  padding: 16px 0;
+.phon {
+  font-size: 30px;
+  line-height: 1.2;
 }
-.snd h3 {
-  margin: 0;
-  font-size: 22px;
+.sw {
+  display: grid;
+  justify-items: start;
+  text-align: start;
+  font-weight: 400;
+  padding: 7px 14px;
+  line-height: 1.35;
+  font-size: 18px;
 }
-.snd p {
-  margin: 4px 0 10px;
+.sw u,
+.exw u {
+  text-decoration: none;
+  font-weight: 800;
+  color: var(--link);
+}
+.nb {
+  white-space: nowrap;
+}
+.rule {
+  margin-top: 18px;
+}
+.rule h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+.prs {
+  display: grid;
+  gap: 8px;
+}
+.prs > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.snt {
+  position: relative;
+}
+.snt .exw {
+  font-weight: 400;
+}
+#pg .snt {
+  gap: 2px;
+}
+.tiles:has(.snt) {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.lrows {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.lrow {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  padding: 12px 14px;
+}
+.lrow span {
+  font-weight: 400;
+}
+.hear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.opts {
+  display: grid;
+  gap: 8px;
+}
+.opts button:disabled {
+  opacity: 1;
 }
 label {
   display: block;
@@ -425,6 +490,7 @@ label > * {
   display: block;
   flex: 1;
   width: 100%;
+  height: 7px;
   max-height: 7px;
   min-height: 7px;
   margin-top: 4px;

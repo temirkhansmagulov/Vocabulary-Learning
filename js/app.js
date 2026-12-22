@@ -30,6 +30,7 @@
     opt = { day: 6, ...get('opt', {}) };
     checked = get('checked', {});
     miles = get('miles', {});
+    soundsDone = get('sounds', {});
   }
   const mixd = (w) => {
     let h = 7;
@@ -70,7 +71,10 @@
     mode = 'study',
     undo = null,
     extra = 0,
-    deck = null;
+    deck = null,
+    soundsDone = {},
+    drill = null,
+    slow = false;
   const learn = () => WORDS.filter((c) => P[c.id]),
     due = () =>
       learn()
@@ -644,9 +648,160 @@
     $('pg').innerHTML =
       `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(topicName(setOf(deck.id))))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card" style="border:1.5px solid var(--line)">${russian ? back(c) : `${front(c)}${snd(c)}`}<div class="end" style="display:grid;gap:8px"><button class="pri" data-a="over">${russian ? tr('showEnglish') : tr('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}</button></div></section>`;
   }
-  function sounds() {
+
+  // ---------- pronunciation: groups, lessons and practice
+  const lessonsOf = () => SOUNDS.flatMap((g) => g.lessons),
+    lessonBy = (id) => lessonsOf().find((l) => l.id === id),
+    groupBy = (id) => SOUNDS.find((g) => g.id === id),
+    groupOf = (l) => SOUNDS.find((g) => g.lessons.includes(l)),
+    text = (x) => x[language] ?? x.en,
+    clean = (x) => x.replace(/[\[\]]/g, '').replace(/’/g, "'"),
+    marked = (x) => esc(x).replace(/\[(.+?)\]/g, '<u>$1</u>'),
+    ipaOf = (x) => (x[1] ? `<span class="mut small">/${esc(x[1])}/</span>` : ''),
+    lessonName = (l) => (l.sound ? `/${l.sound}/` : text(l.title)),
+    canPractise = (l) => !!(l.pairs || l.sort);
+  // The lessons that matter most come first, then the rest in the order of the file
+  const nextLesson = (except) => {
+    const open = lessonsOf().filter((l) => !soundsDone[l.id] && l.id !== except);
+    return open.find((l) => l.first) || open[0];
+  };
+  const wordButton = (w) =>
+    `<button class="sw" data-say="${esc(clean(w[0]))}" lang="en"><span>${marked(w[0])}</span>${ipaOf(w)}</button>`;
+  const slowButton = () =>
+    `<button class="quiet" data-a="slowSounds" aria-pressed="${slow}">${slow ? tr('normalSpeed') : tr('slowSpeed')}</button>`;
+  // "aɪ" must not count as "ɪ", so a transcription is split into whole sounds first
+  const SOUND = /ɜːr|ɑːr|ɔːr|eɪ|aɪ|ɔɪ|aʊ|oʊ|tʃ|dʒ|[iuɑɔ]ː|[a-zæʌʊəɪθðŋʃʒɡ]/g;
+  const hasSound = (c, x) => !c.word.includes(' ') && (c.ipa.match(SOUND) || []).includes(x);
+
+  function sounds(id) {
+    const l = lessonBy(id);
+    if (l) return soundLesson(l);
+    drill = null;
+    if (id) return soundGroup(groupBy(id));
+    const all = lessonsOf(),
+      n = all.filter((x) => soundsDone[x.id]).length,
+      next = nextLesson();
     $('pg').innerHTML =
-      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p>${SOUNDS.map(({ sound: s, tip, words: w, pairs: p }) => `<div class="snd"><h3>/${s}/</h3><p>${tip[language]}</p><div class="row">${w.map((x) => `<button data-say="${x}" lang="en">${x}</button>`).join('')}</div><p class="mut small" style="margin:12px 0 6px">${tr('difference')}</p><div class="row">${p.map((x) => `<button data-say="${x[0]}, ${x[1]}" lang="en">${x[0]} – ${x[1]}</button>`).join('')}</div></div>`).join('')}</section>`;
+      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><p class="small" style="margin:12px 0 4px">${tr('lessonsDone', n, all.length)}</p>${progressBar(n, all.length)}${next ? `<button class="pri wide" style="margin-top:16px" data-go="sounds/${next.id}">${tr(n ? 'nextLesson' : 'firstLesson')}<small>${esc(lessonName(next))}, ${esc(text(groupOf(next).name))}</small></button>` : `<p style="margin-top:12px"><b>${tr('allLessonsDone')}</b></p>`}</section><section><h2>${tr('soundTopics')}</h2><div class="tiles">${SOUNDS.map(
+        (g) => {
+          const d = g.lessons.filter((x) => soundsDone[x.id]).length;
+          return `<button class="tile" data-go="sounds/${g.id}"><b>${esc(text(g.name))}</b><span class="mut small">${tr('of', d, g.lessons.length)}</span>${progressBar(d, g.lessons.length)}</button>`;
+        },
+      ).join('')}</div></section>`;
+  }
+  function soundGroup(g) {
+    const status = (l) =>
+      soundsDone[l.id]
+        ? `<span class="ok small">✓ <span class="${l.sound ? 'sr' : ''}">${tr('lessonDone')}</span></span>`
+        : l.first
+          ? `<span class="current">${tr('important')}</span>`
+          : '';
+    const tile = (l) => {
+      const w = l.rules[0].words[0][0];
+      return `<button class="tile snt" data-go="sounds/${l.id}"><b class="phon">/${l.sound}/</b><span lang="en" class="exw">${marked(w)}</span>${status(l)}</button>`;
+    };
+    const row = (l) =>
+      `<button class="lrow" data-go="sounds/${l.id}"><b>${esc(text(l.title))}</b><span class="mut small" lang="en">${l.rules
+        .flatMap((r) => r.words.slice(0, l.rules.length > 1 ? 1 : 3))
+        .slice(0, /[.?!]$/.test(l.rules[0].words[0][0].replace(/\]/g, '')) ? 1 : 3)
+        .map((w) => esc(clean(w[0]).replace(/'/g, '’')))
+        .join(', ')}</span>${status(l)}</button>`;
+    const one = g.lessons.filter((l) => l.sound),
+      rest = g.lessons.filter((l) => !l.sound);
+    $('pg').innerHTML =
+      `<section>${backLink('sounds', tr('sounds'))}<h2>${esc(text(g.name))}</h2><p class="mut small" style="margin-bottom:14px">${tr('importantNote')}</p>${one.length ? `<div class="tiles">${one.map(tile).join('')}</div>` : ''}${rest.length ? `<div class="lrows">${rest.map(row).join('')}</div>` : ''}</section>`;
+  }
+  function soundLesson(l) {
+    if (drill?.id !== l.id) drill = null;
+    const g = groupOf(l),
+      next = nextLesson(l.id),
+      mine = l.sound
+        ? WORDS.filter((c) => hasSound(c, l.sound))
+            .sort((a, b) => !!P[b.id] - !!P[a.id])
+            .slice(0, 8)
+        : [];
+    const rules = l.rules
+      .map(
+        (r) =>
+          `<div class="rule">${r.name ? `<h3>${esc(text(r.name))}</h3>` : ''}<div class="row">${r.words.map(wordButton).join('')}</div></div>`,
+      )
+      .join('');
+    const pairs = l.pairs
+      ? `<section><h2>${tr('difference')}</h2><div class="prs">${l.pairs.map(([a, b]) => `<div>${wordButton(a)}${wordButton(b)}</div>`).join('')}</div></section>`
+      : '';
+    $('pg').innerHTML =
+      `<section>${backLink('sounds/' + g.id, esc(text(g.name)))}<h2 class="${l.sound ? 'phon' : ''}">${esc(lessonName(l))}</h2><p>${esc(text(l.tip)).replace(/\/[^/\s]+\/|-\w+/g, '<span class="nb">$&</span>')}</p><p class="mut small" style="margin:14px 0 0">${tr('tapToListen')} ${slowButton()}</p>${rules}</section>${pairs}${mine.length ? `<section><h2>${tr('yourWords')}</h2><div class="row">${mine.map((c) => wordButton([c.word, c.ipa])).join('')}</div></section>` : ''}<section id="drill">${drillView(l)}</section>${next ? `<section><button class="wide" data-go="sounds/${next.id}">${tr('nextLesson')}<small>${esc(lessonName(next))}, ${esc(text(groupOf(next).name))}</small></button></section>` : ''}`;
+  }
+
+  // Practice: hear one word of a pair and choose it, or choose the rule that a word follows
+  const mixed = (a) => {
+    a = [...a];
+    for (let i = a.length - 1; i > 0; i--) {
+      const k = Math.floor(Math.random() * (i + 1));
+      [a[i], a[k]] = [a[k], a[i]];
+    }
+    return a;
+  };
+  function newDrill(l) {
+    let items;
+    if (l.sort) {
+      const options = l.rules.map((r) => text(r.name)),
+        take = (key) => mixed(l.rules.flatMap((r, right) => (r[key] || []).map((w) => ({ w, options, right }))));
+      const extra = take('test');
+      items = extra.length < 6 ? [...extra, ...take('words')] : extra;
+    } else {
+      const once = () =>
+        mixed(l.pairs).map((p) => {
+          const right = Math.random() < 0.5 ? 0 : 1;
+          return { w: p[right], pair: p, options: p.map((x) => esc(clean(x[0]).replace(/'/g, '’'))), right };
+        });
+      items = [...once(), ...once(), ...once()];
+    }
+    return { id: l.id, items: items.slice(0, 8), i: 0, ok: 0, picked: null };
+  }
+  function drillView(l) {
+    const title = `<h2>${tr('practice')}</h2>`;
+    if (!canPractise(l))
+      return `${title}<p>${tr('repeatAloud')}</p><p style="margin-top:12px">${soundsDone[l.id] ? `<b class="ok">✓ ${tr('lessonDone')}</b>` : `<button class="pri" data-a="soundDone">${tr('markDone')}</button>`}</p>`;
+    if (!drill)
+      return `${title}<p>${tr(l.sort ? 'sortText' : 'pairText')}</p><p style="margin-top:12px"><button class="pri" data-a="drill">${tr(soundsDone[l.id] ? 'practiseAgain' : 'startPractice')}</button></p>`;
+    const { items, i, ok, picked } = drill;
+    if (i >= items.length) {
+      const good = ok / items.length >= 0.75;
+      return `${title}<p class="ru">${tr('of', ok, items.length)}</p><p>${tr(good ? 'drillGood' : 'drillAgain')}</p><p style="margin-top:12px"><button class="${good ? '' : 'pri'}" data-a="drill">${tr('practiseAgain')}</button></p>`;
+    }
+    const x = items[i],
+      said = esc(clean(x.w[0])),
+      written = esc(clean(x.w[0]).replace(/'/g, '’')),
+      answered = picked !== null;
+    return `${title}<p class="mut small">${tr('of', i + 1, items.length)}</p>${x.pair ? `<p><b>${tr('whichWord')}</b></p>` : `<p class="big" lang="en">${written}</p><p><b>${tr('whichRule')}</b></p>`}<p style="margin:10px 0"><button data-say="${said}" class="hear">${SPEAKER} ${tr('listen')}</button></p><div class="opts">${x.options
+      .map((o, n) => {
+        const mark = !answered ? '' : n === x.right ? '✓ ' : n === picked ? '✗ ' : '';
+        return `<button data-pick="${n}" ${answered ? 'disabled' : ''} class="${mark ? (n === x.right ? 'ok' : 'bad') : ''}">${mark}${x.pair ? o : esc(o)}</button>`;
+      })
+      .join(
+        '',
+      )}</div>${answered ? `<p class="note" style="margin-top:12px" role="status"><b class="${picked === x.right ? 'ok' : 'bad'}">${tr(picked === x.right ? 'right' : 'wrongPick')}</b> <span lang="en">${written}</span> ${ipaOf(x.w)}</p><p style="margin-top:12px"><button class="pri" data-a="drillNext">${tr(i + 1 < items.length ? 'next' : 'showResult')}</button></p>` : ''}`;
+  }
+  const lessonNow = () => lessonBy(parse(view).id);
+  function drawDrill(focus) {
+    $('drill').innerHTML = drillView(lessonNow());
+    if (focus) $('drill').querySelector(focus)?.focus({ preventScroll: true });
+  }
+  const sayItem = () => {
+    const x = drill?.items[drill.i];
+    if (x) speak(clean(x.w[0]), slow ? 0.55 : 0.95);
+  };
+  function finishLesson(id) {
+    soundsDone[id] = T();
+    put('sounds', soundsDone);
+  }
+  function pick(n) {
+    if (!drill || drill.picked !== null) return;
+    drill.picked = n;
+    if (n === drill.items[drill.i].right) drill.ok++;
+    else sayItem();
+    drawDrill('.pri');
   }
   function stats() {
     const t = T();
@@ -729,6 +884,7 @@
     if (page === 'set') return !!setOf(id);
     if (page === 'cards') return id === 'all' || !!setOf(id);
     if (page === 'word') return BY.has(id);
+    if (page === 'sounds') return !id || !!groupBy(id) || !!lessonBy(id);
     return page === 'today' || page in PAGE;
   }
   function show() {
@@ -889,6 +1045,30 @@
       if (history.state?.n) history.back();
       else go(b.dataset.parent, true);
     },
+    slowSounds() {
+      slow = !slow;
+      const y = scrollY;
+      show();
+      scrollTo(0, y);
+      document.querySelector('[data-a="slowSounds"]')?.focus({ preventScroll: true });
+    },
+    drill() {
+      drill = newDrill(lessonNow());
+      drawDrill('.hear');
+      sayItem();
+    },
+    drillNext() {
+      drill.i++;
+      drill.picked = null;
+      const end = drill.i >= drill.items.length;
+      if (end && drill.ok / drill.items.length >= 0.75) finishLesson(drill.id);
+      drawDrill(end ? 'button' : '.hear');
+      if (!end) sayItem();
+    },
+    soundDone() {
+      finishLesson(lessonNow().id);
+      drawDrill();
+    },
     over() {
       deck.turn = !deck.turn;
       cards();
@@ -935,7 +1115,8 @@
     const b = e.target.closest('button');
     if (!b || (!SETS.length && b.dataset.a !== 'reload')) return;
     const d = b.dataset;
-    if (d.say) speak(d.say, d.slow ? 0.55 : 0.95);
+    if (d.say) speak(d.say, d.slow || (slow && view.startsWith('sounds')) ? 0.55 : 0.95);
+    else if (d.pick) pick(+d.pick);
     else if (d.go) go(d.go);
     else if (d.g) grade(+d.g);
     else if (d.replace) go(d.replace, true);
@@ -977,6 +1158,7 @@
     } else if (t.id === 'lang') {
       if (!SETS.length) opt = load('opt', {});
       opt.lang = t.value;
+      drill = null;
       put('opt', opt);
       applyLanguage();
       if (SETS.length) show();

@@ -1,11 +1,1621 @@
 [
-  {"sound": "θ", "tip": {"en": "Put the tip of your tongue between your teeth and blow air out with no voice. It is not “s” or “f”.", "ru": "Кончик языка между зубами, выдыхайте воздух без голоса. Это не «с» и не «ф»."}, "words": ["think", "three", "healthy"], "pairs": [["think", "sink"], ["three", "free"]]},
-  {"sound": "ð", "tip": {"en": "Put your tongue between your teeth again, but use your voice. It is not “z” or “v”.", "ru": "Язык так же между зубами, но с голосом. Это не «з» и не «в»."}, "words": ["this", "weather", "mother"], "pairs": [["then", "zen"], ["they", "day"]]},
-  {"sound": "w", "tip": {"en": "Make your lips round, then open them quickly. Your teeth do not touch your lip.", "ru": "Губы вытянуты трубочкой, как для «у», затем быстро раскрываются. Зубы губу не касаются."}, "words": ["weather", "wait", "winter"], "pairs": [["wine", "vine"], ["west", "vest"]]},
-  {"sound": "æ", "tip": {"en": "Open your mouth wide. Your tongue is low and at the front.", "ru": "Рот открыт шире, чем для «э», язык внизу и впереди."}, "words": ["map", "passport", "traffic"], "pairs": [["bad", "bed"], ["man", "men"]]},
-  {"sound": "ɪ", "tip": {"en": "A short, relaxed sound. Do not smile.", "ru": "Короткий расслабленный звук между «и» и «э»."}, "words": ["ticket", "river", "skill"], "pairs": [["ship", "sheep"], ["live", "leave"]]},
-  {"sound": "iː", "tip": {"en": "A long sound. Smile a little and hold it.", "ru": "Долгое напряжённое «и», губы слегка растянуты."}, "words": ["key", "leave", "receive"], "pairs": [["sheep", "ship"], ["cheap", "chip"]]},
-  {"sound": "ŋ", "tip": {"en": "The back of your tongue goes up and the air goes out through your nose. There is no “g” at the end.", "ru": "Задняя часть языка у нёба, воздух идёт через нос. В конце нет «г»."}, "words": ["language", "angry", "morning"], "pairs": [["thing", "thin"], ["sing", "sin"]]},
-  {"sound": "ɜːr", "tip": {"en": "Relax your lips and pull your tongue back a little.", "ru": "Губы нейтральные, язык чуть приподнят назад. Это не «ё»."}, "words": ["hurt", "furniture", "early"], "pairs": [["work", "walk"], ["bird", "bed"]]},
-  {"sound": "h", "tip": {"en": "Breathe out softly, as if you were cleaning glasses.", "ru": "Лёгкий выдох, как на стекло. Мягче русского «х»."}, "words": ["hotel", "husband", "habit"], "pairs": [["hair", "air"], ["hand", "and"]]}
+  {
+    "id": "vowels",
+    "name": { "en": "Vowels", "ru": "Гласные" },
+    "lessons": [
+      {
+        "id": "ee",
+        "sound": "iː",
+        "first": true,
+        "tip": { "en": "A long sound. Smile a little and hold it.", "ru": "Долгое напряжённое «и». Губы слегка растянуты." },
+        "rules": [
+          {
+            "words": ["s[ee]", "gr[ee]n", "[ea]t", "cl[ea]n", "h[e]", "th[e]s[e]", "p[ie]ce", "rec[ei]ve", "k[ey]", "pol[i]ce"]
+          }
+        ],
+        "pairs": [
+          ["sheep", "ship"],
+          ["cheap", "chip"],
+          ["feel", "fill"],
+          ["seat", "sit"]
+        ]
+      },
+      {
+        "id": "i",
+        "sound": "ɪ",
+        "first": true,
+        "tip": { "en": "A short, relaxed sound. Do not smile. It is between “ee” and “e”.", "ru": "Короткий расслабленный звук между «и» и «э». Не улыбайтесь и не тяните его." },
+        "rules": [
+          {
+            "words": ["s[i]t", "t[i]cket", "r[i]ver", "sk[i]ll", "g[y]m", "b[ui]ld", "b[u]sy", "pr[e]tty"]
+          }
+        ],
+        "pairs": [
+          ["ship", "sheep"],
+          ["sit", "seat"],
+          ["it", "eat"],
+          ["sit", "set"]
+        ]
+      },
+      {
+        "id": "e",
+        "sound": "e",
+        "tip": { "en": "Open your mouth a little, less than for “bad”. The sound is short.", "ru": "Похоже на «э» в слове «эти». Рот открыт меньше, чем для /æ/." },
+        "rules": [
+          {
+            "words": ["b[e]d", "h[e]lp", "br[ea]d", "h[ea]d", "s[ai]d", "[a]ny", "fr[ie]nd"]
+          }
+        ],
+        "pairs": [
+          ["bed", "bad"],
+          ["men", "man"],
+          ["pen", "pan"],
+          ["set", "sit"]
+        ]
+      },
+      {
+        "id": "a",
+        "sound": "æ",
+        "first": true,
+        "tip": { "en": "Open your mouth wide. Your tongue is low and at the front.", "ru": "Рот открыт шире, чем для «э», язык внизу и впереди. Этого звука в русском нет." },
+        "rules": [
+          {
+            "words": ["m[a]p", "b[a]d", "p[a]ssport", "tr[a]ffic", "h[a]ppy", "l[au]gh"]
+          }
+        ],
+        "pairs": [
+          ["bad", "bed"],
+          ["man", "men"],
+          ["hat", "hut"],
+          ["cap", "cup"]
+        ]
+      },
+      {
+        "id": "uh",
+        "sound": "ʌ",
+        "tip": { "en": "A short sound. Your mouth is a little open and your lips are relaxed.", "ru": "Короткий звук, похож на первую гласную в слове «вода». Рот приоткрыт, губы расслаблены." },
+        "rules": [
+          {
+            "words": ["c[u]p", "s[u]n", "m[o]ney", "l[o]ve", "y[ou]ng", "en[ou]gh", "bl[oo]d", "d[oe]s"]
+          }
+        ],
+        "pairs": [
+          ["cup", "cap"],
+          ["hut", "hat"],
+          ["luck", "lock"],
+          ["cut", "cot"]
+        ]
+      },
+      {
+        "id": "ah",
+        "sound": "ɑː",
+        "tip": { "en": "Open your mouth wide and keep your lips relaxed. In American English the “o” in “hot” sounds like this.", "ru": "Рот широко открыт, губы не округлены. В американском английском так читается «o» в слове hot." },
+        "rules": [
+          {
+            "words": ["h[o]t", "j[o]b", "st[o]p", "sh[o]p", "f[a]ther", "w[a]tch"]
+          }
+        ],
+        "pairs": [
+          ["hot", "hut"],
+          ["lock", "luck"],
+          ["cop", "cup"],
+          ["not", "nut"]
+        ]
+      },
+      {
+        "id": "aw",
+        "sound": "ɔː",
+        "tip": { "en": "Make your lips a little round and hold the sound. Many Americans say this sound the same as /ɑː/. That is fine too.", "ru": "Губы слегка округлены, звук долгий. Многие американцы произносят его так же, как /ɑː/. Это не ошибка." },
+        "rules": [
+          {
+            "words": ["t[al]k", "w[al]k", "l[aw]", "[a]ll", "d[augh]ter", "b[ough]t /bɔːt/", "l[o]ng"]
+          }
+        ],
+        "pairs": [
+          ["walk", "work"],
+          ["bought /bɔːt/", "boat"],
+          ["law", "low"],
+          ["caught /kɔːt/", "coat"]
+        ]
+      },
+      {
+        "id": "short-u",
+        "sound": "ʊ",
+        "tip": { "en": "A short, relaxed sound. Your lips are only a little round.", "ru": "Короткое расслабленное «у». Губы почти не вытянуты." },
+        "rules": [
+          {
+            "words": ["b[oo]k", "g[oo]d", "l[oo]k", "p[u]t", "f[u]ll", "c[ou]ld", "w[o]man"]
+          }
+        ],
+        "pairs": [
+          ["full", "fool"],
+          ["pull", "pool"],
+          ["look", "Luke"]
+        ]
+      },
+      {
+        "id": "long-u",
+        "sound": "uː",
+        "tip": { "en": "A long sound. Make your lips small and round.", "ru": "Долгое «у». Губы вытянуты, звук нужно потянуть." },
+        "rules": [
+          {
+            "words": ["f[oo]d", "s[oo]n", "bl[ue]", "t[wo]", "n[ew]", "fr[ui]t", "m[o]ve", "thr[ough]"]
+          }
+        ],
+        "pairs": [
+          ["fool", "full"],
+          ["pool", "pull"],
+          ["Luke", "look"]
+        ]
+      },
+      {
+        "id": "schwa",
+        "sound": "ə",
+        "tip": { "en": "The most common sound in English. It is very short and weak, and it is never stressed. Any vowel letter can sound like this.", "ru": "Самый частый звук английского. Очень короткий и слабый, всегда без ударения. Так может читаться любая гласная буква." },
+        "rules": [
+          {
+            "words": ["[a]bout", "teach[er]", "probl[e]m", "an[i]mal", "t[o]day", "s[u]pport", "sof[a]"]
+          }
+        ]
+      },
+      {
+        "id": "er",
+        "sound": "ɜːr",
+        "first": true,
+        "tip": { "en": "Relax your lips and pull your tongue back a little. You can hear the “r”.", "ru": "Губы расслаблены, язык чуть оттянут назад. Это не «ё» и не «э». В американском варианте слышно «r»." },
+        "rules": [
+          {
+            "words": ["w[or]k", "b[ir]d", "h[ur]t", "[ear]ly", "p[er]son", "w[or]ld"]
+          }
+        ],
+        "pairs": [
+          ["work", "walk"],
+          ["bird", "bed"],
+          ["hurt", "hot"],
+          ["girl", "goal"]
+        ]
+      },
+      {
+        "id": "ay",
+        "sound": "eɪ",
+        "tip": { "en": "Two sounds together. Start with “e” and move to a short “i”.", "ru": "Двойной звук: начните с «э» и плавно перейдите к короткому «и»." },
+        "rules": [
+          {
+            "words": ["n[a]m[e]", "d[ay]", "r[ai]n", "gr[ea]t", "[eigh]t", "th[ey]"]
+          }
+        ],
+        "pairs": [
+          ["late", "let"],
+          ["pain", "pen"],
+          ["wait", "wet"],
+          ["paper", "pepper"]
+        ]
+      },
+      {
+        "id": "eye",
+        "sound": "aɪ",
+        "tip": { "en": "Two sounds together. Start with an open “a” and move to a short “i”.", "ru": "Двойной звук: от открытого «а» к короткому «и»." },
+        "rules": [
+          {
+            "words": ["t[i]m[e]", "n[igh]t", "m[y]", "t[ie]", "b[uy]", "k[i]nd"]
+          }
+        ],
+        "pairs": [
+          ["like", "lake"],
+          ["time", "tame"],
+          ["buy", "bay"],
+          ["light", "lit"]
+        ]
+      },
+      {
+        "id": "oy",
+        "sound": "ɔɪ",
+        "tip": { "en": "Two sounds together. Start with round lips and finish with a short “i”.", "ru": "Двойной звук, похож на «ой». Губы сначала округлены." },
+        "rules": [
+          {
+            "words": ["b[oy]", "enj[oy]", "c[oi]n", "v[oi]ce", "n[oi]se"]
+          }
+        ],
+        "pairs": [
+          ["boy", "buy"],
+          ["toy", "tie"],
+          ["oil", "all"]
+        ]
+      },
+      {
+        "id": "ow",
+        "sound": "aʊ",
+        "tip": { "en": "Two sounds together. Start with an open “a” and finish with round lips.", "ru": "Двойной звук: от открытого «а» к короткому «у». Губы в конце округляются." },
+        "rules": [
+          {
+            "words": ["n[ow]", "h[ou]se", "t[ow]n", "[ou]t", "s[ou]nd"]
+          }
+        ],
+        "pairs": [
+          ["now", "no"],
+          ["found", "phoned"],
+          ["house", "horse"],
+          ["shout", "shot"]
+        ]
+      },
+      {
+        "id": "oh",
+        "sound": "oʊ",
+        "first": true,
+        "tip": { "en": "Two sounds together. Start with “o” and make your lips rounder at the end. It is not one short “o”.", "ru": "Двойной звук: от «о» к короткому «у». Не произносите простое русское «о»." },
+        "rules": [
+          {
+            "words": ["g[o]", "h[o]m[e]", "b[oa]t", "sn[ow]", "ph[o]n[e]", "th[ough]"]
+          }
+        ],
+        "pairs": [
+          ["boat", "bought /bɔːt/"],
+          ["coat", "caught /kɔːt/"],
+          ["low", "law"],
+          ["won’t", "want"]
+        ]
+      },
+      {
+        "id": "vowels-r",
+        "title": { "en": "Vowels with r", "ru": "Гласные с r" },
+        "tip": { "en": "In American English you always hear the “r” after a vowel. Pull your tongue back, but do not let it hit anything.", "ru": "В американском английском r после гласной всегда слышно. Язык оттянут назад и ни к чему не прикасается." },
+        "rules": [
+          {
+            "name": { "en": "/ɑːr/", "ru": "/ɑːr/" },
+            "words": ["c[ar]", "st[ar]t", "p[ar]k"],
+            "test": ["far", "dark", "heart"]
+          },
+          {
+            "name": { "en": "/ɔːr/", "ru": "/ɔːr/" },
+            "words": ["m[ore]", "d[oor]", "f[our]", "w[ar]m"],
+            "test": ["short", "sport", "before"]
+          },
+          {
+            "name": { "en": "/er/", "ru": "/er/" },
+            "words": ["ch[air]", "c[are]", "wh[ere]", "b[ear]"],
+            "test": ["hair", "there", "share"]
+          },
+          {
+            "name": { "en": "/ɪr/", "ru": "/ɪr/" },
+            "words": ["n[ear]", "h[ere] /hɪr/", "b[eer]"],
+            "test": ["year", "dear", "clear"]
+          }
+        ],
+        "sort": true
+      }
+    ]
+  },
+  {
+    "id": "consonants",
+    "name": { "en": "Consonants", "ru": "Согласные" },
+    "lessons": [
+      {
+        "id": "th-think",
+        "sound": "θ",
+        "first": true,
+        "tip": { "en": "Put the tip of your tongue between your teeth and blow air out with no voice. It is not “s” or “f”.", "ru": "Кончик языка между зубами, выдыхайте воздух без голоса. Это не «с» и не «ф»." },
+        "rules": [
+          {
+            "words": ["[th]ink", "[th]ree", "heal[th]y", "bir[th]day", "mon[th]"]
+          }
+        ],
+        "pairs": [
+          ["think", "sink"],
+          ["three", "free"],
+          ["thing", "sing"],
+          ["mouth", "mouse"]
+        ]
+      },
+      {
+        "id": "th-this",
+        "sound": "ð",
+        "first": true,
+        "tip": { "en": "Put your tongue between your teeth again, but use your voice. It is not “z” or “d”.", "ru": "Язык так же между зубами, но с голосом. Это не «з» и не «д»." },
+        "rules": [
+          {
+            "words": ["[th]is", "wea[th]er", "mo[th]er", "[th]ey", "toge[th]er"]
+          }
+        ],
+        "pairs": [
+          ["they", "day"],
+          ["then", "den"],
+          ["breathe", "breeze"],
+          ["those", "doze"]
+        ]
+      },
+      {
+        "id": "w",
+        "sound": "w",
+        "first": true,
+        "tip": { "en": "Make your lips round, then open them quickly. Your teeth do not touch your lip.", "ru": "Губы вытянуты трубочкой, как для «у», затем быстро раскрываются. Зубы губу не касаются." },
+        "rules": [
+          {
+            "words": ["[w]eather", "[w]ait", "[w]inter", "[wh]at", "q[u]ick", "[o]ne"]
+          }
+        ],
+        "pairs": [
+          ["wine", "vine"],
+          ["west", "vest"],
+          ["wet", "vet"]
+        ]
+      },
+      {
+        "id": "v",
+        "sound": "v",
+        "tip": { "en": "Your top teeth touch your bottom lip. Use your voice.", "ru": "Верхние зубы касаются нижней губы, голос включён. Как русское «в», но в конце слова не превращается в «ф»." },
+        "rules": [
+          {
+            "words": ["[v]ery", "tra[v]el", "ha[ve]", "li[v]ing", "o[f]"]
+          }
+        ],
+        "pairs": [
+          ["vine", "wine"],
+          ["vest", "west"],
+          ["leave", "leaf"],
+          ["very", "berry"]
+        ]
+      },
+      {
+        "id": "h",
+        "sound": "h",
+        "first": true,
+        "tip": { "en": "Breathe out softly, as if you were cleaning glasses.", "ru": "Лёгкий выдох, как на стекло. Мягче русского «х»." },
+        "rules": [
+          {
+            "words": ["[h]otel", "[h]usband", "[h]abit", "be[h]ind", "[wh]o"]
+          }
+        ],
+        "pairs": [
+          ["hair", "air"],
+          ["hand", "and /ænd/"],
+          ["hear", "ear"],
+          ["heat", "eat"]
+        ]
+      },
+      {
+        "id": "r",
+        "sound": "r",
+        "first": true,
+        "tip": { "en": "Your tongue goes back and does not touch the top of your mouth. It does not shake.", "ru": "Язык оттянут назад и не касается нёба. Он не дрожит, как в русском «р»." },
+        "rules": [
+          {
+            "words": ["[r]ed", "[r]oad", "ve[r]y", "t[r]ee", "[wr]ite", "so[rr]y"]
+          }
+        ],
+        "pairs": [
+          ["right", "light"],
+          ["road", "load"],
+          ["wrong", "long"],
+          ["rest", "west"]
+        ]
+      },
+      {
+        "id": "l",
+        "sound": "l",
+        "tip": { "en": "The tip of your tongue touches the place just behind your top teeth. At the end of a word the sound is darker.", "ru": "Кончик языка касается бугорка за верхними зубами. В начале слова звук чуть мягче, в конце – твёрже, как в слове «лук»." },
+        "rules": [
+          {
+            "words": ["[l]eave", "[l]ike", "fami[l]y", "fu[ll]", "peop[le]"]
+          }
+        ],
+        "pairs": [
+          ["light", "right"],
+          ["load", "road"],
+          ["long", "wrong"]
+        ]
+      },
+      {
+        "id": "ng",
+        "sound": "ŋ",
+        "first": true,
+        "tip": { "en": "The back of your tongue goes up and the air goes out through your nose. There is no “g” at the end of a word.", "ru": "Задняя часть языка у нёба, воздух идёт через нос. В конце слова «г» не слышно." },
+        "rules": [
+          {
+            "words": ["morni[ng]", "si[ng]", "lo[ng]", "la[n]guage", "a[n]gry", "tha[n]k"]
+          }
+        ],
+        "pairs": [
+          ["thing", "thin"],
+          ["sing", "sin"],
+          ["rang", "ran"],
+          ["sung", "sun"]
+        ]
+      },
+      {
+        "id": "s",
+        "sound": "s",
+        "tip": { "en": "Your teeth are almost together and there is no voice. The sound does not change before “i” and “e”.", "ru": "Как русское «с», но всегда твёрдое, даже перед i и e: see – это не «си»." },
+        "rules": [
+          {
+            "words": ["[s]ee", "[c]ity", "fa[ce]", "cla[ss]", "[sc]ience"]
+          }
+        ],
+        "pairs": [
+          ["see", "she"],
+          ["sink", "think"],
+          ["ice", "eyes"],
+          ["price", "prize"]
+        ]
+      },
+      {
+        "id": "z",
+        "sound": "z",
+        "tip": { "en": "The same position as /s/, but with your voice. Keep the voice at the end of a word.", "ru": "То же положение, что для /s/, но с голосом. В конце слова не превращайте его в «с»." },
+        "rules": [
+          {
+            "words": ["[z]ero", "ea[s]y", "mu[s]ic", "i[s]", "si[ze]"]
+          }
+        ],
+        "pairs": [
+          ["eyes", "ice"],
+          ["prize", "price"],
+          ["zoo", "Sue"],
+          ["buzz", "bus"]
+        ]
+      },
+      {
+        "id": "sh",
+        "sound": "ʃ",
+        "tip": { "en": "Make your lips a little round. The sound is a little softer than the Russian “sh”.", "ru": "Мягче русского «ш», но твёрже «щ». Губы чуть вперёд." },
+        "rules": [
+          {
+            "words": ["[sh]op", "fini[sh]", "[s]ure", "ma[ch]ine", "spe[ci]al", "sta[ti]on"]
+          }
+        ],
+        "pairs": [
+          ["she", "see"],
+          ["shop", "chop"],
+          ["wash /wɑːʃ/", "watch"],
+          ["shoes", "choose"]
+        ]
+      },
+      {
+        "id": "zh",
+        "sound": "ʒ",
+        "tip": { "en": "The same as /ʃ/, but with your voice. It is usually in the middle of a word.", "ru": "То же, что /ʃ/, но с голосом. Мягче русского «ж». Обычно встречается в середине слова." },
+        "rules": [
+          {
+            "words": ["televi[si]on", "u[s]ually", "deci[si]on", "plea[s]ure"]
+          }
+        ]
+      },
+      {
+        "id": "ch",
+        "sound": "tʃ",
+        "tip": { "en": "Start with your tongue as for “t”, then go quickly to /ʃ/.", "ru": "Начните как «т» и сразу перейдите к /ʃ/. Чуть твёрже русского «ч»." },
+        "rules": [
+          {
+            "words": ["[ch]air", "tea[ch]er", "wa[tch]", "pic[t]ure", "ques[ti]on"]
+          }
+        ],
+        "pairs": [
+          ["chop", "shop"],
+          ["watch", "wash /wɑːʃ/"],
+          ["cheap", "jeep"],
+          ["rich", "ridge"]
+        ]
+      },
+      {
+        "id": "j",
+        "sound": "dʒ",
+        "tip": { "en": "Start with your tongue as for “d”, then go quickly to /ʒ/. It is one sound.", "ru": "Слитное «дж», один звук. В конце слова не превращайте его в «ч»." },
+        "rules": [
+          {
+            "words": ["[j]ob", "[g]ym", "chan[ge]", "bri[dge]", "sol[di]er"]
+          }
+        ],
+        "pairs": [
+          ["jeep", "cheap"],
+          ["ridge", "rich"],
+          ["joke", "choke"],
+          ["jet", "yet"]
+        ]
+      },
+      {
+        "id": "y",
+        "sound": "j",
+        "tip": { "en": "Like the “y” in “yes”. We also say it before “u” in some words, even when we do not write it.", "ru": "Как русское «й». Иногда он слышен перед u, хотя буквы для него нет: music, use." },
+        "rules": [
+          {
+            "words": ["[y]es", "[y]ear", "m[u]sic", "f[ew]", "c[u]te"]
+          }
+        ],
+        "pairs": [
+          ["yet", "jet"],
+          ["year", "ear"]
+        ]
+      },
+      {
+        "id": "ptk",
+        "title": { "en": "p, t, k with air", "ru": "p, t, k с выдохом" },
+        "tip": { "en": "At the start of a stressed syllable, /p/, /t/ and /k/ have a small puff of air. Hold your hand in front of your mouth: you should feel it. After “s” there is no air.", "ru": "В начале ударного слога /p/, /t/ и /k/ произносятся с лёгким выдохом. Поднесите ладонь ко рту: вы должны почувствовать воздух. После s выдоха нет." },
+        "rules": [
+          {
+            "name": { "en": "With air", "ru": "С выдохом" },
+            "words": ["[p]en", "[t]ime", "[c]ome", "ho[t]el"],
+            "test": ["pie", "table", "cold"]
+          },
+          {
+            "name": { "en": "No air", "ru": "Без выдоха" },
+            "words": ["s[p]end", "s[t]op", "s[k]y", "s[ch]ool"],
+            "test": ["speak", "start", "skill"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "final-voice",
+        "title": { "en": "b, d, g, v, z at the end", "ru": "b, d, g, v, z в конце слова" },
+        "first": true,
+        "tip": { "en": "Do not lose your voice at the end of a word: “bag” is not “back”. The vowel before b, d, g, v, z is also longer.", "ru": "В русском «код» и «кот» звучат одинаково, а в английском звонкий звук в конце остаётся звонким. Гласная перед ним длиннее." },
+        "rules": [
+          {
+            "words": ["ba[g]", "be[d]", "jo[b]", "fi[ve]", "no[se]"]
+          }
+        ],
+        "pairs": [
+          ["bag", "back"],
+          ["bed", "bet"],
+          ["cab", "cap"],
+          ["dog", "dock"],
+          ["save", "safe"]
+        ]
+      },
+      {
+        "id": "easy",
+        "title": { "en": "t, d, n, l: where the tongue is", "ru": "t, d, n, l: где язык" },
+        "tip": { "en": "In Russian the tongue touches the teeth. In English it touches the place just behind them. The other sounds, such as b, f, g, k, m and p, are almost the same as in Russian.", "ru": "В русском язык касается зубов, в английском – бугорка за ними. Звуки b, f, g, k, m, p почти такие же, как в русском, но никогда не смягчаются." },
+        "rules": [
+          {
+            "words": ["[t]en", "[d]ay", "[n]o", "[l]ate", "[b]ig", "[f]ive", "[k]eep", "[m]eet"]
+          }
+        ]
+      },
+      {
+        "id": "clusters",
+        "title": { "en": "Several consonants together", "ru": "Несколько согласных подряд" },
+        "tip": { "en": "Say all the consonants, but do not add a vowel between them. Start slowly: “s…t…reet”, then say it faster.", "ru": "Произносите все согласные подряд и не вставляйте между ними гласную. Начните медленно, потом ускоряйтесь." },
+        "rules": [
+          {
+            "name": { "en": "At the start", "ru": "В начале" },
+            "words": ["[str]eet", "[spr]ing", "[thr]ow", "[tw]elve"]
+          },
+          {
+            "name": { "en": "At the end", "ru": "В конце" },
+            "words": ["he[lped]", "mo[nths]", "te[xt]", "a[sked]", "si[xth]"]
+          }
+        ],
+        "pairs": [
+          ["state", "estate"],
+          ["sport", "support"]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reading",
+    "name": { "en": "Reading rules", "ru": "Правила чтения" },
+    "lessons": [
+      {
+        "id": "alphabet",
+        "title": { "en": "Names of the letters", "ru": "Названия букв" },
+        "tip": { "en": "You need these to spell your name or an email address. The letters are in groups with the same vowel sound.", "ru": "Пригодится, чтобы продиктовать имя или почту. Буквы собраны в группы с одинаковым гласным звуком." },
+        "rules": [
+          {
+            "name": { "en": "/eɪ/", "ru": "/eɪ/" },
+            "words": ["A /eɪ/", "H /eɪtʃ/", "J /dʒeɪ/", "K /keɪ/"]
+          },
+          {
+            "name": { "en": "/iː/", "ru": "/iː/" },
+            "words": ["B /biː/", "C /siː/", "D /diː/", "E /iː/", "G /dʒiː/", "P /piː/", "T /tiː/", "V /viː/", "Z /ziː/"]
+          },
+          {
+            "name": { "en": "/e/", "ru": "/e/" },
+            "words": ["F /ef/", "L /el/", "M /em/", "N /en/", "S /es/", "X /eks/"]
+          },
+          {
+            "name": { "en": "/aɪ/", "ru": "/aɪ/" },
+            "words": ["I /aɪ/", "Y /waɪ/"]
+          },
+          {
+            "name": { "en": "/uː/", "ru": "/uː/" },
+            "words": ["Q /kjuː/", "U /juː/", "W /ˈdʌbəl juː/"]
+          },
+          {
+            "name": { "en": "Others", "ru": "Другие" },
+            "words": ["O /oʊ/", "R /ɑːr/"]
+          }
+        ],
+        "pairs": [
+          ["A /eɪ/", "E"],
+          ["E", "I"],
+          ["G", "J"],
+          ["B", "V"]
+        ]
+      },
+      {
+        "id": "short-vowels",
+        "title": { "en": "One vowel + consonant: short", "ru": "Гласная + согласная: краткий звук" },
+        "tip": { "en": "When a short word ends in a consonant, the vowel is usually short.", "ru": "Если короткое слово заканчивается на согласную, гласная обычно читается кратко." },
+        "rules": [
+          {
+            "name": { "en": "a → /æ/", "ru": "a → /æ/" },
+            "words": ["c[a]t", "m[a]p"]
+          },
+          {
+            "name": { "en": "e → /e/", "ru": "e → /e/" },
+            "words": ["b[e]d", "t[e]n"]
+          },
+          {
+            "name": { "en": "i → /ɪ/", "ru": "i → /ɪ/" },
+            "words": ["s[i]t", "b[i]g"]
+          },
+          {
+            "name": { "en": "o → /ɑː/", "ru": "o → /ɑː/" },
+            "words": ["h[o]t", "st[o]p"]
+          },
+          {
+            "name": { "en": "u → /ʌ/", "ru": "u → /ʌ/" },
+            "words": ["c[u]p", "b[u]s"]
+          }
+        ]
+      },
+      {
+        "id": "silent-e",
+        "title": { "en": "Silent e at the end", "ru": "Немая e в конце" },
+        "first": true,
+        "tip": { "en": "The “e” at the end is silent. It makes the vowel before it say its alphabet name.", "ru": "Буква e в конце не читается, но гласная перед ней читается как в алфавите." },
+        "rules": [
+          {
+            "name": { "en": "a → /eɪ/", "ru": "a → /eɪ/" },
+            "words": ["m[a]k[e]", "n[a]m[e]"]
+          },
+          {
+            "name": { "en": "i → /aɪ/", "ru": "i → /aɪ/" },
+            "words": ["t[i]m[e]", "l[i]k[e]"]
+          },
+          {
+            "name": { "en": "o → /oʊ/", "ru": "o → /oʊ/" },
+            "words": ["h[o]m[e]", "ph[o]n[e]"]
+          },
+          {
+            "name": { "en": "u → /uː/, /juː/", "ru": "u → /uː/, /juː/" },
+            "words": ["r[u]l[e]", "c[u]t[e]"]
+          },
+          {
+            "name": { "en": "e → /iː/", "ru": "e → /iː/" },
+            "words": ["th[e]s[e]", "compl[e]t[e]"]
+          },
+          {
+            "name": { "en": "Exceptions", "ru": "Исключения" },
+            "words": ["h[a]ve", "l[o]ve", "g[i]ve", "s[o]me"]
+          }
+        ],
+        "pairs": [
+          ["hat", "hate"],
+          ["bit", "bite"],
+          ["not", "note"],
+          ["cut", "cute"],
+          ["plan", "plane"]
+        ]
+      },
+      {
+        "id": "open-syllable",
+        "title": { "en": "Vowel at the end of a syllable", "ru": "Гласная в конце слога" },
+        "tip": { "en": "When a syllable ends in a vowel, the vowel often says its alphabet name.", "ru": "Если слог заканчивается на гласную, она часто читается как в алфавите." },
+        "rules": [
+          {
+            "words": ["g[o]", "h[e]", "h[i]", "p[a]per", "m[u]sic", "st[u]dent", "[o]pen", "t[i]ny"]
+          }
+        ]
+      },
+      {
+        "id": "double",
+        "title": { "en": "Double consonants", "ru": "Двойные согласные" },
+        "tip": { "en": "We say a double consonant as one sound. The vowel before it is usually short.", "ru": "Двойная согласная читается как один звук. Гласная перед ней обычно краткая." },
+        "rules": [
+          {
+            "name": { "en": "One letter: long vowel", "ru": "Одна буква: долгая гласная" },
+            "words": ["d[i]ner", "l[a]ter", "h[o]ping"],
+            "test": ["writing", "taking", "smoking"]
+          },
+          {
+            "name": { "en": "Two letters: short vowel", "ru": "Две буквы: краткая гласная" },
+            "words": ["d[inn]er", "l[att]er", "h[opp]ing"],
+            "test": ["written", "happy", "summer"]
+          }
+        ],
+        "pairs": [
+          ["diner", "dinner"],
+          ["later", "latter"],
+          ["hoping", "hopping"],
+          ["writing", "written"]
+        ]
+      },
+      {
+        "id": "teams-1",
+        "title": { "en": "ee, ea, ie, ei", "ru": "ee, ea, ie, ei" },
+        "tip": { "en": "These pairs are usually /iː/. “ea” can also be /e/, and in a few words it is /eɪ/.", "ru": "Чаще всего эти сочетания читаются /iː/. Сочетание ea бывает и /e/, а в нескольких словах – /eɪ/." },
+        "rules": [
+          {
+            "name": { "en": "/iː/", "ru": "/iː/" },
+            "words": ["s[ee]", "t[ea]m", "bel[ie]ve", "rec[ei]ve"],
+            "test": ["teach", "meet", "field"]
+          },
+          {
+            "name": { "en": "/e/", "ru": "/e/" },
+            "words": ["br[ea]d", "h[ea]d", "w[ea]ther", "fr[ie]nd"],
+            "test": ["health", "dead", "breakfast"]
+          },
+          {
+            "name": { "en": "/eɪ/", "ru": "/eɪ/" },
+            "words": ["gr[ea]t", "br[ea]k", "st[ea]k", "[ei]ght"],
+            "test": ["neighbor", "weight"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "teams-2",
+        "title": { "en": "ai, ay, oa, ow, oi, oy", "ru": "ai, ay, oa, ow, oi, oy" },
+        "tip": { "en": "“ai” and “oi” are in the middle of a word. “ay” and “oy” are at the end.", "ru": "Сочетания ai и oi пишутся в середине слова, ay и oy – в конце." },
+        "rules": [
+          {
+            "name": { "en": "ai, ay → /eɪ/", "ru": "ai, ay → /eɪ/" },
+            "words": ["w[ai]t", "r[ai]n", "pl[ay]"],
+            "test": ["train", "today", "email"]
+          },
+          {
+            "name": { "en": "oa, ow → /oʊ/", "ru": "oa, ow → /oʊ/" },
+            "words": ["r[oa]d", "c[oa]t", "sl[ow]"],
+            "test": ["soap", "window", "boat"]
+          },
+          {
+            "name": { "en": "oi, oy → /ɔɪ/", "ru": "oi, oy → /ɔɪ/" },
+            "words": ["p[oi]nt", "ch[oi]ce", "t[oy]"],
+            "test": ["join", "annoy", "boil"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "teams-3",
+        "title": { "en": "oo, ou, ow, au, aw, ew", "ru": "oo, ou, ow, au, aw, ew" },
+        "tip": { "en": "“oo” is long in most words and short before “k”. “ow” can be /aʊ/ or /oʊ/, so learn it with each word.", "ru": "oo обычно долгое, а перед k – краткое. ow читается /aʊ/ или /oʊ/, это нужно запоминать вместе со словом." },
+        "rules": [
+          {
+            "name": { "en": "oo, ew → /uː/", "ru": "oo, ew → /uː/" },
+            "words": ["m[oo]n", "sch[oo]l", "n[ew]"],
+            "test": ["food", "few", "cool"]
+          },
+          {
+            "name": { "en": "oo → /ʊ/", "ru": "oo → /ʊ/" },
+            "words": ["b[oo]k", "c[oo]k", "f[oo]t"],
+            "test": ["good", "wood"]
+          },
+          {
+            "name": { "en": "ou, ow → /aʊ/", "ru": "ou, ow → /aʊ/" },
+            "words": ["h[ou]se", "n[ow]", "br[ow]n"],
+            "test": ["cloud", "crowd", "mouth"]
+          },
+          {
+            "name": { "en": "au, aw → /ɔː/", "ru": "au, aw → /ɔː/" },
+            "words": ["[au]tumn", "s[aw]", "dr[aw]"],
+            "test": ["August /ˈɔːɡəst/", "lawn", "sauce"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "ough",
+        "title": { "en": "ough and augh", "ru": "ough и augh" },
+        "tip": { "en": "There is no single rule for “ough”. Learn these common words.", "ru": "Для ough нет единого правила. Запомните эти частые слова." },
+        "rules": [
+          {
+            "name": { "en": "/ɔː/", "ru": "/ɔː/" },
+            "words": ["th[ough]t", "b[ough]t /bɔːt/", "c[augh]t /kɔːt/", "d[augh]ter"]
+          },
+          {
+            "name": { "en": "/oʊ/", "ru": "/oʊ/" },
+            "words": ["th[ough]", "alth[ough]"]
+          },
+          {
+            "name": { "en": "/uː/", "ru": "/uː/" },
+            "words": ["thr[ough]"]
+          },
+          {
+            "name": { "en": "/ʌf/, /æf/", "ru": "/ʌf/, /æf/" },
+            "words": ["en[ough]", "t[ough]", "l[augh]"]
+          },
+          {
+            "name": { "en": "/ɔːf/", "ru": "/ɔːf/" },
+            "words": ["c[ough]"]
+          }
+        ],
+        "pairs": [
+          ["thought", "though"],
+          ["though", "through"]
+        ]
+      },
+      {
+        "id": "vowel-r-reading",
+        "title": { "en": "er, ir, ur, ar, or", "ru": "er, ir, ur, ar, or" },
+        "tip": { "en": "“er”, “ir” and “ur” sound the same. After “w”, “or” also has this sound, and “ar” sounds like “or”.", "ru": "er, ir, ur читаются одинаково. После w сочетание or читается так же, а ar читается как «or»." },
+        "rules": [
+          {
+            "name": { "en": "er, ir, ur, wor → /ɜːr/", "ru": "er, ir, ur, wor → /ɜːr/" },
+            "words": ["h[er]", "f[ir]st", "t[ur]n", "w[or]d"],
+            "test": ["shirt", "nurse", "work"]
+          },
+          {
+            "name": { "en": "ar → /ɑːr/", "ru": "ar → /ɑːr/" },
+            "words": ["c[ar]d", "f[ar]m", "h[ar]d"],
+            "test": ["park", "smart"]
+          },
+          {
+            "name": { "en": "or, war → /ɔːr/", "ru": "or, war → /ɔːr/" },
+            "words": ["f[or]", "m[or]ning", "w[ar]m"],
+            "test": ["sport", "war", "corner"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "letter-y",
+        "title": { "en": "The letter y", "ru": "Буква y" },
+        "tip": { "en": "At the start of a word it is a consonant. At the end of a short word it is /aɪ/. At the end of a long word it is /i/.", "ru": "В начале слова – согласный звук. В конце короткого слова – /aɪ/, в конце длинного – /i/." },
+        "rules": [
+          {
+            "name": { "en": "/j/", "ru": "/j/" },
+            "words": ["[y]es", "[y]oung"],
+            "test": ["yellow", "yesterday"]
+          },
+          {
+            "name": { "en": "/aɪ/", "ru": "/aɪ/" },
+            "words": ["m[y]", "fl[y]", "wh[y]"],
+            "test": ["cry", "try", "sky"]
+          },
+          {
+            "name": { "en": "/i/", "ru": "/i/" },
+            "words": ["cit[y]", "happ[y]", "stor[y]"],
+            "test": ["busy", "angry", "lucky"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "letter-c",
+        "title": { "en": "The letter c", "ru": "Буква c" },
+        "first": true,
+        "tip": { "en": "Before e, i and y it is /s/. Before other letters it is /k/.", "ru": "Перед e, i, y читается /s/, перед остальными буквами – /k/." },
+        "rules": [
+          {
+            "name": { "en": "/s/", "ru": "/s/" },
+            "words": ["[c]ity", "fa[c]e", "bi[c]ycle"],
+            "test": ["price", "circle", "pencil"]
+          },
+          {
+            "name": { "en": "/k/", "ru": "/k/" },
+            "words": ["[c]at", "[c]old", "[c]lean"],
+            "test": ["cook", "doctor", "cut"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "letter-g",
+        "title": { "en": "The letter g", "ru": "Буква g" },
+        "tip": { "en": "Before e, i and y it is often /dʒ/. Before other letters it is /ɡ/. Some very common words do not follow the rule: get, give, girl.", "ru": "Перед e, i, y часто читается /dʒ/, перед остальными буквами – /ɡ/. Частые слова get, give, girl – исключения." },
+        "rules": [
+          {
+            "name": { "en": "/dʒ/", "ru": "/dʒ/" },
+            "words": ["pa[g]e", "[g]ym", "oran[g]e /ˈɔːrɪndʒ/"],
+            "test": ["age", "giant", "energy"]
+          },
+          {
+            "name": { "en": "/ɡ/", "ru": "/ɡ/" },
+            "words": ["[g]o", "bi[g]", "[g]reen", "[g]et", "[g]ive"],
+            "test": ["game", "girl", "sugar"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "letter-s",
+        "title": { "en": "The letter s: /s/ or /z/", "ru": "Буква s: /s/ или /z/" },
+        "tip": { "en": "At the start of a word and in “ss” it is /s/. Between two vowels it is often /z/.", "ru": "В начале слова и в сочетании ss читается /s/. Между двумя гласными часто читается /z/." },
+        "rules": [
+          {
+            "name": { "en": "/s/", "ru": "/s/" },
+            "words": ["[s]un", "cla[ss]", "li[s]t", "hou[s]e"],
+            "test": ["sister", "dress", "post"]
+          },
+          {
+            "name": { "en": "/z/", "ru": "/z/" },
+            "words": ["ea[s]y", "vi[s]it", "rea[s]on", "no[s]e"],
+            "test": ["music", "busy", "cheese"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "letter-x",
+        "title": { "en": "The letter x", "ru": "Буква x" },
+        "tip": { "en": "Usually it is /ks/. Before a stressed vowel it is /ɡz/.", "ru": "Обычно читается /ks/. Перед ударной гласной – /ɡz/." },
+        "rules": [
+          {
+            "name": { "en": "/ks/", "ru": "/ks/" },
+            "words": ["si[x]", "ta[x]i", "ne[x]t", "te[x]t"],
+            "test": ["box", "relax", "mix"]
+          },
+          {
+            "name": { "en": "/ɡz/", "ru": "/ɡz/" },
+            "words": ["e[x]am", "e[x]ample", "e[x]actly"],
+            "test": ["exist", "exhausted"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "letters-two",
+        "title": { "en": "ch, sh, ph, ck, qu, wh", "ru": "ch, sh, ph, ck, qu, wh" },
+        "tip": { "en": "Two letters often make one sound.", "ru": "Две буквы часто дают один звук." },
+        "rules": [
+          {
+            "name": { "en": "ch, tch → /tʃ/", "ru": "ch, tch → /tʃ/" },
+            "words": ["[ch]eck", "wa[tch]"]
+          },
+          {
+            "name": { "en": "ch → /k/", "ru": "ch → /k/" },
+            "words": ["s[ch]ool", "stoma[ch]", "te[ch]nology"]
+          },
+          {
+            "name": { "en": "sh → /ʃ/", "ru": "sh → /ʃ/" },
+            "words": ["[sh]oe", "wi[sh]"]
+          },
+          {
+            "name": { "en": "ph → /f/", "ru": "ph → /f/" },
+            "words": ["[ph]one", "[ph]oto"]
+          },
+          {
+            "name": { "en": "gh → /f/", "ru": "gh → /f/" },
+            "words": ["lau[gh]", "enou[gh]"]
+          },
+          {
+            "name": { "en": "ck → /k/", "ru": "ck → /k/" },
+            "words": ["ba[ck]", "ti[ck]et"]
+          },
+          {
+            "name": { "en": "qu → /kw/", "ru": "qu → /kw/" },
+            "words": ["[qu]iet", "[qu]estion"]
+          },
+          {
+            "name": { "en": "wh → /w/", "ru": "wh → /w/" },
+            "words": ["[wh]ite", "[wh]en"]
+          },
+          {
+            "name": { "en": "wh → /h/", "ru": "wh → /h/" },
+            "words": ["[wh]o", "[wh]ole"]
+          }
+        ]
+      },
+      {
+        "id": "th-reading",
+        "title": { "en": "th: /θ/ or /ð/", "ru": "th: /θ/ или /ð/" },
+        "tip": { "en": "Small grammar words such as “this”, “they” and “then” have /ð/. So do words with “-ther”. Most other words have /θ/.", "ru": "Служебные слова (this, they, then) и слова на -ther читаются с /ð/. Большинство остальных – с /θ/." },
+        "rules": [
+          {
+            "name": { "en": "/θ/", "ru": "/θ/" },
+            "words": ["[th]ank", "[th]ing", "ba[th]", "nor[th]"],
+            "test": ["third", "both", "health", "thirty /ˈθɜːrti/"]
+          },
+          {
+            "name": { "en": "/ð/", "ru": "/ð/" },
+            "words": ["[th]e", "[th]at", "bro[th]er", "wi[th]out"],
+            "test": ["these", "other", "there", "father"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "silent",
+        "title": { "en": "Silent letters", "ru": "Немые буквы" },
+        "tip": { "en": "We write these letters, but we do not say them.", "ru": "Эти буквы пишутся, но не читаются." },
+        "rules": [
+          {
+            "name": { "en": "k: kn-", "ru": "k: kn-" },
+            "words": ["[k]now", "[k]nee", "[k]nife"]
+          },
+          {
+            "name": { "en": "w: wr-", "ru": "w: wr-" },
+            "words": ["[w]rite", "[w]rong", "ans[w]er", "t[w]o"]
+          },
+          {
+            "name": { "en": "b: -mb, -bt", "ru": "b: -mb, -bt" },
+            "words": ["clim[b]", "thum[b]", "dou[b]t"]
+          },
+          {
+            "name": { "en": "l", "ru": "l" },
+            "words": ["ha[l]f", "ta[l]k", "wou[l]d"]
+          },
+          {
+            "name": { "en": "t", "ru": "t" },
+            "words": ["lis[t]en", "cas[t]le", "of[t]en /ˈɔːfən/"]
+          },
+          {
+            "name": { "en": "gh", "ru": "gh" },
+            "words": ["ni[gh]t", "ri[gh]t", "hi[gh]"]
+          },
+          {
+            "name": { "en": "h", "ru": "h" },
+            "words": ["[h]our", "[h]onest", "w[h]at"]
+          },
+          {
+            "name": { "en": "g, s, d, n", "ru": "g, s, d, n" },
+            "words": ["si[g]n", "i[s]land", "We[d]nesday", "autum[n]"]
+          }
+        ]
+      },
+      {
+        "id": "i-long",
+        "title": { "en": "-igh, -ind, -ild, -old", "ru": "-igh, -ind, -ild, -old" },
+        "tip": { "en": "In these endings the vowel is long, although a consonant follows it.", "ru": "В этих сочетаниях гласная читается как в алфавите, хотя после неё стоит согласная." },
+        "rules": [
+          {
+            "name": { "en": "/aɪ/", "ru": "/aɪ/" },
+            "words": ["l[igh]t", "f[i]nd", "ch[i]ld"],
+            "test": ["kind", "fight", "mind"]
+          },
+          {
+            "name": { "en": "/oʊ/", "ru": "/oʊ/" },
+            "words": ["[o]ld", "c[o]ld", "h[o]ld"],
+            "test": ["gold", "told", "sold"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "a-special",
+        "title": { "en": "a after w and before l", "ru": "a после w и перед l" },
+        "tip": { "en": "Before “l” and after “w”, the letter “a” changes. It is not /æ/.", "ru": "Перед l и после w буква a меняет звук и не читается /æ/." },
+        "rules": [
+          {
+            "name": { "en": "al, all → /ɔː/", "ru": "al, all → /ɔː/" },
+            "words": ["b[all]", "sm[all]", "[al]so"]
+          },
+          {
+            "name": { "en": "wa → /ɑː/", "ru": "wa → /ɑː/" },
+            "words": ["w[a]nt", "w[a]sh /wɑːʃ/", "w[a]tch"]
+          },
+          {
+            "name": { "en": "war → /ɔːr/", "ru": "war → /ɔːr/" },
+            "words": ["w[ar]", "w[ar]m"]
+          },
+          {
+            "name": { "en": "wor → /ɜːr/", "ru": "wor → /ɜːr/" },
+            "words": ["w[or]k", "w[or]d", "w[or]ld"]
+          }
+        ],
+        "pairs": [
+          ["work", "walk"],
+          ["word", "ward"],
+          ["warm", "worm"]
+        ]
+      },
+      {
+        "id": "rule-breakers",
+        "title": { "en": "Common words that break the rules", "ru": "Частые слова не по правилам" },
+        "tip": { "en": "You will meet these words every day. Learn how each one sounds.", "ru": "Эти слова встречаются каждый день. Запомните, как они звучат." },
+        "rules": [
+          {
+            "words": ["s[ai]d", "s[ay]s", "d[oe]s", "d[o]ne", "g[o]ne", "w[ere]", "[a]ny", "m[a]ny", "w[o]men /ˈwɪmɪn/", "b[u]sy", "b[u]siness", "s[u]gar", "h[ear]t", "[eye]", "[one]", "[o]nce", "[iron]", "recei[p]t", "mount[ai]n", "veget[a]ble"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "endings",
+    "name": { "en": "Endings", "ru": "Окончания" },
+    "lessons": [
+      {
+        "id": "ending-ed",
+        "title": { "en": "-ed in the past", "ru": "-ed в прошедшем времени" },
+        "first": true,
+        "tip": { "en": "After /t/ and /d/ say /ɪd/. After other sounds with no voice say /t/. After the rest say /d/. Do not say “work-ed”.", "ru": "После /t/ и /d/ – /ɪd/. После остальных глухих звуков – /t/. После звонких и гласных – /d/. Лишний слог «эд» не добавляйте: worked – один слог." },
+        "rules": [
+          {
+            "name": { "en": "/t/", "ru": "/t/" },
+            "words": ["work[ed]", "help[ed]", "watch[ed]"],
+            "test": ["asked", "finished", "stopped", "laughed"]
+          },
+          {
+            "name": { "en": "/d/", "ru": "/d/" },
+            "words": ["play[ed]", "liv[ed]", "open[ed]"],
+            "test": ["called", "moved", "tried", "cleaned"]
+          },
+          {
+            "name": { "en": "/ɪd/", "ru": "/ɪd/" },
+            "words": ["want[ed] /ˈwɑːntɪd/", "need[ed] /ˈniːdɪd/", "start[ed]"],
+            "test": ["decided /dɪˈsaɪdɪd/", "visited", "waited"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "ending-s",
+        "title": { "en": "-s and -es", "ru": "-s и -es" },
+        "first": true,
+        "tip": { "en": "After p, t, k, f and /θ/ say /s/. After s, z, sh, ch and j say /ɪz/. After the rest say /z/. The rule is the same for plurals, verbs and ’s.", "ru": "После p, t, k, f и /θ/ – /s/. После s, z, sh, ch, j – /ɪz/. После остальных – /z/. Правило одно для множественного числа, глаголов и ’s." },
+        "rules": [
+          {
+            "name": { "en": "/s/", "ru": "/s/" },
+            "words": ["book[s]", "stop[s]", "cat[s]"],
+            "test": ["works", "maps", "helps", "minutes /ˈmɪnɪts/"]
+          },
+          {
+            "name": { "en": "/z/", "ru": "/z/" },
+            "words": ["day[s]", "car[s]", "run[s]"],
+            "test": ["friends", "plays", "dogs /dɔːɡz/", "rooms"]
+          },
+          {
+            "name": { "en": "/ɪz/", "ru": "/ɪz/" },
+            "words": ["wash[es]", "bus[es]", "chang[es] /ˈtʃeɪndʒɪz/"],
+            "test": ["watches /ˈwɑːtʃɪz/", "houses /ˈhaʊzɪz/", "pages /ˈpeɪdʒɪz/"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "tion",
+        "title": { "en": "-tion, -sion, -cian", "ru": "-tion, -sion, -cian" },
+        "tip": { "en": "These endings are short. “-tion” and “-cian” are /ʃən/. “-sion” is /ʒən/ after a vowel and /ʃən/ after a consonant.", "ru": "Эти окончания произносятся коротко. -tion и -cian – /ʃən/. -sion после гласной – /ʒən/, после согласной – /ʃən/." },
+        "rules": [
+          {
+            "name": { "en": "/ʃən/", "ru": "/ʃən/" },
+            "words": ["sta[tion]", "educa[tion]", "musi[cian]", "discu[ssion]"],
+            "test": ["information", "vacation", "expression"]
+          },
+          {
+            "name": { "en": "/ʒən/", "ru": "/ʒən/" },
+            "words": ["televi[sion]", "deci[sion]", "conclu[sion]"],
+            "test": ["vision", "confusion"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "ture",
+        "title": { "en": "-ture and -sure", "ru": "-ture и -sure" },
+        "tip": { "en": "“-ture” is /tʃər/ and “-sure” is /ʒər/.", "ru": "-ture читается /tʃər/, -sure – /ʒər/." },
+        "rules": [
+          {
+            "name": { "en": "/tʃər/", "ru": "/tʃər/" },
+            "words": ["pic[ture]", "fu[ture]", "na[ture]"],
+            "test": ["culture", "furniture"]
+          },
+          {
+            "name": { "en": "/ʒər/", "ru": "/ʒər/" },
+            "words": ["plea[sure]", "mea[sure]"],
+            "test": ["treasure"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "weak-endings",
+        "title": { "en": "-ous, -al, -ful, -able, -ment", "ru": "-ous, -al, -ful, -able, -ment" },
+        "tip": { "en": "The vowel in these endings is the weak /ə/. Say it quickly.", "ru": "Гласная в этих окончаниях – слабый звук /ə/. Произносите его быстро." },
+        "rules": [
+          {
+            "words": ["fam[ous]", "danger[ous]", "loc[al]", "beauti[ful]", "comfort[able]", "move[ment]", "differ[ent]", "import[ant]"]
+          }
+        ]
+      },
+      {
+        "id": "age-ate",
+        "title": { "en": "-age, -ate, -ace", "ru": "-age, -ate, -ace" },
+        "tip": { "en": "At the end of long words, “-age” is /ɪdʒ/, not /eɪdʒ/. “-ate” is /eɪt/ in verbs, but /ət/ in nouns and adjectives.", "ru": "В конце длинных слов -age читается /ɪdʒ/, а не /eɪdʒ/. -ate в глаголах – /eɪt/, в существительных и прилагательных – /ət/." },
+        "rules": [
+          {
+            "name": { "en": "-age → /ɪdʒ/", "ru": "-age → /ɪdʒ/" },
+            "words": ["vill[age]", "mess[age]", "langu[age]", "man[age]"]
+          },
+          {
+            "name": { "en": "-ate → /eɪt/", "ru": "-ate → /eɪt/" },
+            "words": ["cre[ate]", "celebr[ate]", "loc[ate]"]
+          },
+          {
+            "name": { "en": "-ate → /ət/", "ru": "-ate → /ət/" },
+            "words": ["priv[ate]", "clim[ate]", "chocol[ate]"]
+          },
+          {
+            "name": { "en": "-ace → /əs/", "ru": "-ace → /əs/" },
+            "words": ["pal[ace]", "surf[ace]"]
+          }
+        ]
+      },
+      {
+        "id": "ing-le",
+        "title": { "en": "-ing and -le", "ru": "-ing и -le" },
+        "tip": { "en": "“-ing” ends with /ŋ/, with no “g”. “-le” is a weak /əl/.", "ru": "-ing заканчивается на /ŋ/, без «г». -le – слабый /əl/." },
+        "rules": [
+          {
+            "words": ["work[ing]", "read[ing]", "morn[ing]", "tab[le]", "litt[le]", "peop[le]", "simp[le]"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stress",
+    "name": { "en": "Word stress", "ru": "Ударение" },
+    "lessons": [
+      {
+        "id": "stress-2",
+        "title": { "en": "Words with two syllables", "ru": "Слова из двух слогов" },
+        "first": true,
+        "tip": { "en": "Most nouns and adjectives have stress on the first syllable. Many verbs have it on the second. The stressed syllable is longer, louder and higher.", "ru": "У большинства существительных и прилагательных ударение на первом слоге, у многих глаголов – на втором. Ударный слог длиннее, громче и выше." },
+        "rules": [
+          {
+            "name": { "en": "First syllable", "ru": "Первый слог" },
+            "words": ["[ta]ble", "[mo]ney", "[hap]py", "[win]ter"],
+            "test": ["weather", "kitchen", "pretty", "river"]
+          },
+          {
+            "name": { "en": "Second syllable", "ru": "Второй слог" },
+            "words": ["de[cide]", "for[get]", "be[gin]", "ho[tel]"],
+            "test": ["agree", "receive", "explain", "arrive"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "noun-verb",
+        "title": { "en": "One word, two stresses", "ru": "Одно слово, два ударения" },
+        "tip": { "en": "Some words are both a noun and a verb. The noun has stress on the first syllable, and the verb on the second.", "ru": "Некоторые слова бывают и существительным, и глаголом. У существительного ударение на первом слоге, у глагола – на втором." },
+        "rules": [
+          {
+            "name": { "en": "Noun", "ru": "Существительное" },
+            "words": ["a [re]cord /ə ˈrekərd/", "a [pre]sent /ə ˈprezənt/", "an [in]crease /ən ˈɪnkriːs/", "an [ob]ject /ən ˈɑːbdʒɪkt/"]
+          },
+          {
+            "name": { "en": "Verb", "ru": "Глагол" },
+            "words": ["to re[cord] /tə rɪˈkɔːrd/", "to pre[sent] /tə prɪˈzent/", "to in[crease] /tu ɪnˈkriːs/", "to ob[ject] /tu əbˈdʒekt/"]
+          }
+        ]
+      },
+      {
+        "id": "suffix-before",
+        "title": { "en": "Stress before the ending", "ru": "Ударение перед окончанием" },
+        "tip": { "en": "With -tion, -sion, -ic, -ity, -ical and -ian, the stress is on the syllable just before the ending.", "ru": "В словах на -tion, -sion, -ic, -ity, -ical, -ian ударение падает на слог прямо перед окончанием." },
+        "rules": [
+          {
+            "words": ["edu[ca]tion", "de[ci]sion", "fan[tas]tic", "eco[nom]ic /ˌekəˈnɑːmɪk/", "ac[tiv]ity", "uni[ver]sity", "po[lit]ical", "mu[si]cian"]
+          }
+        ]
+      },
+      {
+        "id": "suffix-family",
+        "title": { "en": "Stress moves in word families", "ru": "Ударение меняется в однокоренных словах" },
+        "tip": { "en": "When you add an ending, the stress can move and the vowels can change.", "ru": "При добавлении окончания ударение может сместиться, а гласные – измениться." },
+        "rules": [
+          {
+            "name": { "en": "photo", "ru": "photo" },
+            "words": ["[pho]tograph", "pho[tog]rapher", "photo[graph]ic"]
+          },
+          {
+            "name": { "en": "politics", "ru": "politics" },
+            "words": ["[pol]itics", "po[lit]ical", "poli[ti]cian"]
+          },
+          {
+            "name": { "en": "economy", "ru": "economy" },
+            "words": ["e[con]omy", "eco[nom]ic /ˌekəˈnɑːmɪk/"]
+          },
+          {
+            "name": { "en": "product", "ru": "product" },
+            "words": ["pro[duce] /prəˈduːs/", "[prod]uct", "pro[duc]tion"]
+          }
+        ]
+      },
+      {
+        "id": "suffix-none",
+        "title": { "en": "Endings that change nothing", "ru": "Окончания, которые не меняют ударение" },
+        "tip": { "en": "-er, -ly, -ful, -less, -ness, -ment, -ing and -ed do not move the stress.", "ru": "-er, -ly, -ful, -less, -ness, -ment, -ing, -ed не меняют место ударения." },
+        "rules": [
+          {
+            "name": { "en": "happy", "ru": "happy" },
+            "words": ["[hap]py", "[hap]pily", "[hap]piness"]
+          },
+          {
+            "name": { "en": "decide", "ru": "decide" },
+            "words": ["de[cide]", "de[cid]ed /dɪˈsaɪdɪd/", "de[cid]ing /dɪˈsaɪdɪŋ/"]
+          },
+          {
+            "name": { "en": "care", "ru": "care" },
+            "words": ["[care]ful", "[care]fully", "[care]less"]
+          },
+          {
+            "name": { "en": "develop", "ru": "develop" },
+            "words": ["de[vel]op", "de[vel]oper", "de[vel]opment"]
+          }
+        ]
+      },
+      {
+        "id": "suffix-self",
+        "title": { "en": "Endings with stress on them", "ru": "Ударные окончания" },
+        "tip": { "en": "-ee, -eer, -ese and -ique usually take the stress.", "ru": "Окончания -ee, -eer, -ese, -ique обычно ударные." },
+        "rules": [
+          {
+            "words": ["employ[ee] /ɪmˌplɔɪˈiː/", "engin[eer]", "volun[teer]", "Japa[nese]", "Chi[nese]", "u[nique]"]
+          }
+        ]
+      },
+      {
+        "id": "compounds",
+        "title": { "en": "Compound nouns", "ru": "Сложные существительные" },
+        "tip": { "en": "When two nouns make one word or idea, the stress is on the first part. With an adjective and a noun, the noun is stronger.", "ru": "Если два существительных образуют одно понятие, ударение на первой части. В сочетании прилагательного и существительного сильнее звучит существительное." },
+        "rules": [
+          {
+            "name": { "en": "Noun + noun", "ru": "Существительное + существительное" },
+            "words": ["[air]port", "[bed]room", "[bus] stop", "[cred]it card"]
+          },
+          {
+            "name": { "en": "Adjective + noun", "ru": "Прилагательное + существительное" },
+            "words": ["a new [car]", "a good [friend]", "a big [house]"]
+          }
+        ]
+      },
+      {
+        "id": "teen",
+        "title": { "en": "Thirteen or thirty?", "ru": "Thirteen или thirty?" },
+        "first": true,
+        "tip": { "en": "In “-teen” the ending is strong and long. In “-ty” the first syllable is strong.", "ru": "В числах на -teen окончание ударное и долгое. В числах на -ty ударение на первом слоге." },
+        "rules": [
+          {
+            "name": { "en": "-teen", "ru": "-teen" },
+            "words": ["thir[teen] /ˌθɜːrˈtiːn/", "four[teen] /ˌfɔːrˈtiːn/", "fif[teen] /ˌfɪfˈtiːn/", "eigh[teen] /ˌeɪˈtiːn/"]
+          },
+          {
+            "name": { "en": "-ty", "ru": "-ty" },
+            "words": ["[thir]ty /ˈθɜːrti/", "[for]ty", "[fif]ty", "[eigh]ty"]
+          }
+        ],
+        "pairs": [
+          ["thirteen /ˌθɜːrˈtiːn/", "thirty /ˈθɜːrti/"],
+          ["fourteen /ˌfɔːrˈtiːn/", "forty"],
+          ["fifteen /ˌfɪfˈtiːn/", "fifty"],
+          ["sixteen /ˌsɪksˈtiːn/", "sixty"],
+          ["seventeen /ˌsevənˈtiːn/", "seventy"],
+          ["eighteen /ˌeɪˈtiːn/", "eighty"]
+        ]
+      },
+      {
+        "id": "phrasal",
+        "title": { "en": "Phrasal verbs", "ru": "Фразовые глаголы" },
+        "tip": { "en": "In a phrasal verb the small word is usually stressed. In the noun made from it, the first part is stressed.", "ru": "Во фразовом глаголе ударение обычно на второй части. В образованном от него существительном – на первой." },
+        "rules": [
+          {
+            "name": { "en": "Verb", "ru": "Глагол" },
+            "words": ["wake [up]", "turn [off]", "check [in]", "log [out]"]
+          },
+          {
+            "name": { "en": "Noun", "ru": "Существительное" },
+            "words": ["a [check]-in", "a [break]down", "[make]up"]
+          }
+        ]
+      },
+      {
+        "id": "lost-syllable",
+        "title": { "en": "A syllable we do not say", "ru": "Слог, который не произносится" },
+        "tip": { "en": "In some common words the middle vowel disappears, so the word is one syllable shorter than it looks.", "ru": "В некоторых частых словах средняя гласная пропадает, и слово становится на слог короче." },
+        "rules": [
+          {
+            "words": ["ev[e]ry /ˈevri/", "diff[e]rent /ˈdɪfrənt/", "int[e]resting /ˈɪntrəstɪŋ/", "choc[o]late /ˈtʃɔːklət/", "fam[i]ly /ˈfæmli/", "comf[or]table /ˈkʌmftərbəl/", "veg[e]table /ˈvedʒtəbəl/", "fav[o]rite /ˈfeɪvrɪt/", "temp[e]rature /ˈtemprətʃər/", "bus[i]ness /ˈbɪznəs/"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "speech",
+    "name": { "en": "Natural speech", "ru": "Живая речь" },
+    "lessons": [
+      {
+        "id": "sentence-stress",
+        "title": { "en": "Strong and weak words", "ru": "Сильные и слабые слова" },
+        "tip": { "en": "Stress the words that carry the meaning: nouns, main verbs, adjectives and question words. Say the small grammar words quickly.", "ru": "Выделяйте слова, которые несут смысл: существительные, основные глаголы, прилагательные, вопросительные слова. Служебные слова произносите быстро." },
+        "rules": [
+          {
+            "words": ["I [want] a [cup] of [tea].", "[Where] do you [live]?", "She’s [going] to the [store].", "I [need] to [call] my [mother].", "We [met] at the [station]."]
+          }
+        ]
+      },
+      {
+        "id": "weak-forms",
+        "title": { "en": "Weak forms", "ru": "Слабые формы" },
+        "first": true,
+        "tip": { "en": "In a sentence, small words have a weak vowel, usually /ə/. Use the strong form at the end of a sentence or when the word is important.", "ru": "Внутри предложения служебные слова произносятся со слабой гласной, обычно /ə/. Полная форма нужна в конце предложения или когда слово важно." },
+        "rules": [
+          {
+            "words": ["a cup [of] tea /ə ˈkʌp əv ˈtiː/", "bread [and] butter /ˈbred ən ˈbʌtər/", "I want [to] go. /aɪ ˈwɑːnt tə ˈɡoʊ/", "from nine [to] five /frəm ˈnaɪn tə ˈfaɪv/", "It’s [for] you. /ɪts fər ˈjuː/", "Look [at] me. /ˈlʊk ət ˈmiː/", "better [than] this /ˈbetər ðən ˈðɪs/", "What [do] you think? /ˈwʌt də jə ˈθɪŋk/"]
+          }
+        ]
+      },
+      {
+        "id": "can",
+        "title": { "en": "can and can’t", "ru": "can и can’t" },
+        "first": true,
+        "tip": { "en": "“Can” is weak and short: /kən/. “Can’t” is strong: /kænt/. We often do not hear the “t”, so listen to the vowel.", "ru": "can звучит слабо и коротко: /kən/. can’t – сильно: /kænt/. Звук t часто почти не слышно, поэтому слушайте гласную." },
+        "rules": [
+          {
+            "words": ["I can [swim]. /aɪ kən ˈswɪm/", "I [can’t swim]. /aɪ ˈkænt ˈswɪm/", "Yes, I [can]. /ˈjes aɪ ˈkæn/"]
+          }
+        ],
+        "pairs": [
+          ["I can swim.", "I can’t swim."],
+          ["She can drive.", "She can’t drive."],
+          ["We can wait.", "We can’t wait."],
+          ["He can come.", "He can’t come."]
+        ]
+      },
+      {
+        "id": "link-cv",
+        "title": { "en": "Consonant + vowel: join the words", "ru": "Согласная + гласная: слова сливаются" },
+        "tip": { "en": "When a word ends in a consonant and the next one starts with a vowel, say them as one word.", "ru": "Если слово заканчивается на согласную, а следующее начинается с гласной, произносите их слитно, без паузы." },
+        "rules": [
+          {
+            "words": ["tur[n o]ff /tɜːr ˈnɔːf/", "pic[k u]p /pɪ ˈkʌp/", "a[n a]pple /ə ˈnæpəl/", "loo[k a]t it /ˈlʊ kə tɪt/", "fir[st o]f all /ˈfɜːr stə ˈvɔːl/", "no[t a]t all /ˈnɑː də ˈdɔːl/"]
+          }
+        ]
+      },
+      {
+        "id": "link-vv",
+        "title": { "en": "Vowel + vowel: a small w or y", "ru": "Гласная + гласная: лёгкое w или y" },
+        "tip": { "en": "Between two vowels we add a very short /w/ or /j/. Do not stop between the words.", "ru": "Между двумя гласными появляется очень короткий /w/ или /j/. Не делайте паузу между словами." },
+        "rules": [
+          {
+            "name": { "en": "/w/", "ru": "/w/" },
+            "words": ["g[o o]ut /ɡoʊ ˈwaʊt/", "d[o i]t /ˈduː wɪt/", "h[ow a]re you /haʊ wər ˈjuː/"]
+          },
+          {
+            "name": { "en": "/j/", "ru": "/j/" },
+            "words": ["I [a]m /aɪ ˈjæm/", "s[ee i]t /ˈsiː jɪt/", "th[e e]nd /ði ˈjend/"]
+          }
+        ]
+      },
+      {
+        "id": "same",
+        "title": { "en": "The same consonant twice", "ru": "Две одинаковые согласные подряд" },
+        "tip": { "en": "When one word ends and the next starts with the same consonant, say it once but hold it a little longer.", "ru": "Если слово заканчивается и следующее начинается на одну и ту же согласную, произнесите её один раз, но чуть дольше." },
+        "rules": [
+          {
+            "words": ["bi[g g]arden", "ho[t t]ea", "ga[s s]tation", "nex[t t]ime", "goo[d d]ay"]
+          }
+        ]
+      },
+      {
+        "id": "flap",
+        "title": { "en": "The American t", "ru": "Американское t" },
+        "tip": { "en": "Between two vowels, “t” sounds like a quick, soft “d”. Before “n” it almost disappears. In British English it stays /t/.", "ru": "Между гласными t звучит как быстрое мягкое «д». Перед n почти исчезает. В британском варианте остаётся /t/." },
+        "rules": [
+          {
+            "name": { "en": "Like a quick d", "ru": "Как быстрое д" },
+            "words": ["wa[t]er /ˈwɔːdər/", "be[tt]er /ˈbedər/", "ci[t]y /ˈsɪdi/", "ge[t] up /ɡed ˈʌp/", "a lo[t] of /ə ˈlɑːd əv/"]
+          },
+          {
+            "name": { "en": "Almost silent", "ru": "Почти не слышно" },
+            "words": ["bu[tt]on", "kit[t]en", "moun[t]ain"]
+          }
+        ]
+      },
+      {
+        "id": "lost-td",
+        "title": { "en": "When t and d disappear", "ru": "Когда t и d пропадают" },
+        "tip": { "en": "Between two other consonants, “t” and “d” are often not said.", "ru": "Между двумя другими согласными t и d часто не произносятся." },
+        "rules": [
+          {
+            "words": ["nex[t] day /ˈneks ˈdeɪ/", "las[t] night /ˈlæs ˈnaɪt/", "mos[t] people /ˈmoʊs ˈpiːpəl/", "jus[t] now /ˈdʒʌs ˈnaʊ/", "ol[d] man /ˈoʊl ˈmæn/", "san[d]wich /ˈsænwɪtʃ/"]
+          }
+        ]
+      },
+      {
+        "id": "d-you",
+        "title": { "en": "t or d + you", "ru": "t или d + you" },
+        "tip": { "en": "/t/ and /j/ together become /tʃ/. /d/ and /j/ together become /dʒ/. You will hear this often. You do not have to say it.", "ru": "/t/ и /j/ вместе дают /tʃ/, а /d/ и /j/ – /dʒ/. Вы будете часто это слышать. Самим так говорить не обязательно." },
+        "rules": [
+          {
+            "name": { "en": "/tʃ/", "ru": "/tʃ/" },
+            "words": ["nice to mee[t y]ou /ˈnaɪs tə ˈmiːtʃu/", "don’[t y]ou /ˈdoʊntʃu/"]
+          },
+          {
+            "name": { "en": "/dʒ/", "ru": "/dʒ/" },
+            "words": ["di[d y]ou /ˈdɪdʒu/", "woul[d y]ou /ˈwʊdʒu/", "coul[d y]ou /ˈkʊdʒu/"]
+          }
+        ]
+      },
+      {
+        "id": "contractions",
+        "title": { "en": "Short forms", "ru": "Краткие формы" },
+        "tip": { "en": "In conversation people almost always use short forms. “He’s” can mean “he is” or “he has”. “I’d” can mean “I would” or “I had”.", "ru": "В разговоре почти всегда используют краткие формы. he’s – это he is или he has, а I’d – I would или I had." },
+        "rules": [
+          {
+            "words": ["I’m /aɪm/", "you’re /jʊr/", "he’s /hiːz/", "they’re /ðer/", "I’ll /aɪl/", "we’ve /wiːv/", "I’d /aɪd/", "isn’t /ˈɪzənt/", "don’t /doʊnt/", "won’t /woʊnt/", "didn’t /ˈdɪdənt/"]
+          }
+        ],
+        "pairs": [
+          ["I’ll go.", "I go."],
+          ["We’ll work.", "We work."],
+          ["I’d like it.", "I like it."],
+          ["They’ve lived here.", "They lived here."]
+        ]
+      },
+      {
+        "id": "gonna",
+        "title": { "en": "gonna, wanna, gotta", "ru": "gonna, wanna, gotta" },
+        "tip": { "en": "This is how “going to”, “want to” and “have got to” sound in fast speech. Learn to hear them. Do not write them in formal texts.", "ru": "Так в быстрой речи звучат going to, want to, have got to. Учитесь их узнавать. В официальных текстах так не пишут." },
+        "rules": [
+          {
+            "words": ["I’m [gonna] call you. /ˈɡʌnə/", "I [wanna] go home. /ˈwɑːnə/", "I’ve [gotta] go. /ˈɡɑːdə/", "[Lemme] see. /ˈlemi/", "I [dunno]. /dəˈnoʊ/"]
+          }
+        ]
+      },
+      {
+        "id": "the-a",
+        "title": { "en": "the, a and an", "ru": "the, a, an" },
+        "tip": { "en": "The next sound matters, not the letter. Before a vowel sound say /ði/ and “an”. Before a consonant sound say /ðə/ and “a”.", "ru": "Важен следующий звук, а не буква. Перед гласным звуком – /ði/ и an, перед согласным – /ðə/ и a." },
+        "rules": [
+          {
+            "name": { "en": "Before a vowel sound", "ru": "Перед гласным звуком" },
+            "words": ["[the] end /ði ˈend/", "[an] egg /ən ˈeɡ/", "[an] hour /ən ˈaʊər/"],
+            "test": ["orange /ˈɔːrɪndʒ/", "MBA /ˌem biː ˈeɪ/", "honest man", "umbrella /ʌmˈbrelə/"]
+          },
+          {
+            "name": { "en": "Before a consonant sound", "ru": "Перед согласным звуком" },
+            "words": ["[the] book /ðə ˈbʊk/", "[a] car /ə ˈkɑːr/", "[a] university /ə ˌjuːnəˈvɜːrsəti/"],
+            "test": ["European country", "useful book", "hotel", "one-way ticket"]
+          }
+        ],
+        "sort": true
+      },
+      {
+        "id": "intonation",
+        "title": { "en": "Intonation", "ru": "Интонация" },
+        "tip": { "en": "Your voice goes down at the end of statements and wh-questions. It goes up in yes/no questions. In a list it goes up on each item and down on the last one.", "ru": "В утверждениях и вопросах с вопросительным словом голос в конце идёт вниз. В вопросах «да/нет» – вверх. В перечислении – вверх на каждом пункте и вниз на последнем." },
+        "rules": [
+          {
+            "name": { "en": "Down ↘", "ru": "Вниз ↘" },
+            "words": ["I live in the [city].", "Where do you [work]?", "What’s your [name]?"]
+          },
+          {
+            "name": { "en": "Up ↗", "ru": "Вверх ↗" },
+            "words": ["Do you like [coffee]?", "Are you [ready]?", "Is it [far]?"]
+          },
+          {
+            "name": { "en": "Up, up, down ↗ ↗ ↘", "ru": "Вверх, вверх, вниз ↗ ↗ ↘" },
+            "words": ["I need milk, eggs and [bread]."]
+          }
+        ]
+      },
+      {
+        "id": "focus",
+        "title": { "en": "The most important word", "ru": "Самое важное слово" },
+        "tip": { "en": "Move the stress to the word you want to show. The meaning changes with it.", "ru": "Перенесите ударение на слово, которое хотите выделить. Вместе с ним изменится смысл." },
+        "rules": [
+          {
+            "name": { "en": "Not another person", "ru": "Именно я, а не кто-то другой" },
+            "words": ["[I] ordered tea."]
+          },
+          {
+            "name": { "en": "Not coffee", "ru": "Именно чай, а не кофе" },
+            "words": ["I ordered [tea]."]
+          },
+          {
+            "name": { "en": "Correcting a mistake", "ru": "Исправляем ошибку" },
+            "words": ["It’s on [Tuesday], not Monday."]
+          }
+        ]
+      }
+    ]
+  }
 ]

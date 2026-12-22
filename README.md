@@ -10,7 +10,7 @@
 | Words, translations, examples, pictures | `data/words.csv` |
 | Set names, levels and their order | `data/sets.json` |
 | Synonyms that get a hint, not a mistake | `data/synonyms.txt` |
-| The sounds page | `data/sounds.json` |
+| Pronunciation lessons | `data/sounds.json` |
 | Interface texts and languages | `js/i18n.js` |
 | The Help page | `js/help.js` |
 | Colours and layout | `style.css` |
@@ -72,6 +72,16 @@ words = pd.read_csv("data/words.csv", dtype=str, keep_default_na=False)
 words.loc[words["set"] == "food", "note"] = words["note"].str.strip()
 words.to_csv("data/words.csv", index=False, encoding="utf-8-sig")
 ```
+
+## Changing pronunciation lessons
+
+Each lesson in `data/sounds.json` has a permanent `id`, a `sound` or a `title`, a `tip`, and `rules` with example words.
+
+- `"[th]ink"`: the letters in brackets are highlighted.
+- `"gonna /ˈɡʌnə/"`: a transcription after the word replaces the automatic one. Phrases have none unless you write it.
+- `pairs`: words that differ in one sound. They become a listening exercise.
+- `"sort": true`: the exercise asks which rule a word follows. `test` holds extra words for it.
+- `"first": true`: the lesson is marked “Important”.
 
 ## Working on your computer
 

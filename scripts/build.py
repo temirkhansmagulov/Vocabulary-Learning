@@ -123,6 +123,59 @@ def check_removed(words):
         errors.append(f"id '{i}' disappeared, so learners would lose progress on it. Put it back, or add it to removed_ids.txt")
 
 
+def check_sounds(groups, words):
+    """Every example gets a transcription: written after the word, or from words.csv, or from the dictionary."""
+    known = {}
+    for w in words:
+        known.setdefault(w["word"].lower(), set()).add(w["ipa"])
+
+    def example(text, where):
+        m = re.fullmatch(r"(.+?)(?: /(.+)/)?", text)
+        shown, ipa = m[1], m[2]
+        plain = re.sub(r"[\[\]]", "", shown)
+        if shown.count("[") != shown.count("]"):
+            errors.append(f"{where}: brackets do not match in '{text}'")
+        if not ipa and " " not in plain:
+            found = known.get(plain.lower(), set())
+            if len(found) == 1:
+                ipa = next(iter(found))
+            else:
+                try:
+                    from ipa import transcribe
+
+                    ipa = transcribe(plain.replace("’", "'"))
+                except ImportError:
+                    pass
+            if not ipa:
+                errors.append(f"{where}: no transcription for '{plain}', write it after the word: {plain} /.../")
+        return [shown, ipa] if ipa else [shown]
+
+    ids, out = set(), []
+    for g in groups:
+        lessons = []
+        for x in [g, *g["lessons"]]:
+            if not x.get("id") or x["id"] in ids:
+                errors.append(f"sounds.json: id '{x.get('id')}' is missing or used twice")
+            ids.add(x.get("id"))
+        for x in g["lessons"]:
+            where = f"sounds.json, {x.get('id')}"
+            if not x.get("tip", {}).get("en") or not (x.get("sound") or x.get("title", {}).get("en")):
+                errors.append(f"{where}: needs a tip and a sound or a title")
+            if x.get("sort") and (len(x["rules"]) < 2 or not all(r.get("name") for r in x["rules"])):
+                errors.append(f"{where}: 'sort' needs two or more rules with names")
+            if any(len(p) != 2 for p in x.get("pairs", [])):
+                errors.append(f"{where}: every pair needs two words")
+            lesson = dict(x)
+            lesson["rules"] = [
+                {k: [example(w, where) for w in v] if k in ("words", "test") else v for k, v in r.items()} for r in x["rules"]
+            ]
+            if "pairs" in x:
+                lesson["pairs"] = [[example(w, where) for w in p] for p in x["pairs"]]
+            lessons.append(lesson)
+        out.append({"id": g["id"], "name": g["name"], "lessons": lessons})
+    return out
+
+
 def load_json(name):
     try:
         return json.loads(read_text(DATA / name))
@@ -149,6 +202,7 @@ def main():
         if not any(w["set"] == i for w in words):
             errors.append(f"set '{i}' has no words")
     check_removed(words)
+    sounds = check_sounds(sounds, words)
     synonyms = [[w.strip().lower() for w in l.split(",") if w.strip()]
                 for l in read_text(DATA / "synonyms.txt").splitlines() if l.strip() and l[0] != "#"]
 
