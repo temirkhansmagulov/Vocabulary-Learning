@@ -373,6 +373,7 @@ Learning: ${r.learning}, learned: ${r.learned}, active: ${r.active}
 Last test: ${r.test ? `${r.test.ok} out of ${r.test.of}` : 'not taken yet'}
 Difficult words: ${r.hard || 'none'}`,
     helpText: 'Start with the first part. Open the others when you need them.',
+    toLesson: 'Go to the lesson',
 
     // messages
     loading: 'Just a moment…',
@@ -761,6 +762,7 @@ Difficult words: ${r.hard || 'none'}`,
 Последний тест: ${r.test ? `${r.test.ok} из ${r.test.of}` : 'ещё не было'}
 Трудные слова: ${r.hard || 'нет'}`,
     helpText: 'Начните с первого раздела, остальные откройте, когда понадобятся.',
+    toLesson: 'Перейти к уроку',
 
     loading: 'Одну секунду…',
     notLoaded: 'Не удалось загрузить слова',

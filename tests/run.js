@@ -39,6 +39,11 @@ const second = run('step(first, 3, first.due, 0.5)');
 assert(second.due - first.due > first.due - 100);
 assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
 
+// every text the pages ask for exists
+const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('');
+const texts = run('Object.keys(TEXT.en)');
+for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g)) assert(texts.includes(key), `js/i18n.js: no text "${key}"`);
+
 // every interface language has every text, topic name and sound tip
 const base = run('Object.keys(TEXT.en).join()');
 for (const l of run('Object.keys(LANGUAGES)')) {
