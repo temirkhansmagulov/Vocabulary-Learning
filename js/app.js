@@ -2,7 +2,7 @@
 {
   let SETS = [],
     WORDS = [],
-    SOUNDS = [],
+    SOUNDS = {},
     SYNONYMS = [],
     BY = new Map(),
     PREVIOUS = new Map(); // card id -> the earlier card with the same spelling
@@ -30,7 +30,7 @@
     opt = { day: 6, ...get('opt', {}) };
     checked = get('checked', {});
     miles = get('miles', {});
-    soundsDone = get('sounds', {});
+    drills = get('drills', []);
   }
   const mixd = (w) => {
     let h = 7;
@@ -72,7 +72,7 @@
     undo = null,
     extra = 0,
     deck = null,
-    soundsDone = {},
+    drills = [],
     drill = null,
     slow = false;
   const learn = () => WORDS.filter((c) => P[c.id]),
@@ -146,9 +146,9 @@
     restore: '⬆️',
     slowSpeed: '🐢',
     normalSpeed: '🐇',
-    markDone: '✅',
     practiseAgain: '🔁',
-    startPractice: '▶️',
+    practice: '🎯',
+    wholeAlphabet: '▶️',
     myReport: '📄',
     savePdf: '📤',
     print: '🖨️',
@@ -720,91 +720,88 @@
       `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(topicName(setOf(deck.id))))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : `${front(c)}${snd(c)}`}<div class="end" style="display:grid;gap:8px">${tip(tr('swipeCard'))}<button class="pri" data-a="over">${russian ? lab('showEnglish') : lab('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev"><span aria-hidden="true">🔄</span> ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
   }
 
-  // ---------- pronunciation: groups, lessons and practice
-  const lessonsOf = () => SOUNDS.flatMap((g) => g.lessons),
-    lessonBy = (id) => lessonsOf().find((l) => l.id === id),
-    groupBy = (id) => SOUNDS.find((g) => g.id === id),
-    groupOf = (l) => SOUNDS.find((g) => g.lessons.includes(l)),
-    text = (x) => x[language] ?? x.en,
+  // ---------- pronunciation: reference pages and mixed practice
+  const text = (x) => x[language] ?? x.en,
     clean = (x) => x.replace(/[\[\]]/g, '').replace(/’/g, "'"),
+    written = (x) => esc(clean(x).replace(/'/g, '’')),
     marked = (x) => esc(x).replace(/\[(.+?)\]/g, '<u>$1</u>'),
     ipaOf = (x) => (x[1] ? `<span class="mut small">/${esc(x[1])}/</span>` : ''),
-    lessonName = (l) => (l.sound ? `/${l.sound}/` : text(l.title)),
-    canPractise = (l) => !!(l.pairs || l.sort);
-  // The lessons that matter most come first, then the rest in the order of the file
-  const nextLesson = (except) => {
-    const open = lessonsOf().filter((l) => !soundsDone[l.id] && l.id !== except);
-    return open.find((l) => l.first) || open[0];
-  };
+    allSounds = () => SOUNDS.chart.flatMap((g) => g.sounds),
+    soundBy = (id) => allSounds().find((x) => x.id === id),
+    soundPage = (id) => SOUNDS.pages.find((p) => p.id === id),
+    star = (x) => (x.first ? ` <span class="star" role="img" aria-label="${tr('important')}">⭐</span>` : '');
   const wordButton = (w) =>
     `<button class="sw" data-say="${esc(clean(w[0]))}" lang="en"><span>${marked(w[0])}</span>${ipaOf(w)}<span class="spk" aria-hidden="true">🔊</span></button>`;
+  // On the rule pages single words are small, because the rule itself names the sound
+  const smallWord = (w) =>
+    `<button class="wd" data-say="${esc(clean(w[0]))}" lang="en"><span>${marked(w[0])}</span>${/ /.test(w[0]) ? ipaOf(w) : ''}</button>`;
+  const pairButton = (p) =>
+    `<button class="wd" data-say="${esc(p.map((x) => clean(x[0])).join(', '))}" lang="en">${p.map((x) => written(x[0])).join(' – ')}</button>`;
   const slowButton = () =>
     `<button class="quiet" data-a="slowSounds" aria-pressed="${slow}">${slow ? lab('normalSpeed') : lab('slowSpeed')}</button>`;
+  const listenTip = (key = 'tapToListen') => `<div class="row ltip">${tip(tr(key))}${slowButton()}</div>`;
   // "aɪ" must not count as "ɪ", so a transcription is split into whole sounds first
-  const SOUND = /ɜːr|ɑːr|ɔːr|eɪ|aɪ|ɔɪ|aʊ|oʊ|tʃ|dʒ|[iuɑɔ]ː|[a-zæʌʊəɪθðŋʃʒɡ]/g;
+  const SOUND = /[ɜɑɔ]ːr|[eɪʊə]r|eɪ|aɪ|ɔɪ|aʊ|oʊ|tʃ|dʒ|[iuɑɔ]ː|[a-zæʌʊəɪθðŋʃʒɡ]/g,
+    VOWEL = /^[iɪeæɑɔʊuʌəɜao]/;
   const hasSound = (c, x) => !c.word.includes(' ') && (c.ipa.match(SOUND) || []).includes(x);
 
   function sounds(id) {
-    const l = lessonBy(id);
-    if (l) return soundLesson(l);
-    drill = null;
-    if (id) return soundGroup(groupBy(id));
-    const all = lessonsOf(),
-      n = all.filter((x) => soundsDone[x.id]).length,
-      next = nextLesson();
+    if (id === 'practice') return practicePage();
+    if (id === 'alphabet') return alphabetPage();
+    if (id === 'chart') return chartPage();
+    if (id) return rulesPage(soundPage(id));
+    const row = (route, icon, name, note) =>
+      `<button class="lrow topic" data-go="sounds/${route}"><span class="tic" aria-hidden="true">${icon}</span><span><b>${esc(name)}</b><span class="mut small">${esc(note)}</span></span></button>`;
     $('pg').innerHTML =
-      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><p class="small" style="margin:12px 0 4px">${tr('lessonsDone', n, all.length)}</p>${progressBar(n, all.length)}${next ? `<button class="pri wide" style="margin-top:16px" data-go="sounds/${next.id}">${tr(n ? 'nextLesson' : 'firstLesson')}${ARROW}<small>${esc(lessonName(next))}, ${esc(text(groupOf(next).name))}</small></button>` : `<p style="margin-top:12px"><b>${tr('allLessonsDone')}</b></p>`}</section><section><h2>${tr('soundTopics')}</h2><div class="tiles">${SOUNDS.map(
-        (g) => {
-          const d = g.lessons.filter((x) => soundsDone[x.id]).length;
-          return `<button class="tile" data-go="sounds/${g.id}"><span class="tic" aria-hidden="true">${g.icon || '🔊'}</span><b>${esc(text(g.name))}</b><span class="mut small">${tr('of', d, g.lessons.length)}</span>${progressBar(d, g.lessons.length)}</button>`;
-        },
-      ).join('')}</div></section>`;
+      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><button class="pri wide" style="margin-top:16px" data-go="sounds/practice">${lab('practice')}${ARROW}<small>${tr('practiceNote')}</small></button></section><section><h2>${tr('rules')}</h2><div class="lrows">${row('alphabet', '🔤', tr('alphabet'), tr('alphabetNote'))}${row('chart', '👄', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div></section>`;
   }
-  function soundGroup(g) {
-    const status = (l) =>
-      soundsDone[l.id]
-        ? `<span class="ok small">✓ <span class="${l.sound ? 'sr' : ''}">${tr('lessonDone')}</span></span>`
-        : l.first
-          ? `<span class="current hot"><span aria-hidden="true">⭐</span> ${tr('important')}</span>`
-          : '';
-    const tile = (l) => {
-      const w = l.rules[0].words[0][0];
-      return `<button class="tile snt" data-go="sounds/${l.id}"><b class="phon">/${l.sound}/</b><span lang="en" class="exw">${marked(w)}</span>${status(l)}</button>`;
-    };
-    const row = (l) =>
-      `<button class="lrow" data-go="sounds/${l.id}"><b>${esc(text(l.title))}</b><span class="mut small" lang="en">${l.rules
-        .flatMap((r) => r.words.slice(0, l.rules.length > 1 ? 1 : 3))
-        .slice(0, /[.?!]$/.test(l.rules[0].words[0][0].replace(/\]/g, '')) ? 1 : 3)
-        .map((w) => esc(clean(w[0]).replace(/'/g, '’')))
-        .join(', ')}</span>${status(l)}</button>`;
-    const one = g.lessons.filter((l) => l.sound),
-      rest = g.lessons.filter((l) => !l.sound);
+  function alphabetPage() {
+    const { letters, confused } = SOUNDS.alphabet;
     $('pg').innerHTML =
-      `<section>${backLink('sounds', tr('sounds'))}<h2>${esc(text(g.name))}</h2><p class="mut small" style="margin-bottom:14px">${tr('importantNote')}</p>${one.length ? `<div class="tiles">${one.map(tile).join('')}</div>` : ''}${rest.length ? `<div class="lrows">${rest.map(row).join('')}</div>` : ''}</section>`;
+      `<section>${backLink('sounds', tr('sounds'))}<h2>${tr('alphabet')}</h2>${listenTip('tapLetter')}<div class="abc">${letters.map(([l, ipa, w]) => `<button data-say="${l}" lang="en"><b>${l}${l.toLowerCase()}</b><span class="mut">/${ipa}/</span><span class="small">${w}</span></button>`).join('')}</div><p style="margin-top:14px"><button data-say="${letters.map((x) => x[0]).join(', ')}">${lab('wholeAlphabet')}</button></p></section><section><h2>${tr('confused')}</h2><p class="mut small" style="margin-bottom:12px">${tr('confusedNote')}</p><div class="cmp">${confused.map((g) => `<div>${g.map((w) => `<button class="wd" data-say="${w[0]}" lang="en"><b>${w[0]}</b> ${ipaOf(w)}</button>`).join('')}</div>`).join('')}</div></section>`;
   }
-  function soundLesson(l) {
-    if (drill?.id !== l.id) drill = null;
-    const g = groupOf(l),
-      next = nextLesson(l.id),
-      mine = l.sound
-        ? WORDS.filter((c) => hasSound(c, l.sound))
-            .sort((a, b) => !!P[b.id] - !!P[a.id])
-            .slice(0, 8)
-        : [];
-    const rules = l.rules
-      .map(
-        (r) =>
-          `<div class="rule">${r.name ? `<h3>${esc(text(r.name))}</h3>` : ''}<div class="row">${r.words.map(wordButton).join('')}</div></div>`,
-      )
-      .join('');
-    const pairs = l.pairs
-      ? `<section><h2>${tr('difference')}</h2><div class="prs">${l.pairs.map(([a, b]) => `<div>${wordButton(a)}${wordButton(b)}</div>`).join('')}</div></section>`
-      : '';
+  function chartPage() {
     $('pg').innerHTML =
-      `<section>${backLink('sounds/' + g.id, esc(text(g.name)))}<h2 class="${l.sound ? 'phon' : ''}">${esc(lessonName(l))}</h2><p>${esc(text(l.tip)).replace(/\/[^/\s]+\/|-\w+/g, '<span class="nb">$&</span>')}</p><p class="mut small" style="margin:14px 0 0">${tr('tapToListen')} ${slowButton()}</p>${rules}</section>${pairs}${mine.length ? `<section><h2>${tr('yourWords')}</h2><div class="row">${mine.map((c) => wordButton([c.word, c.ipa])).join('')}</div></section>` : ''}<section id="drill">${drillView(l)}</section>${next ? `<section><button class="wide" data-go="sounds/${next.id}">${tr('nextLesson')}${ARROW}<small>${esc(lessonName(next))}, ${esc(text(groupOf(next).name))}</small></button></section>` : ''}`;
+      `<section>${backLink('sounds', tr('sounds'))}<h2>${tr('chart')}</h2><p class="tip"><span aria-hidden="true">👆</span> ${tr('tapSound')}</p><p class="tip">⭐ ${tr('importantNote')}</p>${SOUNDS.chart
+        .map(
+          (g) =>
+            `<h3 class="ch">${esc(text(g.name))}</h3><div class="chart ${g.id}">${g.sounds.map((x) => `<button data-sound="${x.id}"><b>${x.sound}</b><span lang="en">${marked(x.words[0][0])}</span>${x.first ? star(x) : ''}</button>`).join('')}</div>`,
+        )
+        .join('')}</section>`;
+  }
+  // One sound, over the chart, so the place on the page isn't lost
+  function openSound(id) {
+    const x = soundBy(id),
+      a = allSounds(),
+      i = a.indexOf(x),
+      box = $('sheetbox'),
+      mine = WORDS.filter((c) => hasSound(c, x.sound))
+        .sort((m, n) => !!P[n.id] - !!P[m.id])
+        .slice(0, 6);
+    const step = (k, sign) =>
+      a[k]
+        ? `<button data-sound="${a[k].id}" aria-label="/${a[k].sound}/">${sign.replace('*', `/${a[k].sound}/`)}</button>`
+        : '<span></span>';
+    box.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 class="phon">/${x.sound}/</h2><button data-a="closeSound" class="icon" aria-label="${tr('close')}">✕</button></div><p>${esc(text(x.tip))}</p><div class="row">${x.words.map(wordButton).join('')}</div>${x.pairs ? `<h3>${tr('difference')}</h3><div class="row">${x.pairs.map(pairButton).join('')}</div>` : ''}${mine.length ? `<h3>${tr('yourWords')}</h3><div class="row">${mine.map((c) => smallWord([c.word, c.ipa])).join('')}</div>` : ''}<div class="g" style="grid-template-columns:1fr 1fr">${step(i - 1, '‹ *')}${step(i + 1, '* ›')}</div>`;
+    if (!box.open) box.showModal();
+    box.scrollTop = 0;
+  }
+  function rulesPage(p) {
+    const rule = (x) =>
+      `<article class="rl" id="r-${x.id}"><h3>${esc(text(x.title))}${star(x)}</h3><p>${esc(text(x.tip)).replace(/\/[^/\s]+\/|-\w+/g, '<span class="nb">$&</span>')}</p>${x.rules
+        .map(
+          (r) =>
+            `<div class="rr ${r.name && text(r.name).length < 13 ? '' : 'one'}">${r.name ? `<b>${esc(text(r.name))}</b>` : ''}<div>${r.words.map(smallWord).join('')}</div></div>`,
+        )
+        .join(
+          '',
+        )}${x.pairs ? `<div class="rr"><b>${tr('compare')}</b><div>${x.pairs.map(pairButton).join('')}</div></div>` : ''}</article>`;
+    $('pg').innerHTML =
+      `<section>${backLink('sounds', tr('sounds'))}<h2>${esc(text(p.name))}</h2>${listenTip()}<label class="small" style="margin:8px 0 4px">${tr('jump')}<select id="jump"><option value="">${tr('chooseRule')}</option>${p.rules.map((x) => `<option value="${x.id}">${esc(text(x.title))}</option>`).join('')}</select></label>${p.rules.map(rule).join('')}<p style="margin-top:18px"><button class="pri" data-go="sounds/practice">${lab('practice')}${ARROW}</button></p></section>`;
   }
 
-  // Practice: hear one word of a pair and choose it, or choose the rule that a word follows
+  // Practice mixes all the rules, so the page the learner has just read doesn't give the answer away
+  const MODES = { all: '🎯', listen: '👂', read: '📖', stress: '🥁' };
   const mixed = (a) => {
     a = [...a];
     for (let i = a.length - 1; i > 0; i--) {
@@ -813,66 +810,190 @@
     }
     return a;
   };
-  function newDrill(l) {
-    let items;
-    if (l.sort) {
-      const options = l.rules.map((r) => text(r.name)),
-        take = (key) => mixed(l.rules.flatMap((r, right) => (r[key] || []).map((w) => ({ w, options, right }))));
-      const extra = take('test');
-      items = extra.length < 6 ? [...extra, ...take('words')] : extra;
-    } else {
-      const once = () =>
-        mixed(l.pairs).map((p) => {
-          const right = Math.random() < 0.5 ? 0 : 1;
-          return { w: p[right], pair: p, options: p.map((x) => esc(clean(x[0]).replace(/'/g, '’'))), right };
-        });
-      items = [...once(), ...once(), ...once()];
-    }
-    return { id: l.id, items: items.slice(0, 8), i: 0, ok: 0, picked: null };
+  // Words with the same sound but another spelling, for dictation
+  const SAME =
+    'meat meet|sun son|sea see|week weak|right write|four for|hour our|no know|buy by bye|eye i|two too to|one won|hear here|wear where|there their|piece peace|mail male|road rode|sale sail|eight ate|whole hole|break brake|wait weight|flour flower|red read|new knew|blue blew|wood would|threw through|bear bare|pair pear|fair fare|plane plain|steal steel|tail tale|nose knows|cell sell|cent sent|check cheque|great grate|wine whine|weather whether|board bored|higher hire|allowed aloud|guest guessed|past passed|missed mist'
+      .split('|')
+      .map((x) => x.split(' '));
+  // Stress in these depends on the meaning
+  const TWO_STRESSES =
+    /^(address|conduct|contract|decrease|export|import|increase|object|permit|present|produce|progress|project|protest|record|refund|research|transport|update|upset)$/;
+  const stressOf = (ipa) => {
+    const count = (x) => (x.match(SOUND) || []).filter((y) => VOWEL.test(y)).length,
+      at = ipa.indexOf('ˈ');
+    return at < 0 ? null : [count(ipa), count(ipa.slice(0, at)) + 1];
+  };
+  function questions(mode) {
+    const { spelling, rhymes, hear, silent } = SOUNDS.practice,
+      single = WORDS.filter((c) => /^[a-z]{4,}$/.test(c.word) && !siblings(c).length && !TWO_STRESSES.test(c.word)),
+      known = single.filter((c) => P[c.id]),
+      bank = known.length >= 40 ? known : single.filter((c) => setOf(c.set).level === 'A2'),
+      one = (a) => a[Math.floor(Math.random() * a.length)];
+    // options: [word, transcription]; right: its number after mixing
+    const ask = (q, options, right, more = {}) => {
+      const o = mixed(options);
+      return { q, options: o, right: o.indexOf(right), ...more };
+    };
+    const make = {
+      // three words where the letters sound the same and one where they don't
+      spelling: () =>
+        mixed(spelling).map((s) => {
+          const main = one(s.groups.filter((g) => g.words.length >= 3)),
+            other = one(s.groups.filter((g) => g !== main)),
+            w = one(other.words);
+          return ask(tr(s.end ? 'askEnding' : 'askSpelling', s.letters), [...mixed(main.words).slice(0, 3), w], w, {
+            why: tr('whySpelling', other.sound, main.sound),
+            page: s.page,
+          });
+        }),
+      rhyme: () =>
+        mixed(rhymes).map(([w, right, ...wrong]) =>
+          ask(tr('askRhyme', `<b lang="en">${w[0]}</b>`), [right, ...wrong], right, { also: w }),
+        ),
+      silent: () =>
+        mixed(silent).map(([w, right]) => {
+          const a = [...new Set(w.replace(/[aeiou]/g, ''))].map((x) => [x]);
+          return ask(
+            tr('askSilent', `<b lang="en">${w}</b>`),
+            a,
+            a.find((x) => x[0] === right),
+            {
+              letters: true,
+              also: [w],
+              page: 'read-consonants',
+            },
+          );
+        }),
+      ipa: () =>
+        mixed(bank).map((c) => {
+          const like = (x) => {
+            const n = (a, b) => [...new Set(a)].filter((y) => b.includes(y)).length;
+            return n(x.word, c.word) / Math.max(x.word.length, c.word.length) + (x.word[0] === c.word[0] ? 0.4 : 0);
+          };
+          const wrong = single
+              .filter((x) => x.ipa !== c.ipa)
+              .sort((a, b) => like(b) - like(a))
+              .slice(0, 6),
+            right = [c.word, c.ipa];
+          return ask(
+            tr('askIpa', `<b class="nb">/${esc(c.ipa)}/</b>`),
+            [
+              right,
+              ...mixed(wrong)
+                .slice(0, 3)
+                .map((x) => [x.word, x.ipa]),
+            ],
+            right,
+          );
+        }),
+      stress: () => {
+        const a = single
+          .map((c) => ({ w: [c.word, c.ipa], s: stressOf(c.ipa) }))
+          .filter((x) => x.s && x.s[0] > 1 && x.s[0] < 5);
+        return Array.from({ length: 24 }, () => {
+          const w = one(a),
+            same = a.filter((x) => x.s[0] === w.s[0] && x.s[1] !== w.s[1]),
+            place = one(same)?.s[1],
+            rest = mixed(same.filter((x) => x.s[1] === place)).slice(0, 3);
+          return rest.length < 3
+            ? null
+            : ask(tr('askStress'), [w.w, ...rest.map((x) => x.w)], w.w, {
+                why: tr('whyStress', w.s[1], place),
+                page: 'stress',
+              });
+        }).filter(Boolean);
+      },
+      hear: () =>
+        mixed(hear).map((a) => {
+          const w = one(a);
+          return ask(tr('askHear'), a, w, { say: w });
+        }),
+      write: () => mixed(bank).map((c) => ({ q: tr('askWrite'), write: true, say: [c.word, c.ipa], options: [] })),
+    };
+    const plan = {
+      all: { spelling: 3, hear: 2, write: 1, rhyme: 1, silent: 1, ipa: 1, stress: 1 },
+      listen: { hear: 7, write: 3 },
+      read: { spelling: 5, rhyme: 2, silent: 1, ipa: 2 },
+      stress: { stress: 10 },
+    }[mode];
+    return mixed(Object.entries(plan).flatMap(([k, n]) => make[k]().slice(0, n)));
   }
-  function drillView(l) {
-    const title = `<h2>${tr('practice')}</h2>`;
-    if (!canPractise(l))
-      return `${title}<p>${tr('repeatExamples')}</p><p style="margin-top:12px">${soundsDone[l.id] ? `<b class="ok">✓ ${tr('lessonDone')}</b>` : `<button class="pri" data-a="soundDone">${lab('markDone')}</button>`}</p>`;
+  function practicePage() {
+    $('pg').innerHTML = `<section>${backLink('sounds', tr('sounds'))}<div id="drill">${drillView()}</div></section>`;
+  }
+  function drillView() {
     if (!drill)
-      return `${title}<p>${tr(l.sort ? 'sortText' : 'pairText')}</p><p style="margin-top:12px"><button class="pri" data-a="drill">${lab(soundsDone[l.id] ? 'practiseAgain' : 'startPractice')}</button></p>`;
-    const { items, i, ok, picked } = drill;
-    if (i >= items.length) {
-      const good = ok / items.length >= 0.75;
-      return `${title}<p class="ru"><span aria-hidden="true">${good ? '🎉' : '💪'}</span> ${tr('of', ok, items.length)}</p><p>${tr(good ? 'drillGood' : 'drillAgain')}</p><p style="margin-top:12px"><button class="${good ? '' : 'pri'}" data-a="drill">${lab('practiseAgain')}</button></p>`;
+      return `<h2>${tr('practice')}</h2><p class="mut" style="margin-bottom:14px">${tr('practiceText')}</p><div class="lrows">${Object.entries(
+        MODES,
+      )
+        .map(
+          ([k, icon]) =>
+            `<button class="lrow topic" data-drill="${k}"><span class="tic" aria-hidden="true">${icon}</span><span><b>${tr('modeNames')[k]}</b><span class="mut small">${tr('modeNotes')[k]}</span></span></button>`,
+        )
+        .join('')}</div>`;
+    const { items, i, ok, picked } = drill,
+      total = items.length;
+    if (i >= total) {
+      const missed = items.filter((x) => x.miss);
+      return `<div class="pic" aria-hidden="true">${ok / total >= 0.8 ? '🎉' : '💪'}</div><p class="big">${tr('of', ok, total)}</p><p>${tr(ok / total >= 0.8 ? 'drillGood' : 'drillAgain')}</p>${missed.length ? `<h3 class="ch">${tr('listenAgain')}</h3><div class="row">${missed.map((x) => wordButton(x.write ? x.say : x.letters ? x.also : x.options[x.right])).join('')}</div>` : ''}<div class="row" style="margin-top:18px"><button class="pri" data-drill="${drill.mode}">${lab('practiseAgain')}</button><button data-a="endDrill">${tr('otherPractice')}</button></div>`;
     }
     const x = items[i],
-      said = esc(clean(x.w[0])),
-      written = esc(clean(x.w[0]).replace(/'/g, '’')),
-      answered = picked !== null;
-    return `${title}<p class="mut small">${tr('of', i + 1, items.length)}</p>${x.pair ? `<p><b>${tr('whichWord')}</b></p>` : `<p class="big" lang="en">${written}</p><p><b>${tr('whichRule')}</b></p>`}<p style="margin:10px 0"><button data-say="${said}" class="hear">${SPEAKER} ${tr('listen')}</button></p><div class="opts">${x.options
+      done = picked !== null,
+      good = done && picked === (x.write ? 'right' : x.right);
+    const play = x.say
+      ? `<div class="row"><button class="pri hear" data-say="${esc(clean(x.say[0]))}">${lab('listen')}</button><button data-say="${esc(clean(x.say[0]))}" data-slow="1">${lab('slower')}</button></div>`
+      : '';
+    const options = x.options
       .map((o, n) => {
-        const mark = !answered ? '' : n === x.right ? '✓ ' : n === picked ? '✗ ' : '';
-        return `<button data-pick="${n}" ${answered ? 'disabled' : ''} class="${mark ? (n === x.right ? 'yes' : 'no') : ''}">${mark}${x.pair ? o : esc(o)}</button>`;
+        const cls = !done ? '' : n === x.right ? 'yes' : n === picked ? 'no' : '',
+          mark = cls === 'yes' ? '✅ ' : cls === 'no' ? '❌ ' : '';
+        // After the answer every option can be heard
+        return done && !x.letters
+          ? `<button class="${cls}" data-say="${esc(clean(o[0]))}" lang="en">${mark}${written(o[0])} ${ipaOf(o)} <span aria-hidden="true">🔊</span></button>`
+          : `<button class="${cls}" data-pick="${n}" ${done ? 'disabled' : ''} lang="en">${mark}${written(o[0])}</button>`;
       })
-      .join(
-        '',
-      )}</div>${answered ? `<p class="note" style="margin-top:12px" role="status"><b class="${picked === x.right ? 'ok' : 'bad'}">${tr(picked === x.right ? 'right' : 'wrongPick')}</b> <span lang="en">${written}</span> ${ipaOf(x.w)}</p><p style="margin-top:12px"><button class="pri" data-a="drillNext">${tr(i + 1 < items.length ? 'next' : 'showResult')}${ARROW}</button></p>` : ''}`;
+      .join('');
+    const answer =
+      x.write && !done
+        ? `<form id="dict" class="row" style="flex-wrap:nowrap"><input id="heard" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pri" style="flex:none">${tr('checkAnswer')}</button></form>`
+        : '';
+    return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}</div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
+      done
+        ? `<div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}<div class="row"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>`
+        : x.say
+          ? ''
+          : `<p class="tip">${tr('sayFirst')}</p>`
+    }</div>`;
   }
-  const lessonNow = () => lessonBy(parse(view).id);
   function drawDrill(focus) {
-    $('drill').innerHTML = drillView(lessonNow());
+    $('drill').innerHTML = drillView();
     if (focus) $('drill').querySelector(focus)?.focus({ preventScroll: true });
   }
   const sayItem = () => {
     const x = drill?.items[drill.i];
-    if (x) speak(clean(x.w[0]), slow ? 0.55 : 0.95);
+    if (x?.say) speak(clean(x.say[0]));
   };
-  function finishLesson(id) {
-    soundsDone[id] = T();
-    put('sounds', soundsDone);
+  function startDrill(mode) {
+    drill = { mode, items: questions(mode), i: 0, ok: 0, picked: null };
+    drawDrill('.hear, #heard');
+    scrollTo(0, 0);
+    sayItem();
   }
-  function pick(n) {
+  function pick(answer) {
     if (!drill || drill.picked !== null) return;
-    drill.picked = n;
-    if (n === drill.items[drill.i].right) drill.ok++;
-    else sayItem();
-    drawDrill('.pri');
+    const x = drill.items[drill.i];
+    drill.picked = answer;
+    if (answer === (x.write ? 'right' : x.right)) drill.ok++;
+    else x.miss = true;
+    drawDrill('[data-a="drillNext"]');
+  }
+  function checkHeard(typed) {
+    const x = drill.items[drill.i],
+      a = typed.trim().toLowerCase(),
+      w = x.say[0].toLowerCase();
+    if (!a) return;
+    x.typed = typed.trim();
+    pick(a === w || SAME.some((g) => g.includes(a) && g.includes(w)) ? 'right' : 'wrong');
   }
   function stats() {
     const t = T();
@@ -930,6 +1051,9 @@
   }
   // ---------- report: js/report.js draws it, here are the numbers
   function reportCanvas() {
+    const drilled = drills
+      .filter((x) => T() - x.d < 7)
+      .reduce((a, x) => ({ ok: a.ok + x.ok, of: a.of + x.of }), { ok: 0, of: 0 });
     const s = stats(),
       t = T(),
       locale = language === 'en' ? 'en-GB' : language,
@@ -964,7 +1088,7 @@
           [s.n + s.r, tr('reportAnswers')],
           [learn().length, tr('reportStarted')],
           [GOALS[2][2](), tr('goalNames').w.toLowerCase()],
-          [Object.keys(soundsDone).length, tr('reportLessons')],
+          [drilled.of ? Math.round((drilled.ok / drilled.of) * 100) + '%' : '–', tr('reportSounds')],
         ],
       },
       theme,
@@ -1066,7 +1190,7 @@
     if (page === 'set') return !!setOf(id);
     if (page === 'cards') return id === 'all' || !!setOf(id);
     if (page === 'word') return BY.has(id);
-    if (page === 'sounds') return !id || !!groupBy(id) || !!lessonBy(id);
+    if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
     return page === 'today' || page in PAGE;
   }
   function show() {
@@ -1091,6 +1215,7 @@
     scrollTo(0, 0);
   }
   addEventListener('popstate', () => {
+    if ($('sheetbox').open) $('sheetbox').close();
     if (!SETS.length) return;
     scrolls.set(view, scrollY);
     const route = location.hash.slice(1) || 'today';
@@ -1234,22 +1359,24 @@
       scrollTo(0, y);
       document.querySelector('[data-a="slowSounds"]')?.focus({ preventScroll: true });
     },
-    drill() {
-      drill = newDrill(lessonNow());
-      drawDrill('.hear');
-      sayItem();
-    },
     drillNext() {
       drill.i++;
       drill.picked = null;
       const end = drill.i >= drill.items.length;
-      if (end && drill.ok / drill.items.length >= 0.75) finishLesson(drill.id);
-      drawDrill(end ? 'button' : '.hear');
-      if (!end) sayItem();
+      if (end) {
+        drills = [...drills, { d: T(), ok: drill.ok, of: drill.items.length }].slice(-200);
+        put('drills', drills);
+      }
+      drawDrill(end ? '.pri' : '.hear, [data-pick]');
+      scrollTo(0, 0);
+      sayItem();
     },
-    soundDone() {
-      finishLesson(lessonNow().id);
+    endDrill() {
+      drill = null;
       drawDrill();
+    },
+    closeSound() {
+      $('sheetbox').close();
     },
     over() {
       deck.turn = !deck.turn;
@@ -1318,6 +1445,8 @@
     const d = b.dataset;
     if (d.say) speak(d.say, d.slow || (slow && view.startsWith('sounds')) ? 0.55 : 0.95);
     else if (d.pick) pick(+d.pick);
+    else if (d.drill) startDrill(d.drill);
+    else if (d.sound) openSound(d.sound);
     else if (d.opt) {
       const typed = $('name')?.value;
       opt[d.opt] = d.v;
@@ -1347,6 +1476,10 @@
     } else if (d.a) act[d.a](b);
   });
   // Swipe between the cards of a deck
+  // A tap outside the window with one sound closes it
+  $('sheetbox').addEventListener('click', (e) => {
+    if (e.target === $('sheetbox')) $('sheetbox').close();
+  });
   let touch = null;
   document.addEventListener(
     'touchstart',
@@ -1373,7 +1506,8 @@
     if (e.target.id === 'try') {
       const a = $('ans').value;
       if (a.trim()) answer(a);
-    } else if (e.target.id === 'own') own();
+    } else if (e.target.id === 'dict') checkHeard($('heard').value);
+    else if (e.target.id === 'own') own();
     else if (e.target.id === 'meet') {
       saveName($('name').value);
       today();
@@ -1399,6 +1533,9 @@
       shownRows = 60;
       decks.delete('all');
       list();
+    } else if (t.id === 'jump') {
+      $('r-' + t.value)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      t.value = '';
     } else if (t.id === 'lang') {
       if (!SETS.length) opt = load('opt', {});
       opt.lang = t.value;

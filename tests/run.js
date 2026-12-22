@@ -45,10 +45,15 @@ for (const l of run('Object.keys(LANGUAGES)')) {
   assert.equal(run('Object.keys(TEXT[l]).join()'), base, `js/i18n.js: texts differ in ${l}`);
   assert.equal(run('HELP[l].length'), run('HELP.en.length'), `js/help.js: ${l}`);
   for (const s of content.sets) assert(s.name[l], `sets.json: ${s.id} has no name in ${l}`);
-  for (const g of content.sounds) {
-    assert(g.name[l], `sounds.json: group ${g.id} has no name in ${l}`);
-    for (const x of g.lessons) {
-      assert(x.tip[l] && (x.sound || x.title[l]), `sounds.json: ${x.id} has no tip or title in ${l}`);
+  const { chart, pages } = content.sounds;
+  for (const g of chart) {
+    assert(g.name[l], `sounds.json: ${g.id} has no name in ${l}`);
+    for (const s of g.sounds) assert(s.tip[l], `sounds.json: ${s.id} has no tip in ${l}`);
+  }
+  for (const p of pages) {
+    assert(p.name[l] && p.text[l], `sounds.json: page ${p.id} has no name or text in ${l}`);
+    for (const x of p.rules) {
+      assert(x.title[l] && x.tip[l], `sounds.json: ${x.id} has no title or tip in ${l}`);
       for (const r of x.rules) assert(!r.name || r.name[l], `sounds.json: ${x.id} has a rule without a name in ${l}`);
     }
   }

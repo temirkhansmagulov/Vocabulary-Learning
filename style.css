@@ -1049,3 +1049,186 @@ main.wrap {
 #nameform button {
   flex: none;
 }
+
+/* pronunciation */
+.lrow.topic {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.lrow.topic span span {
+  display: block;
+}
+.lrow::after {
+  top: 50%;
+  transform: translateY(-55%);
+}
+.ltip {
+  justify-content: space-between;
+  gap: 0 8px;
+}
+.abc {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.abc button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 10px 2px;
+  font-weight: 400;
+  line-height: 1.3;
+  font-size: 14px;
+}
+.abc button:nth-child(23) .mut {
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.abc b {
+  font-size: 25px;
+}
+.cmp {
+  display: grid;
+  gap: 8px;
+}
+.cmp > div,
+.rr > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ch {
+  margin: 20px 0 8px;
+  font-size: 17px;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 7px;
+  --c: var(--learning);
+}
+.chart.diphthongs {
+  --c: var(--bad);
+}
+.chart.vowels-r {
+  --c: var(--active);
+}
+.chart.consonants {
+  --c: var(--link);
+}
+.chart button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 8px 2px;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.35;
+  background: color-mix(in srgb, var(--c) 12%, var(--bg));
+}
+.chart b {
+  font-size: 25px;
+  line-height: 1.25;
+}
+.chart u,
+.wd u {
+  text-decoration: none;
+  font-weight: 800;
+  color: var(--link);
+}
+.star {
+  font-size: 12px;
+}
+.chart .star {
+  position: absolute;
+  right: 3px;
+  top: 1px;
+  font-size: 10px;
+}
+.wd {
+  min-height: 38px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  font-weight: 400;
+  text-align: start;
+  line-height: 1.35;
+}
+.rl {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 16px;
+  scroll-margin-top: 8px;
+}
+.rl h3 {
+  margin: 0 0 4px;
+  font-size: 19px;
+}
+.rr {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 4px 10px;
+  align-items: baseline;
+  margin-top: 10px;
+}
+.rr.one {
+  grid-template-columns: 1fr;
+}
+.rr > b {
+  font-size: 15px;
+}
+#sheetbox {
+  border: 0;
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--ink);
+  width: min(480px, calc(100vw - 24px));
+  max-height: 86dvh;
+  padding: 18px;
+  overflow: auto;
+}
+#sheetbox[open] {
+  display: grid;
+  gap: 12px;
+}
+#sheetbox::backdrop {
+  background: #000a;
+}
+#sheetbox h2,
+#sheetbox h3 {
+  margin: 0;
+}
+#sheetbox h3 {
+  font-size: 16px;
+}
+#sheetbox .icon {
+  background: var(--soft);
+}
+.qz {
+  display: grid;
+  gap: 16px;
+  margin-top: 10px;
+}
+.q {
+  font-size: 21px;
+  line-height: 1.35;
+}
+.q b {
+  color: var(--link);
+}
+.opts.two {
+  grid-template-columns: 1fr 1fr;
+}
+.opts.two button {
+  min-height: 58px;
+  font-size: 18px;
+  padding: 8px;
+}
+
+main.wrap {
+  margin: 0 auto;
+}
+.wd .mut {
+  margin-left: 7px;
+}

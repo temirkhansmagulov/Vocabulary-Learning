@@ -4,8 +4,8 @@
 const STORE = 'words_';
 // p: progress per word id, log: totals per day, used: day a word was first used by the learner,
 // recent: last answers, tests: weekly tests, sents: own sentences, opt: settings,
-// checked: sets already quick-checked, miles: milestones reached, sounds: finished pronunciation lessons
-const KEYS = ['p', 'log', 'used', 'recent', 'tests', 'sents', 'opt', 'checked', 'miles', 'sounds'];
+// checked: sets already quick-checked, miles: milestones reached, drills: results of sound practice
+const KEYS = ['p', 'log', 'used', 'recent', 'tests', 'sents', 'opt', 'checked', 'miles', 'drills'];
 
 function load(key, fallback) {
   try {

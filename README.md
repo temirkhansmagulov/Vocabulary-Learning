@@ -10,7 +10,7 @@
 | Words, translations, examples, pictures | `data/words.csv` |
 | Set names, levels and their order | `data/sets.json` |
 | Synonyms that get a hint, not a mistake | `data/synonyms.txt` |
-| Pronunciation lessons | `data/sounds.json` |
+| Pronunciation pages and practice | `data/sounds.json` |
 | Interface texts and languages | `js/i18n.js` |
 | The Help page | `js/help.js` |
 | Colours, colour themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
@@ -75,15 +75,19 @@ words.loc[words["set"] == "food", "note"] = words["note"].str.strip()
 words.to_csv("data/words.csv", index=False, encoding="utf-8-sig")
 ```
 
-## Changing pronunciation lessons
+## Changing the pronunciation pages
 
-Each lesson in `data/sounds.json` has a permanent `id`, a `sound` or a `title`, a `tip`, and `rules` with example words.
+Everything is in `data/sounds.json`:
 
-- `"[th]ink"`: the letters in brackets are highlighted.
-- `"gonna /ˈɡʌnə/"`: a transcription after the word replaces the automatic one. Phrases have none unless you write it.
-- `pairs`: words that differ in one sound. They become a listening exercise.
-- `"sort": true`: the exercise asks which rule a word follows. `test` holds extra words for it.
-- `"first": true`: the lesson is marked “Important”.
+- `alphabet`: the letters, and names that are easy to confuse.
+- `chart`: every sound with a tip, example words and `pairs` of similar words.
+- `pages`: the rule pages. Each rule has a title, a tip and rows of words.
+- `practice`: material for the exercises. `spelling` groups words by how the same letters sound, `rhymes` is a word, the right
+  answer, then wrong ones, `hear` lists similar words, `silent` is a word and its silent letter. Questions about stress and
+  transcriptions are made from `words.csv`. The build compares transcriptions and stops if an answer would be wrong.
+
+In any word, `"[th]ink"` highlights the letters in brackets, and `"gonna /ˈɡʌnə/"` sets the transcription by hand.
+`"first": true` adds a star: difficult for Russian speakers.
 
 ## Working on your computer
 

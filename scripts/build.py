@@ -123,7 +123,7 @@ def check_removed(words):
         errors.append(f"id '{i}' disappeared, so learners would lose progress on it. Put it back, or add it to removed_ids.txt")
 
 
-def check_sounds(groups, words):
+def check_sounds(data, words):
     """Every example gets a transcription: written after the word, or from words.csv, or from the dictionary."""
     known = {}
     for w in words:
@@ -150,30 +150,79 @@ def check_sounds(groups, words):
                 errors.append(f"{where}: no transcription for '{plain}', write it after the word: {plain} /.../")
         return [shown, ipa] if ipa else [shown]
 
-    ids, out = set(), []
-    for g in groups:
-        lessons = []
-        for x in [g, *g["lessons"]]:
-            if not x.get("id") or x["id"] in ids:
-                errors.append(f"sounds.json: id '{x.get('id')}' is missing or used twice")
-            ids.add(x.get("id"))
-        for x in g["lessons"]:
+    def examples(items, where):
+        return [example(x, where) for x in items]
+
+    ids = set()
+
+    def check_id(x):
+        if not x.get("id") or x["id"] in ids:
+            errors.append(f"sounds.json: id '{x.get('id')}' is missing or used twice")
+        ids.add(x.get("id"))
+
+    def with_pairs(x, where):
+        if any(len(p) != 2 for p in x.get("pairs", [])):
+            errors.append(f"{where}: every pair needs two words")
+        return {"pairs": [examples(p, where) for p in x["pairs"]]} if "pairs" in x else {}
+
+    chart, pages = [], []
+    for g in data["chart"]:
+        for x in g["sounds"]:
+            check_id(x)
             where = f"sounds.json, {x.get('id')}"
-            if not x.get("tip", {}).get("en") or not (x.get("sound") or x.get("title", {}).get("en")):
-                errors.append(f"{where}: needs a tip and a sound or a title")
-            if x.get("sort") and (len(x["rules"]) < 2 or not all(r.get("name") for r in x["rules"])):
-                errors.append(f"{where}: 'sort' needs two or more rules with names")
-            if any(len(p) != 2 for p in x.get("pairs", [])):
-                errors.append(f"{where}: every pair needs two words")
-            lesson = dict(x)
-            lesson["rules"] = [
-                {k: [example(w, where) for w in v] if k in ("words", "test") else v for k, v in r.items()} for r in x["rules"]
-            ]
-            if "pairs" in x:
-                lesson["pairs"] = [[example(w, where) for w in p] for p in x["pairs"]]
-            lessons.append(lesson)
-        out.append({**g, "lessons": lessons})
-    return out
+            x.update(words=examples(x["words"], where), **with_pairs(x, where))
+        chart.append(g)
+    for page in data["pages"]:
+        check_id(page)
+        for x in page["rules"]:
+            check_id(x)
+            where = f"sounds.json, {x.get('id')}"
+            for r in x["rules"]:
+                r["words"] = examples(r["words"], where)
+            x.update(with_pairs(x, where))
+        pages.append(page)
+
+    # Practice: a mistake here would mark a right answer as wrong, so the transcriptions are compared
+    symbol = r"[ɜɑɔ]ːr|[eɪʊə]r|eɪ|aɪ|ɔɪ|aʊ|oʊ|tʃ|dʒ|[iuɑɔ]ː|[a-zæʌʊəɪθðŋʃʒɡ]"
+    split = lambda ipa: re.findall(symbol, ipa)
+
+    def contains(ipa, sound, end):
+        a, b = split(ipa), split(sound)
+        return a[-len(b):] == b if end else any(a[i:i + len(b)] == b for i in range(len(a)))
+
+    def rhyme(ipa):  # from the last stressed vowel to the end
+        a = split(re.split("ˈ", ipa)[-1])
+        first = next((i for i, x in enumerate(a) if re.match("[iɪeæɑɔʊuʌəɜao]", x)), 0)
+        return a[first:]
+
+    practice = data["practice"]
+    for x in practice["spelling"]:
+        where = f"sounds.json, practice, spelling '{x['letters']}'"
+        if x["page"] not in {p["id"] for p in pages}:
+            errors.append(f"{where}: there is no page '{x['page']}'")
+        for g in x["groups"]:
+            g["words"] = examples(g["words"], where)
+        for g in x["groups"]:
+            for w in g["words"]:
+                found = [h["sound"] for h in x["groups"] if contains(w[-1], h["sound"], x.get("end"))]
+                if x.get("end") and "ɪ" + g["sound"] in found and g["sound"] not in ("ɪd", "ɪz"):
+                    found = ["ɪ" + g["sound"]]
+                if g["sound"] not in found or (len(found) > 1 and not x.get("end")):
+                    errors.append(f"{where}: '{w[0]}' /{w[-1]}/ should have only /{g['sound']}/ of these sounds, found {found}")
+    for key in ("rhymes", "hear"):
+        practice[key] = [examples(x, f"sounds.json, practice, {key}") for x in practice[key]]
+    for word, right, *wrong in practice["rhymes"]:
+        if rhyme(word[1]) != rhyme(right[1]):
+            errors.append(f"sounds.json, rhymes: {word} and {right} do not rhyme")
+        for w in wrong:
+            if rhyme(word[1]) == rhyme(w[1]):
+                errors.append(f"sounds.json, rhymes: {w} rhymes with {word} too")
+    for x in practice["hear"]:
+        spoken = [w[1] if len(w) > 1 else w[0] for w in x]
+        if len(set(spoken)) < len(x):
+            errors.append(f"sounds.json, hear: two answers sound the same: {x}")
+    return {"alphabet": {**data["alphabet"], "confused": [examples(x, "alphabet") for x in data["alphabet"]["confused"]]},
+            "chart": chart, "pages": pages, "practice": practice}
 
 
 def load_json(name):
@@ -221,7 +270,7 @@ def main():
     def lines(items):  # one item per line, so Git shows exactly which words changed
         return "[\n" + ",\n".join(json.dumps(i, ensure_ascii=False, separators=(",", ":")) for i in items) + "\n]"
 
-    OUT.write_text(f'{{"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{lines(sounds)},\n"words":{lines(words)}}}\n', "utf-8")
+    OUT.write_text(f'{{"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"words":{lines(words)}}}\n', "utf-8")
     PAGE.write_text(stamp_page(), "utf-8")
 
 
