@@ -238,8 +238,7 @@
   };
   const lab = (key, ...a) => `<span class="em" aria-hidden="true">${EMOJI[key]}</span> ${tr(key, ...a)}`,
     ARROW = ' <span class="arr" aria-hidden="true">→</span>',
-    STAGE_ICON = { new: '✨', learning: '🌱', learned: '🌳', active: '💬', hard: '🔥' },
-    chip = (k) => `<span class="chip s-${k}"><span aria-hidden="true">${STAGE_ICON[k]}</span> ${tr('stage')[k]}</span>`,
+    chip = (k) => `<span class="chip s-${k}">${drawing(STATUS[k])} ${tr('stage')[k]}</span>`,
     kind = (color, icon, text) => `<p class="kind k-${color}"><span aria-hidden="true">${icon}</span> ${text}</p>`,
     tip = (text) => `<p class="tip"><span aria-hidden="true">👆</span> ${text}</p>`;
 
@@ -642,13 +641,18 @@
           : '';
     return `<p class="verdict v${res.ok ? 2 : 1}" role="status"><b>${res.ok ? `🟡 ${tr('almost')} ${res.t}` : `❌ ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
   }
+  // The word grows with every finished step. A mistake doesn't take anything back.
+  function growth(it) {
+    const n = Math.max(1, P[it.id] ? LESSON_STEPS.length : stepOf(it.id));
+    return drawing(GROWTH[n - 1], `growth ${it.res?.ok ? 'up' : ''}`, tr('growth', n, LESSON_STEPS.length));
+  }
   function drawLesson() {
     const { ids, item } = lesson,
       finished = ids.filter((id) => P[id]).length,
       steps = ids.reduce((n, id) => n + (P[id] ? LESSON_STEPS.length : stepOf(id)), 0),
       tiles = document.activeElement?.closest?.('.tiles2');
     $('st').innerHTML =
-      `<div class="meter"><span>${tr('counter', tr('session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / LESSON_STEPS.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div><div class="card" tabindex="-1">${lessonCard(item)}</div>`;
+      `<div class="meter"><span>${tr('counter', tr('session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / LESSON_STEPS.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
     credit();
     const waits = item.res && (!item.res.ok || item.res.stay);
     (waits || item.k === 'meet'
@@ -1525,7 +1529,7 @@
     const v = f(),
       nx = ls.find((n) => n > v),
       got = ls.filter((n) => n <= v).at(-1);
-    return `<div style="margin-bottom:16px"><b><span aria-hidden="true">${{ s: '🌳', u: '💬', w: '🏆' }[k]}</span> ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
+    return `<div style="margin-bottom:16px"><b>${{ s: drawing(STATUS.learned), u: drawing(STATUS.active), w: '<span aria-hidden="true">🏆</span>' }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
   <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
   }

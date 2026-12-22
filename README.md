@@ -15,6 +15,7 @@
 | Interface texts and languages | `js/i18n.js` |
 | The Help page | `js/help.js` |
 | Colours, colour themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
+| Drawings of word growth and status | `js/icons.js` |
 | Emojis on buttons | `EMOJI` in `js/app.js`; topic pictures are `icon` in `data/sets.json` and `data/sounds.json` |
 | The PDF report | `js/report.js` |
 | Reading backups | `js/backup.js` |

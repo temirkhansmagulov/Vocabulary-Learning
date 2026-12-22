@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ localStorage: {} });
-for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
@@ -38,6 +38,10 @@ ctx.first = first;
 const second = run('step(first, 3, first.due, 0.5)');
 assert(second.due - first.due > first.due - 100);
 assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
+
+// a drawing for every step and status
+assert.equal(run('GROWTH.length'), run('LESSON_STEPS.length'));
+assert.equal(run('Object.keys(STATUS).join()'), run('Object.keys(TEXT.en.stage).join()'));
 
 // new words: groups, the order of questions, answer options and letters
 const words = content.words;

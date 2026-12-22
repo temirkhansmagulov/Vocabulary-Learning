@@ -1645,3 +1645,55 @@ main.wrap {
     bottom: auto;
   }
 }
+
+/* the app's own drawings, js/icons.js */
+.draw {
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.draw .f {
+  fill: currentColor;
+  stroke: none;
+}
+.draw .hole {
+  fill: var(--bg);
+  stroke: none;
+}
+.inlesson .card:has(> .growth) {
+  position: relative;
+}
+.card:has(> .growth) > :first-child {
+  margin-right: 52px;
+}
+.growth {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 54px;
+  height: 54px;
+  color: var(--link);
+  stroke-width: 2.2;
+}
+.growth.up {
+  color: var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .growth.up {
+    animation: grow 0.45s ease-out;
+    transform-origin: 50% 85%;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scale(0.55);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+}
