@@ -2,7 +2,7 @@ name: Check and update the site
 on:
   push:
     branches: [main]
-    paths: ['data/**', 'scripts/**', 'js/**', 'tests/**', 'style.css', 'words.html', '.github/workflows/update.yml']
+    paths: ['data/**', 'scripts/**', 'js/**', 'tests/**', 'style.css', 'index.html', '.github/workflows/update.yml']
   workflow_dispatch:
 permissions:
   contents: write

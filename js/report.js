@@ -4,8 +4,8 @@ const PAGE_W = 1240;
 const PAGE_H = 1754;
 const REPORT_COLORS = { new: '#8a99a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
 
-// d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, test, by, words, hard, totals, history, calendar,
-//      all: [{ word, russian, level, stage }] or nothing }
+// d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, by, words, hard, totals, history, calendar,
+//      all: [{ word, russian, level, stage }] or nothing, diary: [{ date, text }] or nothing }
 // Returns one function for each page. Pages are drawn one at a time, because a phone has no memory for many big pictures.
 const WORDS_ON_PAGE = 76;
 function drawReport(d, accent) {
@@ -14,7 +14,68 @@ function drawReport(d, accent) {
   const before = pages.length;
   for (let i = 0; i < (d.all?.length || 0); i += WORDS_ON_PAGE)
     pages.push((scale) => reportWords(d, accent, scale, i, before + i / WORDS_ON_PAGE + 1));
+  if (d.diary?.length) {
+    const first = pages.length;
+    diaryLines(d.diary).forEach((lines, i) =>
+      pages.push((scale) => reportDiary(d, accent, scale, lines, first + i + 1)),
+    );
+  }
   return pages;
+}
+
+// Diary entries as lines that fit the page, then pages of lines
+const DIARY_SIZE = 23;
+const DIARY_LINE = 36;
+const DIARY_ROWS = 41;
+const REPORT_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif';
+function diaryLines(entries, measure) {
+  if (!measure) {
+    const x = document.createElement('canvas').getContext('2d');
+    x.font = `${DIARY_SIZE}px ${REPORT_FONT}`;
+    measure = (s) => x.measureText(s).width;
+  }
+  const width = PAGE_W - 160,
+    rows = [];
+  for (const { date, text } of entries) {
+    if (rows.length % DIARY_ROWS > DIARY_ROWS - 3) while (rows.length % DIARY_ROWS) rows.push({}); // no date alone at the bottom
+    rows.push({ date });
+    for (const paragraph of text.split('\n')) {
+      let line = '';
+      for (let word of paragraph.split(/\s+/)) {
+        while (measure(word) > width) {
+          // a word longer than the page is cut
+          let n = word.length;
+          while (measure(word.slice(0, n)) > width) n--;
+          if (line) rows.push({ line });
+          line = '';
+          rows.push({ line: word.slice(0, n) });
+          word = word.slice(n);
+        }
+        if (line && measure(line + ' ' + word) > width) {
+          rows.push({ line });
+          line = word;
+        } else line = line ? line + ' ' + word : word;
+      }
+      rows.push({ line });
+    }
+    if (rows.length % DIARY_ROWS) rows.push({});
+  }
+  const pages = [];
+  for (let i = 0; i < rows.length; i += DIARY_ROWS) pages.push(rows.slice(i, i + DIARY_ROWS));
+  return pages.filter((p) => p.some((r) => r.date || r.line));
+}
+function reportDiary(d, accent, scale, lines, number) {
+  const { canvas, x, M, W, text, heading, footer } = reportSheet(accent, scale);
+  x.fillStyle = accent;
+  x.fillRect(0, 0, PAGE_W, 24);
+  heading(tr('diary'), M, 86, W);
+  lines.forEach((r, i) => {
+    const y = 144 + i * DIARY_LINE;
+    if (r.date) text(r.date, M, y, 20, { weight: 700, color: accent });
+    else if (r.line) text(r.line, M, y, DIARY_SIZE, { max: W + 4 });
+  });
+  footer(number);
+  return canvas;
 }
 
 // Drawing tools for one page
@@ -31,8 +92,7 @@ function reportSheet(accent, scale = 1.5) {
   canvas.height = PAGE_H * scale;
   x.scale(scale, scale);
   x.textBaseline = 'alphabetic';
-  const font = (size, weight = 400) =>
-    (x.font = `${weight} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif`);
+  const font = (size, weight = 400) => (x.font = `${weight} ${size}px ${REPORT_FONT}`);
   const box = (l, t, w, h, r, color) => {
     if (w <= 0 || h <= 0) return;
     r = Math.min(r, w / 2, h / 2);
@@ -93,7 +153,7 @@ function reportPage1(d, accent, scale) {
     [`${d.studyDays}/7`, tr('studyDays'), accent],
     [d.n, tr('newWords'), REPORT_COLORS.learning],
     [d.pct === null ? '–' : d.pct + '%', tr('correct'), REPORT_COLORS.learned],
-    [d.test ? `${d.test.ok}/${d.test.of}` : '–', tr('lastTest'), REPORT_COLORS.active],
+    [d.r, tr('reportRevised'), REPORT_COLORS.active],
   ];
   const tw = (W - 3 * 20) / 4;
   tiles.forEach(([big, small, color], i) => {

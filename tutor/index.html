@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#b9361c">
+<title>English speaking tutor</title>
+<style>
+:root{color-scheme:light dark;--g:#b9361c;--bg:light-dark(#fff,#17130f);--ink:light-dark(#1d1512,#f6efec);--mut:light-dark(#6a5b55,#b8a9a3);--line:light-dark(#e2d9d5,#3b322e);--soft:light-dark(#f7f1ee,#241d19);--link:light-dark(#a52e16,#ff9d85)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:auto;padding:0 18px}
+#hero{background:var(--g);color:#fff;padding:18px 0 26px}
+h1{font-size:18px;margin:0;font-weight:700}h2{font-size:22px;margin:0 0 10px;line-height:1.2}p{margin:0}
+.clock{font-size:clamp(88px,27vw,150px);font-weight:800;line-height:1;letter-spacing:-.05em;margin-top:16px;font-variant-numeric:tabular-nums}
+.under{font-size:20px;margin-bottom:18px}
+button,input,select,textarea{font:inherit;color:inherit;min-height:46px;border-radius:12px}
+button{border:0;padding:10px 18px;font-weight:650;cursor:pointer;background:var(--soft)}
+button:disabled{opacity:.55;cursor:default}
+#hero button{background:#fff;color:#8f2712}#hero .ghost{background:#ffffff2b;color:#fff}
+#go{width:100%;font-size:20px;min-height:60px}
+.solid{background:var(--g);color:#fff}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}#hero :focus-visible{outline-color:#fff}
+input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);padding:10px 12px}
+label{display:block;font-weight:600;font-size:15px}label>*{margin-top:5px;font-weight:400;font-size:16px}
+section{padding:26px 0;border-bottom:1px solid var(--line)}section:last-child{border:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut)}.small{font-size:14px}[hidden]{display:none!important}
+#bars{display:flex;align-items:center;gap:5px;height:84px;margin:4px 0 14px}#bars i{flex:1;background:#fff;border-radius:9px;height:6px}
+#log{display:grid;gap:10px}
+.b{padding:10px 14px;border-radius:16px;max-width:88%;width:fit-content;overflow-wrap:anywhere}
+.b.model{background:var(--soft)}.b.user{background:var(--g);color:#fff;justify-self:end}
+.fix{border-top:1px solid var(--line);padding:12px 0}.fix s{color:var(--mut)}.fix b{display:block}
+#msg{background:#fff;color:#7a1f0c;border-radius:12px;padding:10px 14px;margin-top:14px;font-weight:600}
+details summary{cursor:pointer;font-weight:600;padding:10px 0}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:110px;text-align:center;font-size:13px}.week div{display:flex;flex-direction:column;justify-content:end}.week i{background:var(--g);border-radius:5px 5px 0 0;min-height:2px}
+a{color:var(--link)}
+</style>
+</head>
+<body>
+<div id="hero"><div class="wrap">
+  <div class="row" style="justify-content:space-between"><h1>English speaking tutor</h1></div>
+  <div id="clock" class="clock" role="timer">15</div>
+  <p id="under" class="under">minutes left today</p>
+  <div id="live" hidden><div id="bars" aria-hidden="true"></div><p id="state" style="margin-bottom:14px" aria-live="polite">Connecting…</p><div class="row"><button id="end">End and see feedback</button><button id="mute" class="ghost" aria-pressed="false">Mute me</button></div></div>
+  <button id="go">Start talking</button>
+  <p id="msg" role="alert" hidden></p>
+</div></div>
+<main class="wrap">
+  <section id="keybox" hidden><h2>Connect your free key</h2>
+    <p>Create a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, then paste it here. It is stored only on this device and sent only to Google. Leave billing off and Google can't charge you.</p>
+    <form id="keyform" class="row" style="margin-top:12px"><input id="key" type="password" autocomplete="off" aria-label="Gemini API key" placeholder="Paste key" style="flex:1 1 220px"><button class="solid">Save key</button></form>
+    <p class="mut small" style="margin-top:10px">For adults (18+). On the free tier Google may use conversations to improve its products and people may review them, so don't share private details.</p></section>
+  <section id="talkbox" hidden><h2>Conversation</h2><div id="log"></div></section>
+  <section id="feedback" hidden><h2>Feedback</h2><div id="fb"></div></section>
+  <section id="setup"><h2>Today's conversation</h2><div class="grid">
+    <label>Topic<select id="topic"><option>Free conversation<option>My day and plans<option>Job interview<option>At work or university<option>Travel and hotels<option>Shops, cafés and services<option>Phone calls and appointments<option>IELTS Speaking practice<option>Friendly debate<option value="own">My own topic…</select></label>
+    <label>Level<select id="level"><option value="A1">A1, beginner<option value="A2">A2, elementary<option value="B1">B1, intermediate<option value="B2">B2, upper intermediate<option value="C1">C1, advanced</select></label>
+    <label>Corrections<select id="fixes"><option value="end">After the talk<option value="live">During the talk</select></label>
+    <label>When stuck, explain in<select id="help"><option>simple English<option>Russian<option>Kazakh</select></label></div>
+    <label id="ownbox" style="margin-top:14px" hidden>My topic<input id="own" placeholder="Explaining my project to a client"></label>
+    <label style="margin-top:14px">Words to practice (optional, one per line)<textarea id="words" rows="3" placeholder="travel&#10;borrow"></textarea></label></section>
+  <section><h2>Last 7 days</h2><div id="week" class="week"></div></section>
+  <section><h2>Keep your conversations</h2><p id="bk"></p><div class="row" style="margin-top:12px"><button id="backup" class="solid">Save backup</button><button id="restore">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></div><p id="bkmsg" class="small" role="status" style="margin-top:10px"></p></section>
+  <section><details><summary>Past conversations</summary><div id="past"></div></details>
+    <details><summary>Settings</summary><div class="grid" style="padding-bottom:14px"><label>Minutes a day<input id="limit" type="number" min="1" max="120" inputmode="numeric"></label><label>Tutor's voice<select id="voice"><option>Kore<option>Puck<option>Aoede<option>Charon</select></label></div><div class="row"><button id="forget">Remove key from this device</button></div></details></section>
+</main>
+<script>
+{
+const LIVE='gemini-3.8-live',TEXT='gemini-3.8-flash',HOST='generativelanguage.googleapis.com';
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(k,d)=>{try{return JSON.parse(localStorage['talk_'+k])??d}catch{return d}},put=(k,v)=>{try{localStorage['talk_'+k]=JSON.stringify(v);return true}catch{return false}};
+const day=(back=0)=>{const d=new Date;d.setDate(d.getDate()-back);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let opts={topic:'Free conversation',level:'B1',fixes:'end',help:'simple English',own:'',words:'',limit:15,voice:'Kore',...get('opts',{})},used=get('used',{});
+const left=()=>Math.max(0,opts.limit*60-(used[day()]||0));
+let S=null; // the running session
+
+// ---------- screen
+function say(t){$('msg').hidden=!t;$('msg').textContent=t||''}
+function clock(){const s=Math.ceil(left());
+  if(S){$('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('under').textContent='left today'}
+  else{const m=s<60?s:Math.floor(s/60);$('clock').textContent=m;$('under').textContent=(s<60&&s>0?(m===1?'second':'seconds'):m===1?'minute':'minutes')+' left today'}}
+function draw(){
+  const key=get('key','');$('keybox').hidden=!!key;$('go').hidden=!!S;$('live').hidden=!S;$('setup').hidden=!!S;
+  $('go').disabled=!key||left()<1;$('go').textContent=!key?'Add your key to start':left()<1?'Done for today. Back tomorrow!':'Start talking';clock();
+  const v=[...Array(7)].map((_,i)=>[6-i,(used[day(6-i)]||0)/60]),mx=Math.max(1,...v.map(x=>x[1]));
+  $('week').innerHTML=v.map(([b,m])=>{const d=new Date;d.setDate(d.getDate()-b);return`<div>${m?Math.round(m)||'<1':''}<i style="height:${m/mx*60}px"></i>${b?d.toLocaleDateString('en',{weekday:'short'}):'Today'}</div>`}).join('');
+  const h=get('past',[]),bt=get('backup',0),nw=h.filter(t=>t.at>bt).length;
+  $('bk').textContent=!h.length?'Clearing browser data erases your talks. After your first talk, save a backup file somewhere safe.':nw?`${nw} of ${h.length} ${h.length===1?'talk is':'talks are'} not in a backup yet. Clearing browser data would erase ${nw===1?'it':'them'}.`:`All ${h.length} ${h.length===1?'talk is':'talks are'} in the backup you saved on ${new Date(bt).toLocaleDateString('en',{day:'numeric',month:'long'})}.`;$('backup').disabled=!h.length;
+  $('past').innerHTML=h.map((t,i)=>`<details><summary>${esc(t.date)}: ${esc(t.topic)}</summary>${feedback(t.fb)}<p class="small mut" style="white-space:pre-wrap;margin:12px 0">${esc(t.text)}</p><button data-del="${i}">Delete</button></details>`).join('')||'<p class="mut" style="padding-bottom:12px">Your talks and corrections will appear here.</p>';
+}
+function bubble(role,text){
+  let el=S.cur[role];
+  if(!el){el=S.cur[role]=document.createElement('div');el.className='b '+role;role==='user'&&S.cur.model?$('log').insertBefore(el,S.cur.model):$('log').append(el)}
+  el.textContent+=text;if(innerHeight+scrollY>document.body.scrollHeight-260)el.scrollIntoView({block:'nearest'});
+}
+
+// ---------- audio
+const WORKLET=`registerProcessor('mic',class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.p=0;this.s=0;this.n=0;this.b=new Int16Array(1600);this.i=0}
+process(a){const x=a[0][0];if(x)for(const v of x){this.s+=v;this.n++;this.p++;if(this.p>=this.r){this.p-=this.r;const m=Math.max(-1,Math.min(1,this.s/this.n));this.s=this.n=0;this.b[this.i++]=m*32767;if(this.i===1600){this.port.postMessage(this.b.slice().buffer);this.i=0}}}return true}})`;
+const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode(...u.subarray(i,i+4096));return btoa(s)};
+async function audio(s){
+  s.ctx=new(window.AudioContext||window.webkitAudioContext)();s.ctx.resume();
+  s.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  if(s.over)return;
+  const u=URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'}));await s.ctx.audioWorklet.addModule(u);URL.revokeObjectURL(u);if(s.over)return;
+  const src=s.ctx.createMediaStreamSource(s.mic),n=new AudioWorkletNode(s.ctx,'mic'),quiet=s.ctx.createGain();quiet.gain.value=0;
+  src.connect(n);n.connect(quiet);quiet.connect(s.ctx.destination);
+  s.meter=s.ctx.createAnalyser();s.meter.fftSize=64;src.connect(s.meter);s.out=s.ctx.createGain();s.out.connect(s.ctx.destination);s.out.connect(s.meter);
+  n.port.onmessage=e=>{if(s.ready&&!s.muted&&s.ws.readyState===1)s.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64(e.data),mimeType:'audio/pcm;rate=16000'}}}))};
+}
+function play(s,d){
+  const raw=atob(d.data),n=raw.length>>1,rate=+(/rate=(\d+)/.exec(d.mimeType||'')?.[1]||24000),buf=s.ctx.createBuffer(1,n,rate),c=buf.getChannelData(0);
+  for(let i=0;i<n;i++){let v=raw.charCodeAt(2*i)|raw.charCodeAt(2*i+1)<<8;c[i]=(v>32767?v-65536:v)/32768}
+  const a=s.ctx.createBufferSource();a.buffer=buf;a.connect(s.out);s.at=Math.max(s.ctx.currentTime+.04,s.at||0);a.start(s.at);s.at+=buf.duration;s.playing.add(a);a.onended=()=>s.playing.delete(a);
+}
+const hush=s=>{for(const a of s.playing)try{a.stop()}catch{}s.playing.clear();s.at=0};
+
+// ---------- tutor
+const topic=()=>opts.topic==='own'?opts.own||'Free conversation':opts.topic;
+const words=()=>opts.words.split('\n').map(l=>l.split(/[;\t]/)[0].trim()).filter(Boolean).slice(0,40);
+function brief(){
+  const w=words();return`You are a warm, patient English conversation tutor on a voice call with one adult learner at CEFR level ${opts.level}. Speak only English unless asked for help. Topic: ${topic()}.
+Rules: keep each turn to one to three short sentences and end most turns with one open question, so the learner speaks more than you. Use vocabulary and speed that suit ${opts.level}${/A/.test(opts.level)?'; speak slowly and clearly':''}. Allow long pauses; the learner may need time to think. If they are stuck or ask, help briefly in ${opts.help}, then return to English.
+${opts.fixes==='live'?'When they make a clear mistake, first react to the meaning, then say the correct sentence once and invite them to repeat it. Correct at most one mistake per turn.':'Do not correct mistakes during the talk, only use the correct form naturally yourself. Written corrections come afterwards.'}
+${/IELTS/.test(opts.topic)?'Act as an IELTS Speaking examiner: part 1 questions, then a part 2 cue card with a minute to prepare, then part 3 discussion.':/interview|calls|Shops|Travel/.test(opts.topic)?'Role-play the situation: you play the other person.':''}
+${w.length?'Create natural chances for the learner to use these words, without listing them: '+w.join(', ')+'.':''}
+Never claim to judge their accent precisely. Begin by greeting them and asking the first question.`;
+}
+function connect(s){
+  const ws=s.ws=new WebSocket(`wss://${HOST}/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(get('key',''))}`);
+  s.ready=false;const slow=setTimeout(()=>{if(!s.ready)stop('Google did not answer. Check your connection and try again.')},20000);
+  ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+LIVE,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:opts.voice}}}},systemInstruction:{parts:[{text:brief()}]},inputAudioTranscription:{},outputAudioTranscription:{},contextWindowCompression:{slidingWindow:{}},sessionResumption:s.handle?{handle:s.handle}:{}}}));
+  ws.onmessage=async e=>{
+    if(s.over||s.ws!==ws)return;
+    s.chain=(s.chain||Promise.resolve()).then(async()=>{
+      const m=JSON.parse(typeof e.data==='string'?e.data:await e.data.text());if(s.over||s.ws!==ws)return;
+      if(m.setupComplete){clearTimeout(slow);s.ready=true;s.last=s.heard=Date.now();status('Listening');if(!s.greeted){s.greeted=true;ws.send(JSON.stringify({realtimeInput:{text:'Hello, I am ready to start.'}}))}}
+      if(m.sessionResumptionUpdate?.resumable&&m.sessionResumptionUpdate.newHandle)s.handle=m.sessionResumptionUpdate.newHandle;
+      if(m.goAway&&s.handle){s.ws=null;ws.close();connect(s);return}
+      const c=m.serverContent;if(!c)return;
+      if(c.interrupted){hush(s);s.cur={}}
+      for(const p of c.modelTurn?.parts||[])if(p.inlineData){play(s,p.inlineData);s.heard=Date.now()}
+      if(c.inputTranscription?.text){bubble('user',c.inputTranscription.text);s.heard=Date.now();$('talkbox').hidden=false}
+      if(c.outputTranscription?.text){bubble('model',c.outputTranscription.text);$('talkbox').hidden=false}
+      if(c.turnComplete)s.cur={};
+    }).catch(()=>{});
+  };
+  ws.onclose=e=>{clearTimeout(slow);if(s.over||s.ws!==ws)return;
+    if(s.ready&&s.handle&&s.retries++<4){status('Reconnecting…');return connect(s)}
+    const r=e.reason||'';stop(/api key|unauth|permission|credential/i.test(r)?'Google did not accept this key. Remove it in Settings and paste it again.':/quota|exhaust|rate/i.test(r)?"Google's free limit is used up for now. Try again later.":/location|region/i.test(r)?'Google says this service is not available from your location.':'The call was disconnected. '+r)};
+}
+const status=t=>{$('state').textContent=t};
+async function begin(){
+  if(S||left()<1)return;say('');
+  if(!navigator.mediaDevices?.getUserMedia)return say('The microphone needs an https:// address. Open the page from your website, not as a file.');
+  const s=S={cur:{},playing:new Set,over:false,retries:0,last:0,warned:false};
+  $('log').innerHTML='';$('talkbox').hidden=$('feedback').hidden=true;status('Allow the microphone to begin');draw();
+  try{await audio(s)}catch(e){return stop(e.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site in your browser settings.':e.name==='NotFoundError'?'No microphone was found.':'The microphone could not start. '+e.message)}
+  if(s.over)return;status('Connecting…');connect(s);
+  try{s.lock=await navigator.wakeLock?.request('screen')}catch{}
+  s.tick=setInterval(()=>{
+    const now=Date.now();if(!s.ready)return;
+    const k=day();used[k]=(used[k]||0)+Math.min(5,(now-s.last)/1000);s.last=now;put('used',used);clock();
+    if(s.playing.size)s.heard=now;
+    if(left()<=120&&!s.warned&&opts.limit>3){s.warned=true;say('Two minutes left. Start wrapping up.')}
+    if(left()<=0)return stop('');
+    status(s.muted?'You are muted':s.playing.size?'Tutor is speaking. You can interrupt.':'Listening');
+    if(now-s.heard>90000)stop('The call ended after 90 seconds of silence to save your minutes.');
+  },500);
+  const f=new Uint8Array(32),els=$('bars').children;(function wave(){if(s.over)return;s.meter.getByteFrequencyData(f);for(let i=0;i<els.length;i++)els[i].style.height=6+f[1+i]/255*76+'px';requestAnimationFrame(wave)})();
+}
+function stop(why){
+  const s=S;if(!s)return;s.over=true;S=null;clearInterval(s.tick);hush(s);try{s.ws?.close()}catch{}s.mic?.getTracks().forEach(t=>t.stop());s.ctx?.close();s.lock?.release?.().catch(()=>{});
+  $('mute').textContent='Mute me';$('mute').setAttribute('aria-pressed',false);say(why||'');
+  const lines=[...$('log').children].map(b=>(b.classList.contains('user')?'Learner: ':'Tutor: ')+b.textContent.trim());draw();
+  if(lines.some(l=>l.startsWith('Learner')))review(lines.join('\n'));
+}
+
+// ---------- written feedback
+const feedback=f=>!f?'<p class="mut">No feedback was saved for this talk.</p>':`<p><b>${esc(f.good)}</b></p>${(f.fixes||[]).map(x=>`<div class="fix"><s>${esc(x.said)}</s><b>${esc(x.better)}</b><span class="mut">${esc(x.why)}</span></div>`).join('')||'<p style="margin-top:8px">No clear mistakes in what was heard.</p>'}${f.words?.length?`<h2 style="margin-top:18px">Useful new words</h2>${f.words.map(w=>`<div class="fix"><b>${esc(w.word)}</b>${esc(w.meaning)}<br><span class="mut">${esc(w.sentence)}</span></div>`).join('')}`:''}${f.next?`<p style="margin:14px 0"><b>Next time:</b> ${esc(f.next)}</p>`:''}`;
+let last=null;
+async function review(text){
+  $('feedback').hidden=false;$('fb').innerHTML='<p class="mut">Reading your conversation…</p>';last={at:Date.now(),date:new Date().toLocaleDateString('en',{day:'numeric',month:'short'}),topic:topic(),text,fb:null};
+  navigator.storage?.persist?.().catch(()=>{});
+  if(!put('past',[last,...get('past',[])]))say('This browser has no room to save the talk. Save a backup, then delete old talks.');draw();await ask();
+}
+async function ask(){
+  const mineTalk=last;
+  try{
+    const r=await fetch(`https://${HOST}/v1beta/models/${TEXT}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':get('key','')},body:JSON.stringify({contents:[{role:'user',parts:[{text:`Give feedback to an English learner (CEFR ${opts.level}) on this voice conversation. The transcript is automatic, so ignore punctuation, false starts and anything that looks like a recognition error.\n<transcript>\n${mineTalk.text.slice(-24000)}\n</transcript>\nReply with JSON only: {"good": one specific, honest sentence on what worked, "fixes": up to 6 of the most important real mistakes by the Learner as {"said","better","why"} with a very short simple reason, "words": 3 to 5 words or phrases useful for what they wanted to say as {"word","meaning","sentence"}, "next": one concrete thing to practise}. Use an empty fixes list if there are no clear mistakes.`}]}],generationConfig:{responseMimeType:'application/json'}})});
+    if(!r.ok)throw r.status;const j=await r.json(),t=j.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join('');
+    mineTalk.fb=JSON.parse(t.replace(/^```(json)?|```$/g,''));const h=get('past',[]),i=h.findIndex(x=>x.at===mineTalk.at);if(i>=0){h[i]=mineTalk;put('past',h)}
+    $('fb').innerHTML=feedback(mineTalk.fb)+(mineTalk.fb.words?.length?'<button id="copy">Copy the new words</button>':'');draw();
+  }catch(e){$('fb').innerHTML=`<p>${e===429?"Google's free limit for feedback is used up for now.":'The feedback did not arrive.'} Your conversation is saved.</p><p style="margin-top:10px"><button id="again">Try again</button></p>`}
+}
+
+// ---------- controls
+for(const k of['topic','level','fixes','help','own','words','limit','voice']){$(k).value=opts[k];$(k).addEventListener('change',()=>{opts[k]=k==='limit'?Math.min(120,Math.max(1,Math.round(+$(k).value)||15)):$(k).value;$(k).value=opts[k];put('opts',opts);$('ownbox').hidden=opts.topic!=='own';draw()})}
+$('ownbox').hidden=opts.topic!=='own';
+$('go').onclick=begin;$('end').onclick=()=>stop('');
+$('mute').onclick=()=>{S.muted=!S.muted;$('mute').textContent=S.muted?'Unmute me':'Mute me';$('mute').setAttribute('aria-pressed',S.muted);if(S.muted&&S.ready)S.ws.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}))};
+$('keyform').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return;put('key',k);$('key').value='';say('');draw()};
+$('forget').onclick=()=>{if(S)stop('');localStorage.removeItem('talk_key');draw();$('keybox').scrollIntoView()};
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del){const h=get('past',[]);h.splice(+b.dataset.del,1);put('past',h);draw()}
+  if(b.id==='again'){$('fb').innerHTML='<p class="mut">Reading your conversation…</p>';ask()}
+  if(b.id==='copy'){try{await navigator.clipboard.writeText(last.fb.words.map(w=>[w.word,w.meaning,w.sentence].join(' ; ')).join('\n'));b.textContent='Copied'}catch{b.textContent='Copying was blocked'}}});
+$('backup').onclick=async()=>{
+  const at=Date.now(),name='english-talks-'+day()+'.json',body=JSON.stringify({app:'english-tutor',version:1,past:get('past',[]),used,opts},null,1),file=new File([body],name,{type:'application/json'});
+  try{
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
+    put('backup',at);draw();$('bkmsg').textContent='Backup made. Check that the file is where you saved it.';
+  }catch(e){$('bkmsg').textContent=e.name==='AbortError'?'Backup cancelled.':'The backup could not be saved. Try again.'}
+};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(d.app!=='english-tutor'||!Array.isArray(d.past))throw 0;
+    const h=get('past',[]),ids=new Set(h.map(t=>t.at)),add=d.past.filter(t=>t&&typeof t.text==='string'&&Number.isFinite(t.at)&&!ids.has(t.at));
+    if(!put('past',[...h,...add].sort((a,b)=>b.at-a.at)))throw 1;
+    for(const k in d.used||{})if(Number.isFinite(d.used[k]))used[k]=Math.max(used[k]||0,d.used[k]);put('used',used);
+    if(!h.length&&d.opts){for(const k in opts)if(typeof d.opts[k]===typeof opts[k]){opts[k]=d.opts[k];$(k).value=opts[k]}put('opts',opts);$('ownbox').hidden=opts.topic!=='own'}
+    draw();$('bkmsg').textContent=add.length?`${add.length} ${add.length===1?'talk':'talks'} restored.`:'Everything in that file is already here.';
+  }catch(e){$('bkmsg').textContent=e===1?'This browser has no room for the backup.':'That file is not a backup from this app.'}
+};
+let hid;document.addEventListener('visibilitychange',()=>{clearTimeout(hid);if(document.hidden&&S)hid=setTimeout(()=>stop('The call ended because the page was in the background.'),20000);if(!document.hidden){S?.ctx?.resume();if(!S)draw()}});
+$('bars').innerHTML='<i></i>'.repeat(24);draw();
+}
+</script>
+</body>
+</html>

@@ -91,8 +91,7 @@ nav {
   margin: 6px -10px 0;
   scrollbar-width: none;
 }
-nav button,
-nav a {
+nav button {
   flex: none;
   background: none;
   color: #fff;
@@ -592,8 +591,7 @@ label > * {
   border: 0;
   padding: 8px 12px;
 }
-nav button,
-nav a {
+nav button {
   padding-inline: 8px;
   font-size: 15px;
 }
@@ -601,21 +599,6 @@ h1 {
   white-space: nowrap;
 }
 
-/* the link to the speaking tutor, which is another page */
-.out {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.out svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .sr {
   position: absolute;
   clip-path: inset(50%);
@@ -865,13 +848,8 @@ h1 {
 }
 
 /* navigation: a bar at the bottom of a phone, a line at the top of a computer */
-nav button,
-nav a {
+nav button {
   box-shadow: none;
-}
-nav .lbl {
-  display: inline-flex;
-  align-items: center;
 }
 @media (max-width: 719px) {
   body {
@@ -891,8 +869,7 @@ nav .lbl {
     background: var(--bg);
     border-top: 1px solid var(--line);
   }
-  nav button,
-  nav a.out {
+  nav button {
     display: grid;
     justify-items: center;
     align-content: center;
@@ -907,10 +884,6 @@ nav .lbl {
   nav .em {
     font-size: 22px;
     line-height: 1.2;
-  }
-  nav svg {
-    width: 13px !important;
-    height: 13px !important;
   }
   nav [aria-current] {
     text-decoration: none;
@@ -1244,14 +1217,6 @@ main.wrap {
 }
 .pickme.off {
   opacity: 0.75;
-}
-.more {
-  margin-top: 14px;
-}
-.more button {
-  background: #ffffff2b;
-  color: #fff;
-  text-align: start;
 }
 .card.short {
   min-height: 0;
@@ -1737,4 +1702,51 @@ main.wrap {
     transform: scaleX(0);
     background: var(--bad);
   }
+}
+
+/* Today: two big modes and two small ones */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pair .pickme {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+}
+.pair .pickme b {
+  font-size: 17px;
+  line-height: 1.25;
+}
+.pair .pickme b + span {
+  font-size: 14px;
+}
+
+/* the diary */
+.entry {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.entry:first-child {
+  padding-top: 0;
+}
+.entry:last-of-type {
+  border-bottom: 0;
+}
+.said {
+  font-size: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.entry .row .quiet {
+  padding-inline: 6px;
+}
+.ideas {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
 }

@@ -1,7 +1,6 @@
 # Vocabulary Learning
 
-- **Word cards:** https://temirkhansmagulov.github.io/Vocabulary-Learning/words.html
-- **Speaking tutor:** https://temirkhansmagulov.github.io/Vocabulary-Learning/
+https://temirkhansmagulov.github.io/Vocabulary-Learning/
 
 ## Where things are
 
@@ -14,18 +13,17 @@
 | Pronunciation pages and practice | `data/sounds.json` |
 | Interface texts and languages | `js/i18n.js` |
 | The Help page | `js/help.js` |
-| Colours, colour themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
+| Colors, color themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
 | Drawings of word growth and status | `js/icons.js` |
 | Emojis on buttons | `EMOJI` in `js/app.js`; topic pictures are `icon` in `data/sets.json` and `data/sounds.json` |
 | The PDF report | `js/report.js` |
 | Reading backups | `js/backup.js` |
 | Screens and lessons | `js/app.js` |
-| Word lists, search and filters | `js/app.js`, from “слова: страницы” |
+| Word lists, search and filters | `js/app.js`, from “слова: страницы”; the diary is there too |
 | The lesson with new words: steps, order, answer options | `js/lesson.js` (screens in `js/app.js`, “new words”) |
 | Answer checking | `js/answers.js` |
-| Revision schedule | `js/memory.js` |
+| Review schedule | `js/memory.js` |
 | How progress is saved | `js/storage.js` |
-| Speaking tutor | `index.html` |
 
 `content.json` is made automatically from `data/`. Don't edit it.
 
@@ -99,10 +97,10 @@ In any word, `"[th]ink"` highlights the letters in brackets, and `"gonna /ˈɡʌ
 ```bash
 python scripts/build.py          # check the data and build content.json
 node tests/run.js                # test answers, the schedule and saved progress
-python -m http.server 8000       # then open http://localhost:8000/words.html
+python -m http.server 8000       # then open http://localhost:8000/
 ```
 
-Opening `words.html` as a file does not work, because the page has to load `content.json`.
+Opening `index.html` as a file does not work, because the page has to load `content.json`.
 
 ## Interface languages
 

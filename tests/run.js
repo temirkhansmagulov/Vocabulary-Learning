@@ -6,7 +6,7 @@ const assert = require('assert');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ localStorage: {} });
-for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons', 'report']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
@@ -108,6 +108,20 @@ for (const [n, size] of [[20, 30], [10, 20], [300, 30]]) {
   assert.equal(plan.length, size);
   assert.equal(new Set(plan.map((x) => x.id + x.back)).size, size);
 }
+
+// diary pages in the report: every line fits, no word is lost, no page is empty
+ctx.entries = [
+  { date: 'today', text: 'one two three '.repeat(300) + '\n\nnew paragraph' },
+  { date: 'before', text: 'x'.repeat(400) },
+];
+const diaryPages = run('diaryLines(entries, (s) => s.length * 10)');
+for (const page of diaryPages) {
+  assert(page.length <= run('DIARY_ROWS') && page.some((r) => r.line || r.date));
+  for (const r of page) assert((r.line || '').length * 10 <= 1080);
+}
+const lines = diaryPages.flat().map((r) => r.line || '');
+assert.equal(lines.join(' ').match(/one|two|three/g).length, 900);
+assert.equal(lines.join('').replace(/[^x]/g, '').length, 400);
 
 // every interface language has every text, topic name and sound tip
 const base = run('Object.keys(TEXT.en).join()');

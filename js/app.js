@@ -19,14 +19,13 @@
       return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5);
     },
     wk = (d) => Math.floor((d + 3) / 7);
-  let P, L, used, recent, tests, sents, opt, checked, miles, begun;
+  let P, L, used, recent, diary, opt, checked, miles, begun;
   function read() {
     P = get('p', {});
     L = get('log', {});
     used = get('used', {});
     recent = get('recent', []);
-    tests = get('tests', []);
-    sents = get('sents', []);
+    diary = get('diary', []);
     opt = { day: 6, ...get('opt', {}) };
     checked = get('checked', {});
     miles = get('miles', {});
@@ -104,7 +103,7 @@
     done = 0,
     shown = null,
     sess = [],
-    mode = 'home', // home, study, sentences, check, test
+    mode = 'home', // home, study, check
     lesson = null, // the lesson with new words, see «new words»
     taught = [], // words finished in this lesson
     speed = null, // the speed round
@@ -222,9 +221,6 @@
     cardsShort: '🃏',
     hideAll: '🙈',
     showAll: '👁️',
-    talk: '💬',
-    test: '📝',
-    saveCheck: '💾',
     saveBackup: '⬇️',
     restore: '⬆️',
     restoreNow: '⬆️',
@@ -232,12 +228,17 @@
     normalSpeed: '🐇',
     practiseAgain: '🔁',
     practice: '🎯',
+    needIdeas: '💡',
+    edit: '✏️',
+    remove: '🗑️',
+    startCheck: '🤔',
     wholeAlphabet: '▶️',
     myReport: '📄',
     savePdf: '📥',
     allWords: '🔍',
     undo: '↩️',
   };
+  const locale = () => (language === 'en' ? 'en-US' : language);
   const lab = (key, ...a) => `<span class="em" aria-hidden="true">${EMOJI[key]}</span> ${tr(key, ...a)}`,
     ARROW = ' <span class="arr" aria-hidden="true">→</span>',
     chip = (k) => `<span class="chip s-${k}">${drawing(STATUS[k])} ${tr('stage')[k]}</span>`,
@@ -285,18 +286,7 @@
     `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${esc(c.note)}</p>${otherMeanings(c)}`;
 
   // ---------- задачи дня, неделя, достижения
-  const counted = (x) => !!x && (x.c || x.r + x.n >= 10),
-    talked = () => {
-      try {
-        const d = new Date();
-        return (
-          (JSON.parse(localStorage.talk_used || '{}')[d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()] ||
-            0) >= 300
-        );
-      } catch {
-        return false;
-      }
-    };
+  const counted = (x) => !!x && (x.c || x.r + x.n >= 10);
   const solid = () => learn().filter((c) => P[c.id].s >= 21 && !P[c.id].known).length;
   const weeks = () => {
     const w = {};
@@ -324,7 +314,6 @@
                 ? tr('taskLearned')
                 : tr('taskNoNew'),
       ],
-      [!!x.u || talked(), x.u || talked() ? tr('taskUsed') : x.sn ? tr('taskUseOneMore') : tr('taskUse')],
     ];
   }
   function mark() {
@@ -332,7 +321,7 @@
     const x = L[T()],
       t = tasks();
     if (!learn().length) return;
-    const did = (x && (x.r + x.n >= 10 || x.u || x.h || (x.r && t[0][0]) || (x.n && x.n >= opt.day))) || talked();
+    const did = x && (x.r + x.n >= 10 || x.h || (x.r && t[0][0]) || (x.n && x.n >= opt.day));
     if (did && !day().c) {
       day().c = 1;
       put('log', L);
@@ -364,7 +353,7 @@
   const praise = () => news.map((n) => `<div class="mile"><b>🏆 ${n[0]}</b>${n[1]}</div>`).join('');
   // Count the day and the milestones after every change on the Today page
   function credit() {
-    if (!learn().length || mode === 'check' || mode === 'test') return;
+    if (!learn().length || mode === 'check') return;
     mark();
     reach();
   }
@@ -374,11 +363,11 @@
       mon = t - ((t + 3) % 7),
       w = weeks()[wk(t)] || 0,
       list = tasks();
-    const icons = ['🔁', '✨', '✍️'];
+    const icons = ['🔁', '✨'];
     const row = ([y, l], i) =>
       y
         ? `<li class="y"><i aria-hidden="true">✓</i><span>${l}<span class="sr">, ${tr('done')}</span></span></li>`
-        : `<li><button data-do="${['rev', 'new', 'sentences'][i]}"><i aria-hidden="true"></i><span><span aria-hidden="true">${icons[i]}</span> ${l}</span><span class="arr" aria-hidden="true">›</span></button></li>`;
+        : `<li><button data-do="${['rev', 'new'][i]}"><i aria-hidden="true"></i><span><span aria-hidden="true">${icons[i]}</span> ${l}</span><span class="arr" aria-hidden="true">›</span></button></li>`;
     const dot = (d, i) => {
       const y = counted(L[mon + i]);
       return `<span class="${y ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i>${y ? '✓' : ''}</i>${d}</span>`;
@@ -405,11 +394,11 @@
     taught = [];
     muted = false;
   }
-  // The learner chooses: revise words, learn new ones or make sentences. More than the daily plan is always possible.
+  // Starts one of the four modes: rev, new, speed or hard. More than the daily plan is always possible.
   function begin(what) {
     if (what === 'new' && !freshAll().length) return go('goals');
     build();
-    mode = what === 'sentences' ? what : 'study';
+    mode = 'study';
     if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type' }));
     if (what === 'hard') startHard();
     if (what === 'speed' && learn().length >= SPEED.needs) speed = { ready: false };
@@ -449,25 +438,6 @@
     go('today');
   }
   const toCheck = () => freshAll().filter((c) => !checked['w:' + c.id]).length;
-  function test() {
-    build();
-    const all = learn().filter((c) => !P[c.id].known),
-      mix = (a) =>
-        a
-          .map((x) => [Math.random(), x])
-          .sort((a, b) => a[0] - b[0])
-          .map((x) => x[1]),
-      nw = mix(all.filter((c) => T() - P[c.id].at < 7)),
-      old = mix(all.filter((c) => T() - P[c.id].at >= 7));
-    const a = nw.slice(0, 10),
-      b = old.slice(0, 20 - a.length),
-      pick = [...a, ...b, ...nw.slice(10, 20 - b.length)];
-    mode = 'test';
-    q = mix(pick).map((c) => ({ id: c.id, k: 'type', test: 1 }));
-    go('today');
-  }
-  const canTest = () =>
-    learn().filter((c) => !P[c.id].known).length >= 10 && (!tests.length || T() - tests.at(-1).d >= 6);
 
   function today() {
     wide();
@@ -476,7 +446,7 @@
     const it = q[0],
       c = it && BY.get(it.id),
       total = done + q.length,
-      name = tr({ check: 'check', test: 'test' }[mode] || 'session');
+      name = tr(mode === 'check' ? 'check' : 'session');
     const m = total
       ? `<div class="meter"><span>${tr('counter', name, done, total)}</span><i><b style="width:${(done / total) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div>`
       : '';
@@ -490,8 +460,7 @@
         mark();
         reach();
       }
-      $('st').innerHTML =
-        hi + (mode === 'home' || mode === 'sentences' ? '' : m) + (mode === 'sentences' ? sentences() : finish());
+      $('st').innerHTML = hi + (mode === 'home' ? '' : m) + finish();
       news = [];
       credit();
       return;
@@ -507,15 +476,15 @@
       h = shown
         ? `${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
         : `${kind('active', '🧠', tr('recall'))}${en(c)}<p class="sent" lang="en">${cz(c, 1)}</p><div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button><button data-say="${esc(c.word)}">${lab('listen')}</button></div>`;
-    else if (!shown) h = typeCard(c, it.test);
+    else if (!shown) h = typeCard(c);
     else
-      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${it.test ? '' : due1(shown.g)}</button>${shown.g > 1 && !it.test ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
+      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
     credit();
     if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
   }
-  function typeCard(c, isTest) {
-    return `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p>${isTest ? '' : `<div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div>`}<form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button>${isTest ? '' : `<button type="button" data-a="hint">${lab('hint')}</button>`}<button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
+  function typeCard(c) {
+    return `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p><div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div><form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" data-a="hint">${lab('hint')}</button><button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
   }
 
   // ---------- new words: js/lesson.js decides the order and the options, here are the screens
@@ -823,10 +792,6 @@
     !Object.keys(checked).length;
   function finish() {
     const d = day();
-    if (mode === 'test') {
-      const t = tests.at(-1);
-      return `<div class="card"><div class="pic" aria-hidden="true">${t.ok / t.of >= 0.8 ? '🏆' : '💪'}</div><p class="big">${tr('testScore', t.ok, t.of)}</p><p class="ru">${t.ok / t.of >= 0.8 ? tr('testGood') : tr('testBad')}</p>${t.miss.length ? `<p>${tr('testMistakes', `<span lang="en">${t.miss.map((id) => esc(BY.get(id)?.word ?? id)).join(', ')}</span>`)}</p>` : ''}<div class="end"><button class="pri" data-a="home">${tr('continue')}${ARROW}</button></div></div>`;
-    }
     const start = !learn().length && !d.n && !Object.keys(checked).length;
     if (meeting() && !opt.levels) opt.levels = LEVELS.filter((l) => l.choose && l.start).map((l) => l.id);
     if (meeting())
@@ -839,81 +804,66 @@
       mode === 'study'
         ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
         : praise();
-    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}${morePractice()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${toCheck() ? `<button data-quick="">${lab('quickCheck')}</button>` : ''}</div>`;
+    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}`;
   }
-  // Extra modes. They stay in sight, so the learner knows what is coming, but need enough words to work
+  // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
+  // Nothing is in a fixed order, the ring only shows what is best to do next.
   const HARD_NEEDS = 5;
-  function morePractice() {
-    if (!learn().length) return '';
-    const card = (what, icon, name, note, on) =>
-      `<button class="pickme small ${on ? '' : 'off'}" ${on ? `data-do="${what}"` : 'disabled'}><span class="tic" aria-hidden="true">${icon}</span><span><b>${name}</b><span>${note}</span></span></button>`;
-    const n = learn().length,
-      h = hardWords().length;
-    return `<h2 class="ask">${tr('morePractice')}</h2><div class="picks">${card('speed', '⚡', tr('speedRound'), n < SPEED.needs ? tr('speedNeeds', n, SPEED.needs) : opt.speedBest ? tr('speedBest', opt.speedBest) : tr('speedNote', SPEED), n >= SPEED.needs)}${card('hard', drawing(STATUS.hard), tr('hardTitle'), h < HARD_NEEDS ? tr('hardNeeds', h, HARD_NEEDS) : tr('hardNote', h), h >= HARD_NEEDS)}</div>`;
-  }
-  // What to do today. Nothing here is locked: the order is only a suggestion
   function choices() {
     const x = day(),
       n = due().length,
-      left = Math.min(opt.day - x.n, freshAll().length),
       free = freshAll().length,
-      started = freshAll().filter((c) => stepOf(c.id)).length;
+      left = Math.min(opt.day - x.n, free),
+      started = freshAll().filter((c) => stepOf(c.id)).length,
+      known = learn().length,
+      hard = hardWords().length;
     const card = (what, icon, name, note, state) =>
-      `<button class="pickme ${state}" ${state === 'off' ? 'disabled' : `data-do="${what}"`}><span class="tic" aria-hidden="true">${icon}</span><span><b>${name}</b><span>${note}</span></span><span class="arr" aria-hidden="true">${state === 'off' ? '' : '›'}</span></button>`;
-    const list = [
-      card(
+      `<button class="pickme ${state}" ${state.includes('off') ? 'disabled' : `data-do="${what}"`}><span class="tic" aria-hidden="true">${icon}</span><span><b>${name}</b><span>${note}</span></span></button>`;
+    const newNote = !free
+      ? noNewText()
+      : left <= 0
+        ? tr(x.n ? 'newDone' : 'newExtra', x.n)
+        : paused()
+          ? tr('reviseFirst')
+          : started
+            ? tr('newContinue', started)
+            : tr('newLeft', left);
+    const rev = card(
         'rev',
         '🔁',
         tr('doRevise'),
         n ? tr('waitingWords', n) : tr(x.r ? 'reviseDone' : 'reviseNothing'),
         n ? 'go' : 'off',
       ),
-      card(
+      fresh = card(
         'new',
         '✨',
         tr('doNew'),
-        !free
-          ? noNewText()
-          : left > 0
-            ? paused()
-              ? tr('reviseFirst')
-              : started
-                ? tr('newContinue', started)
-                : tr('newLeft', left)
-            : tr(x.n ? 'newDone' : 'newExtra', x.n),
+        newNote,
         !free ? (waiting().length || WORDS.every((c) => P[c.id]) ? 'off' : '') : left > 0 && !n ? 'go' : '',
       ),
-      `<button class="goalline" data-go="goals"><span aria-hidden="true">🎯</span> ${goalsText()} <u>${tr('change')}</u></button>`,
-      card(
-        'sentences',
-        '✍️',
-        tr('doSentences'),
-        !learn().length ? tr('learnFirst') : x.u ? tr('sentencesDone') : tr('sentencesNote'),
-        !learn().length ? 'off' : !n && left <= 0 && !x.u ? 'go' : '',
+      speedy = card(
+        'speed',
+        '⚡',
+        tr('speedRound'),
+        known < SPEED.needs
+          ? tr('speedNeeds', known, SPEED.needs)
+          : opt.speedBest
+            ? tr('speedBest', opt.speedBest)
+            : tr('speedNote', SPEED),
+        known < SPEED.needs ? 'small off' : 'small',
       ),
-    ];
-    return `<div class="picks">${list.join('')}</div>`;
+      tough = card(
+        'hard',
+        drawing(STATUS.hard),
+        tr('hardTitle'),
+        hard < HARD_NEEDS ? tr('hardNeeds', hard, HARD_NEEDS) : tr('hardNote', hard),
+        hard < HARD_NEEDS ? 'small off' : 'small',
+      );
+    return `<div class="picks">${rev}${fresh}<button class="goalline" data-go="goals"><span aria-hidden="true">🎯</span> ${goalsText()} <u>${tr('change')}</u></button><div class="pair">${speedy}${tough}</div></div>`;
   }
   const sayWord = (c) =>
     `<button class="sw" data-say="${esc(c.word)}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk" aria-hidden="true">🔊</span></button>`;
-  // Own sentences: a few words to use, another few on request
-  let wordsFrom = 0,
-    draft = ''; // typed but not saved yet
-  function sentences() {
-    const pool = [
-        ...new Map(
-          [...sess.map((id) => BY.get(id)).filter((c) => c && P[c.id]), ...fresh8(40), ...learn()].map((c) => [
-            c.id,
-            c,
-          ]),
-        ).values(),
-      ],
-      size = 6,
-      start = wordsFrom * size >= pool.length ? (wordsFrom = 0) : wordsFrom * size,
-      ws = pool.slice(start, start + size),
-      past = sents.slice(-5).reverse();
-    return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">${kind('active', '✍️', tr('doSentences'))}<button class="quiet" data-a="home" aria-label="${tr('leave')}">✕</button></div><p>${tr('writeSentences')}</p><div class="row">${ws.map(sayWord).join('')}</div>${pool.length > size ? `<button class="quiet" style="justify-self:start;align-self:start" data-a="otherWords"><span aria-hidden="true">🔀</span> ${tr('otherWords')}</button>` : ''}<form id="own" style="display:grid;gap:10px"><textarea id="txt" rows="5" lang="en" aria-label="${tr('yourSentences')}" placeholder="${tr('yourSentences')}">${esc(draft)}</textarea><div class="row"><button class="pri">${lab('saveCheck')}</button><button type="button" class="out" data-a="talk">${lab('talk')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg></button></div><p id="fix" class="note" style="white-space:pre-wrap" hidden></p></form>${past.length ? `<details><summary>${tr('pastSentences')}</summary>${past.map((x) => `<p lang="en" class="note" style="margin-top:8px;white-space:pre-wrap">${esc(x.t)}</p>`).join('')}</details>` : ''}</div>`;
-  }
   function answer(a) {
     const it = lesson?.item || q[0],
       c = BY.get(it.id),
@@ -929,7 +879,7 @@
     if (res === 'right') {
       g = it.hint ? 2 : 3;
       if (it.hint) t = tr('withHint');
-    } else if (res === 'almost' && !it.test) {
+    } else if (res === 'almost') {
       g = 2;
       t = tr('oneLetter');
     }
@@ -940,144 +890,106 @@
   function grade(g) {
     const it = q[0],
       c = BY.get(it.id);
-    undo = it.test ? null : JSON.stringify({ q, done, P, L, recent, sess });
+    undo = JSON.stringify({ q, done, P, L, recent, sess });
     q.shift();
-    if (it.test) {
-      it.res = g > 1;
-      done++;
-      sess.push([c.id, g > 1]);
-      if (g === 1) {
-        P[c.id].due = T();
-        put('p', P);
-      }
-      if (!q.length) {
-        tests.push({
-          d: T(),
-          ok: sess.filter((x) => x[1]).length,
-          of: sess.length,
-          miss: sess.filter((x) => !x[1]).map((x) => x[0]),
-        });
-        put('tests', tests);
-      }
-    } else {
-      const d = day(),
-        seed = ((c.id.charCodeAt(0) * 7) % 11) / 11;
-      d.r++;
-      if (g > 1) d.ok++;
-      recent.push(g > 1 ? 1 : 0);
-      recent = recent.slice(-40);
-      P[c.id] = { ...step(P[c.id], g, T(), seed) };
-      if (g === 1) P[c.id].known = false;
-      sess.push(c.id);
-      put('p', P);
-      put('log', L);
-      put('recent', recent);
-      if (g === 1) q.splice(Math.min(3, q.length), 0, { id: c.id, k: it.k });
-      else done++;
-    }
+    const d = day(),
+      seed = ((c.id.charCodeAt(0) * 7) % 11) / 11;
+    d.r++;
+    if (g > 1) d.ok++;
+    recent.push(g > 1 ? 1 : 0);
+    recent = recent.slice(-40);
+    P[c.id] = { ...step(P[c.id], g, T(), seed) };
+    if (g === 1) P[c.id].known = false;
+    sess.push(c.id);
+    put('p', P);
+    put('log', L);
+    put('recent', recent);
+    if (g === 1) q.splice(Math.min(3, q.length), 0, { id: c.id, k: it.k });
+    else done++;
     shown = null;
     today();
   }
 
-  // ---------- использование слов
-  function scan() {
-    let n = 0;
-    try {
-      for (const t of JSON.parse(localStorage.talk_past || '[]')) {
-        const said = t.text
-          .split('\n')
-          .filter((l) => l.startsWith('Learner:'))
-          .join(' ');
-        for (const c of learn())
-          if (!used[c.id] && usedInText(said, c)) {
-            used[c.id] = T();
-            n++;
-          }
-      }
-    } catch {}
-    if (n) put('used', used);
-  }
-  async function own() {
-    const t = $('txt').value.trim(),
-      fix = $('fix');
-    if (!t) return;
-    sents.push({ d: T(), t });
-    sents = sents.slice(-300);
-    put('sents', sents);
-    draft = '';
-    const hit = learn().filter((c) => usedInText(t, c));
-    for (const c of hit) used[c.id] ??= T();
+  // ---------- the diary: free writing, not a task. entry: { id: when it was written, t: text, w: started words in it, e: when edited }
+  let ideas = null, // which few words are offered as ideas, null: hidden
+    editing = null, // id of the entry that is being changed
+    shownEntries = 15;
+  const IDEAS = 6;
+  // The words last met come first, the ones never used before the others
+  const ideaWords = () => learn().sort((a, b) => !!used[a.id] - !!used[b.id] || P[b.id].last - P[a.id].last);
+  // A learned word that the learner uses in the diary becomes Active
+  function useWords(text) {
+    const found = learn().filter((c) => usedInText(text, c));
+    for (const c of found) used[c.id] ??= T();
     put('used', used);
-    const x = day();
-    if (hit.length) x.sn = (x.sn || 0) + t.split(/[.!?\n]+/).filter((z) => z.trim().split(/\s+/).length > 2).length;
-    if (x.sn >= 2) x.u = 1;
-    put('log', L);
-    mark();
     reach();
-    fix.hidden = false;
-    const base = tr('saved', hit.length) + (news.length ? ' ' + news.map((n) => n[0] + '!').join(' ') : '');
-    news = [];
-    let key;
-    try {
-      key = JSON.parse(localStorage.talk_key || 'null');
-    } catch {}
-    if (!key) {
-      fix.textContent = base + ' ' + tr('needKey');
-      return;
-    }
-    fix.textContent = base + ' ' + tr('checking');
-    try {
-      const r = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `You are an English teacher. An A2 learner wrote:\n<text>${t.slice(0, 2000)}</text>\nReply in ${tr('aiLanguage')}, plain text without markdown, under 80 words: first the corrected English version, then each real mistake in one short line. If there are no mistakes, say so.`,
-                  },
-                ],
-              },
-            ],
-          }),
-        },
-      );
-      if (!r.ok) throw 0;
-      const j = await r.json();
-      fix.textContent =
-        base +
-        '\n\n' +
-        j.candidates[0].content.parts
-          .filter((p) => !p.thought)
-          .map((p) => p.text || '')
-          .join('');
-    } catch {
-      fix.textContent = base + ' ' + tr('checkFailed');
-    }
+    return found.map((c) => c.id);
   }
-  const fresh8 = (n = 8) =>
-    learn()
-      .filter((c) => !used[c.id] && !P[c.id].known)
-      .sort((a, b) => P[b.id].last - P[a.id].last)
-      .slice(0, n);
-  function talk() {
-    const ws = fresh8();
-    let o = {};
-    try {
-      o = JSON.parse(localStorage.talk_opts || '{}');
-    } catch {}
-    const first = !o.level;
-    o.words = [...new Set(ws.map((c) => c.word))].join('\n');
-    if (first) o.level = myLevels().at(-1);
-    if (!o.help) o.help = 'Russian';
-    try {
-      localStorage.talk_opts = JSON.stringify(o);
-    } catch {}
-    location.href = 'index.html';
+  const writing = (id, text) =>
+    `<textarea id="${id}" rows="6" lang="en" spellcheck="true" aria-label="${tr('diaryText')}" placeholder="${tr('diaryText')}">${esc(text)}</textarea>`;
+  function ideasBox() {
+    const pool = ideaWords();
+    if (!pool.length) return '';
+    if (ideas === null) return `<button type="button" class="quiet" data-a="ideas">${lab('needIdeas')}</button>`;
+    const from = (ideas * IDEAS) % Math.max(IDEAS, Math.ceil(pool.length / IDEAS) * IDEAS);
+    return `<div class="ideas"><p class="mut small">${tr('ideasText')}</p><div class="row">${pool
+      .slice(from, from + IDEAS)
+      .map(sayWord)
+      .join(
+        '',
+      )}</div><div class="row">${pool.length > IDEAS ? `<button type="button" class="quiet" data-a="ideas"><span aria-hidden="true">🔀</span> ${tr('otherWords')}</button>` : ''}<button type="button" class="quiet" data-a="hideIdeas">${tr('hide')}</button></div></div>`;
+  }
+  const entryDate = (x) =>
+    new Date(x.id).toLocaleString(locale(), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  function entryView(x) {
+    if (editing === x.id)
+      return `<article class="entry"><p class="mut small">${entryDate(x)}</p><form id="change" class="stack">${writing('changed', x.t)}<div class="row"><button class="pri">${tr('save')}</button><button type="button" data-a="stopEditing">${tr('cancel')}</button></div></form></article>`;
+    const words = (x.w || []).map((id) => BY.get(id)).filter(Boolean);
+    return `<article class="entry"><p class="mut small">${entryDate(x)}</p><p class="said" lang="en">${esc(x.t)}</p>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}<div class="row"><button class="quiet" data-edit="${x.id}">${lab('edit')}</button><button class="quiet" data-remove="${x.id}">${lab('remove')}</button></div></article>`;
+  }
+  function diaryPage() {
+    const list = [...diary].sort((a, b) => b.id - a.id);
+    $('pg').innerHTML =
+      `<section><h2>${tr('diary')}</h2><p class="mut">${tr('diaryNote')}</p><form id="own" class="stack" style="margin-top:14px">${writing('txt', get('draft', ''))}<div class="row between"><button class="pri">${tr('save')}</button></div></form><div id="ideas">${ideasBox()}</div></section><section>${list.length ? list.slice(0, shownEntries).map(entryView).join('') : `<p class="mut">${tr('diaryEmpty')}</p>`}${list.length > shownEntries ? `<button data-a="moreEntries">${tr('showMore')}</button>` : ''}</section>`;
+  }
+  function own() {
+    const t = $('txt').value.trim();
+    if (!t) return;
+    news = [];
+    diary.push({ id: Date.now(), t, w: useWords(t) });
+    if (!save('diary', diary)) {
+      diary.pop(); // the text stays in the box, so nothing is lost
+      return toast(tr('cantSave'));
+    }
+    put('draft', '');
+    ideas = null;
+    diaryPage();
+    toast(news.length ? `🏆 ${news.at(-1)[0]}` : '✅ ' + tr('diarySaved'));
+    news = [];
+  }
+  function changeEntry() {
+    const x = diary.find((e) => e.id === editing),
+      t = $('changed').value.trim();
+    if (!x || !t) return;
+    Object.assign(x, { t, w: useWords(t), e: Date.now() });
+    news = [];
+    put('diary', diary);
+    editing = null;
+    redraw(`[data-edit="${x.id}"]`);
+  }
+  function askRemove(id) {
+    const x = diary.find((e) => e.id === id);
+    if (!x) return;
+    $('sheetbox').innerHTML =
+      `<h2>${tr('removeAsk')}</h2><p class="mut small">${entryDate(x)}</p><p lang="en">${esc(x.t.length > 120 ? x.t.slice(0, 120) + '…' : x.t)}</p><p>${tr('removeText')}</p><div class="row"><button class="no" data-gone="${id}">${lab('remove')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
   }
 
   // ---------- страницы
@@ -1530,16 +1442,14 @@
     return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, hard: hardWords() };
   }
   function report() {
-    const s = stats(),
-      x = tests.at(-1);
+    const s = stats();
     return tr('report', {
       ...s,
       goal: weekGoal(),
-      date: new Date().toLocaleDateString(language === 'en' ? 'en-GB' : language),
+      date: new Date().toLocaleDateString(locale()),
       learning: s.by('learning'),
       learned: s.by('learned'),
       active: s.by('active'),
-      test: x,
       hard: s.hard.map((c) => c.word).join(', '),
     });
   }
@@ -1547,7 +1457,7 @@
   let period = 'week',
     calendarBack = 0;
   const dateOf = (t) => new Date(t * 864e5), // day numbers are dates in UTC
-    say = (t, o) => dateOf(t).toLocaleDateString(language === 'en' ? 'en-GB' : language, { ...o, timeZone: 'UTC' }),
+    say = (t, o) => dateOf(t).toLocaleDateString(locale(), { ...o, timeZone: 'UTC' }),
     monday = (t) => t - ((t + 3) % 7),
     answersOn = (t) => (L[t] ? L[t].n + L[t].r : 0),
     levelOf = (n) => (!n ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 : 4);
@@ -1650,7 +1560,7 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue"><span aria-hidden="true">📅</span><b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning"><span aria-hidden="true">✨</span><b>${s.n}</b>${tr('newWords')}</div><div class="s-learned"><span aria-hidden="true">🎯</span><b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-active"><span aria-hidden="true">📝</span><b>${tests.length ? tests.at(-1).ok + '/' + tests.at(-1).of : '–'}</b>${tr('lastTest')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button><button data-a="test" ${canTest() ? '' : 'disabled'}>${lab('test')}</button></div><p class="mut small" style="margin-top:8px">${tr('testRule')}</p></section>
+      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue"><span aria-hidden="true">📅</span><b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning"><span aria-hidden="true">✨</span><b>${s.n}</b>${tr('newWords')}</div><div class="s-learned"><span aria-hidden="true">🎯</span><b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue"><span aria-hidden="true">🔁</span><b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('stages')}</h2>${STAGES.slice(1)
     .map(
       (x) =>
@@ -1658,14 +1568,14 @@
     )
     .join(
       '',
-    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${s.hard.length ? `<p style="margin-top:12px"><span aria-hidden="true">🔥</span> <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
+    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${s.hard.length ? `<p style="margin-top:12px">${drawing(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
   <section><h2>${tr('goals')}</h2>${GOALS.map(([k, ls, f, txt]) => {
     const v = f(),
       nx = ls.find((n) => n > v),
       got = ls.filter((n) => n <= v).at(-1);
     return `<div style="margin-bottom:16px"><b>${{ s: drawing(STATUS.learned), u: drawing(STATUS.active), w: '<span aria-hidden="true">🏆</span>' }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
-  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
+  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
   }
   // ---------- restoring a backup: js/backup.js reads the file
   let chosenBackup = null;
@@ -1674,7 +1584,7 @@
     const days = (log) => Object.values(log || {}).filter(counted).length,
       lastDay = Math.max(0, ...Object.keys(d.log || {}).map(Number)),
       date = d.at
-        ? new Date(d.at).toLocaleDateString(language === 'en' ? 'en-GB' : language, {
+        ? new Date(d.at).toLocaleDateString(locale(), {
             day: 'numeric',
             month: 'long',
             year: 'numeric',
@@ -1716,8 +1626,14 @@
       more(d.log || {}, L, (x) => x.r + x.n),
     );
     for (const k of ['used', 'checked', 'miles']) put(k, { ...d[k], ...now[k] });
-    put('sents', union(d.sents, sents).slice(-300));
-    put('tests', union(d.tests, tests));
+    // Diary entries from both places; of two versions of one entry the later edited stays
+    const entries = new Map();
+    for (const x of [...(Array.isArray(d.diary) ? d.diary : []), ...diary])
+      if (!entries.has(x.id) || (x.e || 0) >= (entries.get(x.id).e || 0)) entries.set(x.id, x);
+    put(
+      'diary',
+      [...entries.values()].sort((a, b) => a.id - b.id),
+    );
     put('drills', union(d.drills, drills).slice(-200));
     if (!recent.length && d.recent) put('recent', d.recent);
     const best = Math.max(opt.speedBest || 0, d.opt?.speedBest || 0);
@@ -1737,11 +1653,11 @@
       .reduce((a, x) => ({ ok: a.ok + x.ok, of: a.of + x.of }), { ok: 0, of: 0 });
     const s = stats(),
       t = T(),
-      locale = language === 'en' ? 'en-GB' : language,
+      loc = locale(),
       date = (back, o) => {
         const d = new Date();
         d.setDate(d.getDate() - back);
-        return d.toLocaleDateString(locale, o);
+        return d.toLocaleDateString(loc, o);
       },
       long = { day: 'numeric', month: 'long', year: 'numeric' },
       item = (c) => ({ word: c.word, russian: c.russian }),
@@ -1760,7 +1676,6 @@
         n: s.n,
         r: s.r,
         pct: s.pct,
-        test: tests.at(-1),
         by: { learning: s.by('learning'), learned: s.by('learned'), active: s.by('active') },
         words: learn()
           .filter((c) => !P[c.id].known && t - P[c.id].at < 7)
@@ -1771,6 +1686,7 @@
           learn()
             .sort((a, b) => a.word.localeCompare(b.word, 'en'))
             .map((c) => ({ ...item(c), level: c.level, stage: stage(c) })),
+        diary: opt.reportDiary && diaryForReport().map((x) => ({ date: entryDate(x), text: x.t })),
         history: historyBars(T() - Math.min(...Object.keys(L).map(Number), T()) < 84 ? 'week' : 'month', 12),
         calendar: calendar(26),
         totals: [
@@ -1783,9 +1699,11 @@
       theme,
     );
   }
+  const DIARY_DAYS = 30,
+    diaryForReport = () => diary.filter((x) => Date.now() - x.id < DIARY_DAYS * 864e5).sort((a, b) => b.id - a.id);
   function reportPage() {
     $('pg').innerHTML =
-      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button></div><div id="sheet"></div></section>`;
+      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><button class="pickrow" style="margin-top:8px" role="checkbox" aria-checked="${!!opt.reportDiary}" data-a="reportDiary">${box(!!opt.reportDiary)}<span><b>${tr('withDiary')}</b> <span class="mut small">${tr('withDiaryText', diaryForReport().length, DIARY_DAYS)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button></div><div id="sheet"></div></section>`;
     const pages = reportPages(),
       shown = pages.slice(0, 4).map((page) => page(1));
     shown[0].setAttribute('role', 'img');
@@ -1858,6 +1776,7 @@
       `<section>${backLink('settings', tr('settings'))}<h2>${tr('goalsPage')}</h2><p class="mut">${tr('goalsPageText')}</p></section>
   <section><h2>${tr('levels')}</h2>${levelPicker()}</section>
   <section><h2>${tr('topicsTitle')}</h2><button class="pickrow" role="checkbox" aria-checked="${!mine}" data-topic="">${box(!mine)}<span><b>${tr('allTopics')}</b> <span class="mut small">${tr('newCount', WORDS.filter((c) => !P[c.id] && levelFits(c)).length)}</span></span></button><p class="mut small" style="margin:10px 0">${tr('orChoose')}</p><div class="tiles">${SETS.map((x) => topic(x.id, x.icon || '📁', topicName(x), fresh(x.id), !!mine?.includes(x.id))).join('')}</div></section>
+  ${toCheck() ? `<section><h2>${tr('quickCheck')}</h2><p class="mut">${tr('quickCheckText')}</p><div class="row" style="margin-top:12px"><button data-quick="">${lab('startCheck')}</button></div></section>` : ''}
   <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
   }
   function goalSummary() {
@@ -1917,6 +1836,7 @@
     cards: cardsPage,
     word: wordPage,
     sounds,
+    diary: diaryPage,
     progress,
     report: reportPage,
     settings,
@@ -2102,9 +2022,22 @@
       scrollTo(0, 0);
       if (saved) toast('💾 ' + tr('lessonSaved'));
     },
-    otherWords() {
-      wordsFrom++;
-      today();
+    ideas() {
+      ideas = ideas === null ? 0 : ideas + 1;
+      $('ideas').innerHTML = ideasBox();
+    },
+    hideIdeas() {
+      ideas = null;
+      $('ideas').innerHTML = ideasBox();
+    },
+    stopEditing() {
+      const id = editing;
+      editing = null;
+      redraw(`[data-edit="${id}"]`);
+    },
+    moreEntries() {
+      shownEntries += 30;
+      redraw('#none');
     },
     lang() {
       const all = Object.keys(LANGUAGES);
@@ -2128,8 +2061,6 @@
       progress();
       scrollTo(0, y);
     },
-    test,
-    talk,
     wide() {
       shownRows += 100;
       list();
@@ -2203,6 +2134,11 @@
       opt.reportWords = opt.reportWords === false;
       put('opt', opt);
       redraw('[data-a="reportWords"]');
+    },
+    reportDiary() {
+      opt.reportDiary = !opt.reportDiary;
+      put('opt', opt);
+      redraw('[data-a="reportDiary"]');
     },
     async pdf() {
       const wait = setTimeout(() => toast(tr('preparing')), 300);
@@ -2289,6 +2225,16 @@
       const text = document.createElement('span');
       text.textContent = BY.get(d.reveal).russian;
       b.replaceWith(text);
+    } else if (d.edit) {
+      editing = +d.edit;
+      redraw('#changed');
+    } else if (d.remove) askRemove(+d.remove);
+    else if (d.gone) {
+      diary = diary.filter((x) => x.id !== +d.gone);
+      put('diary', diary);
+      $('sheetbox').close();
+      redraw('#none');
+      toast(tr('removed'));
     } else if (d.quick !== undefined) quick(d.quick);
     else if (d.level) {
       toggleLevel(d.level);
@@ -2335,6 +2281,7 @@
       if (hasLetters(a)) answer(a);
     } else if (e.target.id === 'dict') checkHeard($('heard').value);
     else if (e.target.id === 'own') own();
+    else if (e.target.id === 'change') changeEntry();
     else if (e.target.id === 'meet') {
       saveName($('name').value);
       today();
@@ -2346,7 +2293,7 @@
     }
   });
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'txt') draft = e.target.value;
+    if (e.target.id === 'txt') save('draft', e.target.value);
     if (e.target.id === 'f-q') {
       filters.q = e.target.value;
       shownRows = 60;
@@ -2424,7 +2371,6 @@
     }
     clearTimeout(slowly);
     read();
-    scan();
     build();
     history.scrollRestoration = 'manual';
     const route = location.hash.slice(1) || 'today';

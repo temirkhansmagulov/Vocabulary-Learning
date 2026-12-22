@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "content.json"
-PAGE = ROOT / "words.html"
+PAGE = ROOT / "index.html"
 
 COLUMNS = ["id", "set", "level", "word", "pos", "ipa", "russian", "definition", "example", "example_ru", "note", "picture", "also_accept"]
 REQUIRED = ["word", "russian", "definition", "example", "example_ru"]
