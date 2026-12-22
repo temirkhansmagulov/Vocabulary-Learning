@@ -79,10 +79,7 @@
     mode = 'study',
     undo = null,
     extra = 0,
-    deck = null,
-    filt = 'all',
-    find = '',
-    lim = 60;
+    deck = null;
   const learn = () => WORDS.filter((c) => P[c.id]),
     due = () =>
       learn()
@@ -145,7 +142,7 @@
     return `<div class="other small"><p class="mut">${list.length > 1 ? 'Другие значения' : 'Другое значение'}</p>${list
       .map((x) =>
         browsing
-          ? `<button data-open="${esc(x.id)}">${line(x)}</button>`
+          ? `<button data-go="word/${esc(encodeURIComponent(x.id))}">${line(x)}</button>`
           : `<p>${line(x)}. <i lang="en">${esc(plain(x))}</i></p>`,
       )
       .join('')}</div>`;
@@ -354,7 +351,7 @@
       return `<small>${n === 1 ? 'завтра' : n < 30 ? `через ${n} дн.` : `через ${Math.round(n / 30)} мес.`}</small>`;
     };
     if (it.k === 'check')
-      h = `${pic(c)}${en(c)}${shown ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="row"><button data-say="${esc(c.word)}">Слушать</button>${shown ? '' : '<button class="quiet" data-a="peek">Показать перевод</button>'}</div><p class="mut small">«Знаю» – если сразу помните перевод и можете составить предложение.</p><div class="g end"><button data-a="no">Учить</button><button class="pri" data-a="yes">Знаю</button></div><button class="quiet" data-a="study">Закончить проверку</button>`;
+      h = `${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button data-say="${esc(c.word)}">Слушать</button><button class="quiet" data-a="toggle">${shown ? 'Скрыть перевод' : 'Показать перевод'}</button></div><p class="mut small">«Знаю» – если сразу помните перевод и можете составить предложение.</p><div class="g end"><button data-a="no">Учить</button><button class="pri" data-a="yes">Знаю</button></div><button class="quiet" data-a="study">Закончить проверку</button>`;
     else if (it.k === 'intro')
       h = `<p class="mut">Новое слово</p>${shown ? back(c) : front(c)}<button class="quiet" style="align-self:start" data-a="turn">${shown ? 'Показать английскую сторону' : 'Перевернуть: по-русски'}</button><div class="end" style="display:grid;gap:10px">${snd(c)}<p class="mut small">Послушайте и повторите вслух два раза.</p><div class="g"><button class="pri" data-a="met">Дальше: проверить себя</button><button data-a="knew">Уже знаю</button></div></div>`;
     else if (it.k === 'flip')
@@ -564,55 +561,139 @@
   }
 
   // ---------- страницы
+  // ---------- слова: страницы words, all, set/<id>, cards/<id или all>, word/<id>
+  const SPEAKER =
+    '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  const STAGES = ['Новое', 'Учу', 'Прочно', 'Использую'];
+  const NO_FILTERS = { q: '', set: '', level: '', stage: '', pos: '', sort: 'sets' };
+  let filters = { ...NO_FILTERS },
+    hideRu = false,
+    shownRows = 60,
+    neighbors = []; // ids of the last list, for «previous / next» on a word page
+  const decks = new Map(); // where the learner stopped in each deck
+  const inSet = (id) => WORDS.filter((c) => c.set === id);
+  const wordRoute = (c) => 'word/' + encodeURIComponent(c.id);
+  const backLink = (parent, text) => `<button class="quiet up" data-a="up" data-parent="${parent}">‹ ${text}</button>`;
+  const progressBar = (n, of) =>
+    `<span class="pbar" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
+
   function words() {
-    const o = queue(),
-      cur = freshAll()[0]?.set;
+    const current = freshAll()[0]?.set;
+    const tile = (s) => {
+      const a = inSet(s.id),
+        n = a.filter((c) => P[c.id]).length;
+      return `<button class="tile" data-go="set/${s.id}"><b>${esc(s.name)}</b>${s.id === current ? '<span class="now">сейчас учим</span>' : ''}<span class="mut small">${n} из ${a.length}</span>${progressBar(n, a.length)}</button>`;
+    };
+    const levels = [...new Set(SETS.map((s) => s.level))];
     $('pg').innerHTML =
-      `<section><h2>Наборы слов</h2><p class="mut small" style="margin-bottom:10px">Наборов: ${SETS.length}, слов: ${WORDS.length}. Новые слова берутся из текущего набора.</p><div id="deck"></div>${o
-        .map((i, k) => {
-          const a = WORDS.filter((c) => c.set === i),
-            n = a.filter((c) => P[c.id]).length;
-          return `<details class="set" ${i === cur ? 'open' : ''}><summary>${setName(i)} <span class="mut small" style="font-weight:400">${i === cur ? 'текущий, ' : ''}${n} из ${a.length}</span></summary><div class="row"><button data-deck="${i}">Листать карточки</button>${n < a.length ? `<button data-quick="${i}">Быстрая проверка</button>${i === cur ? '' : `<button data-first="${i}">Учить сейчас</button>`}` : ''}</div></details>`;
-        })
+      `<section><button class="pri wide" data-go="all">Все слова: поиск и фильтры<small>${WORDS.length} ${pl(WORDS.length, 'карточка', 'карточки', 'карточек')}</small></button></section>${levels
+        .map(
+          (l) =>
+            `<section><h2>Наборы ${l}</h2><div class="tiles">${SETS.filter((s) => s.level === l)
+              .map(tile)
+              .join('')}</div></section>`,
+        )
+        .join('')}`;
+  }
+
+  const wordRow = (c) =>
+    `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b> <span class="mut small">/${esc(c.ipa)}/</span></span></button><button class="ws" data-say="${esc(c.word)}" aria-label="Слушать: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">Показать перевод</button>` : `<span>${esc(c.russian)}</span>`}<span class="mut small">${stage(c)}</span></div></div>`;
+  const hideButton = () =>
+    `<button data-a="hideRu" aria-pressed="${hideRu}">${hideRu ? 'Показать переводы' : 'Скрыть переводы'}</button>`;
+
+  function setPage(id) {
+    const s = setOf(id),
+      a = inSet(id),
+      n = a.filter((c) => P[c.id]).length,
+      current = freshAll()[0]?.set === id;
+    neighbors = a.map((c) => c.id);
+    $('pg').innerHTML =
+      `<section>${backLink('words', 'Слова')}<h2>${esc(s.name)} <span class="mut" style="font-weight:400">${s.level}</span></h2><p class="mut small">Начато ${n} из ${a.length}. ${STAGES.slice(
+        1,
+      )
+        .map((x) => `${x}: ${a.filter((c) => stage(c) === x).length}`)
         .join(
-          '',
-        )}</section><section><h2>Все слова</h2><div class="row" style="flex-wrap:nowrap"><input id="find" type="search" placeholder="Поиск" aria-label="Поиск" value="${esc(find)}"><select id="filt" aria-label="Фильтр">${[
-        ['all', 'Все'],
-        ['Новое', 'Новые'],
-        ['Учу', 'Учу'],
-        ['Прочно', 'Прочно'],
-        ['Использую', 'Использую'],
-        ['hard', 'Трудные'],
-      ]
-        .map((o) => `<option value="${o[0]}" ${o[0] === filt ? 'selected' : ''}>${o[1]}`)
-        .join('')}</select></div><div id="list"></div></section>`;
+          ', ',
+        )}.${current ? ' Новые слова сейчас берутся из этого набора.' : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">Листать карточки</button>${n < a.length ? `<button data-quick="${id}">Быстрая проверка</button>${current ? '' : `<button data-first="${id}">Учить этот набор</button>`}` : ''}</div></section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">Список</h2>${hideButton()}</div>${a.map(wordRow).join('')}</section>`;
+  }
+
+  const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
+  function found() {
+    const f = filters,
+      q = fold(f.q);
+    const a = WORDS.filter(
+      (c) =>
+        (!f.set || c.set === f.set) &&
+        (!f.level || setOf(c.set).level === f.level) &&
+        (!f.stage || (f.stage === 'hard' ? P[c.id]?.l >= 3 : stage(c) === f.stage)) &&
+        (!f.pos || c.pos === f.pos) &&
+        (!q || fold(c.word).includes(q) || fold(c.russian).includes(q)),
+    );
+    const place = new Map(SETS.map((s, i) => [s.id, i]));
+    const begins = (c) => (fold(c.word).startsWith(q) || fold(c.russian).startsWith(q) ? 0 : 1);
+    return a.sort(
+      (x, y) =>
+        (q ? begins(x) - begins(y) : 0) ||
+        (f.sort === 'az' ? x.word.localeCompare(y.word, 'en') : place.get(x.set) - place.get(y.set)),
+    );
+  }
+  function allPage() {
+    const select = (id, label, options) =>
+      `<label class="small">${label}<select id="f-${id}">${options.map(([v, t]) => `<option value="${v}" ${v === filters[id] ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    $('pg').innerHTML =
+      `<section>${backLink('words', 'Слова')}<h2>Все слова</h2><input id="f-q" type="search" placeholder="Слово или перевод" aria-label="Поиск" autocomplete="off" value="${esc(filters.q)}"><div class="filters">${select(
+        'set',
+        'Набор',
+        [['', 'Все наборы'], ...SETS.map((s) => [s.id, `${s.name} (${s.level})`])],
+      )}${select('level', 'Уровень', [['', 'Любой'], ...[...new Set(SETS.map((s) => s.level))].map((l) => [l, l])])}${select(
+        'stage',
+        'Этап',
+        [['', 'Любой'], ...STAGES.map((x) => [x, x]), ['hard', 'Трудные']],
+      )}${select('pos', 'Часть речи', [['', 'Любая'], ...Object.entries(POS)])}${select('sort', 'Порядок', [
+        ['sets', 'По наборам'],
+        ['az', 'A–Z'],
+      ])}</div><div id="list" aria-live="polite"></div></section>`;
     list();
-    if (deck) cards();
   }
   function list() {
-    const f = find.toLowerCase().trim(),
-      h = WORDS.filter(
-        (c) =>
-          (filt === 'all' || (filt === 'hard' ? P[c.id]?.l >= 3 : stage(c) === filt)) &&
-          (!f || c.word.includes(f) || c.russian.toLowerCase().includes(f)),
-      );
+    const a = found(),
+      changed = Object.keys(NO_FILTERS).some((k) => k !== 'sort' && filters[k]);
+    neighbors = a.map((c) => c.id);
     $('list').innerHTML =
-      (h.length ? `<p class="mut small" style="margin-top:10px">Найдено: ${h.length}</p>` : '') +
-        h
-          .slice(0, lim)
-          .map(
-            (c) =>
-              `<button class="w" data-open="${esc(c.id)}"><span aria-hidden="true" style="font-size:24px">${c.picture}</span><b lang="en">${c.word}</b><span>${esc(c.russian)}</span><span class="mut small">${stage(c)}</span></button>`,
-          )
-          .join('') +
-        (h.length > lim ? '<p style="padding-top:12px"><button data-a="wide">Показать ещё</button></p>' : '') ||
-      '<p class="mut" style="padding:16px 0">Ничего не найдено.</p>';
+      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${a.length} ${pl(a.length, 'карточка', 'карточки', 'карточек')}</b>${changed ? '<button class="quiet" data-a="clear">Сбросить</button>' : ''}${a.length ? `<button data-go="cards/all">Листать</button>${hideButton()}` : ''}</div>${a.slice(0, shownRows).map(wordRow).join('') || '<p class="mut" style="padding:16px 0">Ничего не найдено. Измените запрос или сбросьте фильтры.</p>'}${a.length > shownRows ? '<p style="padding-top:14px"><button data-a="wide">Показать ещё</button></p>' : ''}`;
+  }
+
+  const dictionaryLink = (c) =>
+    `<a style="color:var(--link)" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-russian/${encodeURIComponent(c.word.replace(/ /g, '-'))}">Все значения в словаре Cambridge</a>`;
+  function wordPage(id) {
+    const c = BY.get(id),
+      p = P[id],
+      i = neighbors.indexOf(id),
+      days = p && p.due - T();
+    const step = (k, text) =>
+      neighbors[k]
+        ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
+        : '<span></span>';
+    $('pg').innerHTML =
+      `<section>${backLink('set/' + c.set, 'Назад')}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}<p class="small mut">${p ? `Этап: ${stage(c)}. Повторений: ${p.n}, забыто: ${p.l}. ${days <= 0 ? 'Повторение сегодня.' : `Следующее повторение через ${days} ${pl(days, 'день', 'дня', 'дней')}.`}` : 'Ещё не начато.'}</p><button class="quiet" style="justify-self:start" data-go="set/${c.set}">Набор: ${setName(c.set)}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ Предыдущее')}${step(i + 1, 'Следующее ›')}</div>` : ''}</section>`;
+  }
+
+  function cardsPage(id) {
+    const a = id === 'all' ? found() : inSet(id),
+      d = decks.get(id) || { i: 0, rev: false, turn: false };
+    decks.set(id, d);
+    deck = Object.assign(d, { a, id });
+    d.i = Math.min(d.i, Math.max(0, a.length - 1));
+    neighbors = a.map((c) => c.id);
+    if (!a.length) return go('all', true);
+    cards();
   }
   function cards() {
     const c = deck.a[deck.i],
-      b = deck.rev !== deck.turn;
-    $('deck').innerHTML =
-      `<div class="card" style="border:1.5px solid var(--line)"><div class="row small mut"><span>${deck.i + 1} из ${deck.a.length}</span>${deck.a.length > 1 ? `<button class="quiet" data-a="rev">Сначала ${deck.rev ? 'английский' : 'русский'}</button>` : ''}<button class="quiet" data-a="shut">Закрыть</button></div>${b ? back(c) : front(c) + `<p class="note small">${esc(c.note)}<br><a style="color:var(--link)" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-russian/${c.word}">Все значения в словаре Cambridge</a></p>`}${otherMeanings(c, true)}<div class="end" style="display:grid;gap:10px">${b ? '' : snd(c)}<div class="g">${deck.a.length > 1 ? '<button data-a="prev">Назад</button>' : ''}<button class="pri" data-a="over">Перевернуть</button>${deck.a.length > 1 ? '<button data-a="nextc">Вперёд</button>' : ''}</div></div></div>`;
+      russian = deck.rev !== deck.turn,
+      parent = deck.id === 'all' ? 'all' : 'set/' + deck.id;
+    $('pg').innerHTML =
+      `<section>${backLink(parent, deck.id === 'all' ? 'Все слова' : esc(setOf(deck.id).name))}<div class="meter" style="color:inherit"><span>${deck.i + 1} из ${deck.a.length}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card" style="border:1.5px solid var(--line)">${russian ? back(c) : `${front(c)}${snd(c)}`}<div class="end" style="display:grid;gap:8px"><button class="pri" data-a="over">${russian ? 'Показать по-английски' : 'Показать перевод'}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ Назад</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>Вперёд ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">Начинать с ${deck.rev ? 'английского' : 'русского'}</button><button class="quiet" data-go="${esc(wordRoute(c))}">Подробнее о слове</button></div></section>`;
   }
   function sounds() {
     $('pg').innerHTML =
@@ -667,22 +748,53 @@
     $('pg').innerHTML =
       `<section><h2>Инструкция</h2><p class="mut" style="margin-bottom:14px">Начните с первого пункта, остальное открывайте, когда понадобится.</p>${HELP.map(([t, b], i) => `<details ${i ? '' : 'open'}><summary>${t}</summary><div>${b}</div></details>`).join('')}<p style="margin-top:16px"><button class="pri" data-go="today">К занятию</button></p></section>`;
   }
-  const PAGE = { words, sounds, progress, help };
+  // ---------- переходы: адрес после # хранит открытую страницу, поэтому работает кнопка «Назад» телефона
+  const PAGE = { words, all: allPage, set: setPage, cards: cardsPage, word: wordPage, sounds, progress, help };
+  const scrolls = new Map();
+  function parse(route) {
+    const [page, ...rest] = route.split('/');
+    let id = '';
+    try {
+      id = decodeURIComponent(rest.join('/'));
+    } catch {}
+    return { page, id };
+  }
+  function exists(route) {
+    const { page, id } = parse(route);
+    if (page === 'set') return !!setOf(id);
+    if (page === 'cards') return id === 'all' || !!setOf(id);
+    if (page === 'word') return BY.has(id);
+    return page === 'today' || page in PAGE;
+  }
   function show() {
+    const { page, id } = parse(view),
+      tab = ['all', 'set', 'cards', 'word'].includes(page) ? 'words' : page;
     document
       .querySelectorAll('nav button,#helpb')
       .forEach((b) =>
-        b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'),
+        b.dataset.go === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'),
       );
-    $('stage').hidden = view !== 'today';
-    $('pg').hidden = view === 'today';
-    view === 'today' ? today() : PAGE[view]();
+    $('stage').hidden = page !== 'today';
+    $('pg').hidden = page === 'today';
+    page === 'today' ? today() : PAGE[page](id);
   }
-  function go(v) {
-    view = v;
+  function go(route, replace) {
+    if (!exists(route)) route = 'words';
+    scrolls.set(view, scrollY);
+    const n = history.state?.n || 0;
+    if (route !== view) history[replace ? 'replaceState' : 'pushState']({ n: replace ? n : n + 1 }, '', '#' + route);
+    view = route;
     show();
     scrollTo(0, 0);
   }
+  addEventListener('popstate', () => {
+    if (!SETS.length) return;
+    scrolls.set(view, scrollY);
+    const route = location.hash.slice(1) || 'today';
+    view = exists(route) ? route : 'today';
+    show();
+    scrollTo(0, scrolls.get(view) || 0);
+  });
   async function send(text, file) {
     const d = file ? { files: [file] } : { text };
     if (navigator.share && (!file || navigator.canShare?.(d)) && matchMedia('(pointer:coarse)').matches) {
@@ -713,6 +825,10 @@
   const act = {
     reload() {
       location.reload();
+    },
+    toggle() {
+      shown = shown ? null : {};
+      today();
     },
     peek() {
       shown = {};
@@ -790,20 +906,35 @@
     test,
     talk,
     wide() {
-      lim += 100;
+      shownRows += 100;
       list();
+    },
+    hideRu() {
+      hideRu = !hideRu;
+      const y = scrollY;
+      show();
+      scrollTo(0, y);
+    },
+    clear() {
+      filters = { ...NO_FILTERS, sort: filters.sort };
+      shownRows = 60;
+      allPage();
+    },
+    up(b) {
+      if (history.state?.n) history.back();
+      else go(b.dataset.parent, true);
     },
     over() {
       deck.turn = !deck.turn;
       cards();
     },
     nextc() {
-      deck.i = (deck.i + 1) % deck.a.length;
+      deck.i = Math.min(deck.i + 1, deck.a.length - 1);
       deck.turn = false;
       cards();
     },
     prev() {
-      deck.i = (deck.i + deck.a.length - 1) % deck.a.length;
+      deck.i = Math.max(deck.i - 1, 0);
       deck.turn = false;
       cards();
     },
@@ -811,10 +942,6 @@
       deck.rev = !deck.rev;
       deck.turn = false;
       cards();
-    },
-    shut() {
-      deck = null;
-      $('deck').innerHTML = '';
     },
     report() {
       send(report());
@@ -846,22 +973,19 @@
     if (d.say) speak(d.say, d.slow ? 0.55 : 0.95);
     else if (d.go) go(d.go);
     else if (d.g) grade(+d.g);
-    else if (d.deck) {
-      deck = { a: WORDS.filter((c) => c.set === d.deck), i: 0, rev: false, turn: false };
-      cards();
-      $('deck').scrollIntoView({ block: 'start' });
-    } else if (d.open) {
-      deck = { a: [BY.get(d.open)], i: 0, rev: false, turn: false };
-      cards();
-      $('deck').scrollIntoView({ block: 'start' });
+    else if (d.replace) go(d.replace, true);
+    else if (d.reveal) {
+      const text = document.createElement('span');
+      text.textContent = BY.get(d.reveal).russian;
+      b.replaceWith(text);
     } else if (d.quick) quick(d.quick);
     else if (d.first) {
       opt.first = d.first;
       put('opt', opt);
       build();
-      words();
+      show();
       toast('Новые слова будут из этого набора.');
-    } else if (d.a) act[d.a]();
+    } else if (d.a) act[d.a](b);
   });
   document.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -871,17 +995,19 @@
     } else if (e.target.id === 'own') own();
   });
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'find') {
-      find = e.target.value;
-      lim = 60;
+    if (e.target.id === 'f-q') {
+      filters.q = e.target.value;
+      shownRows = 60;
+      decks.delete('all');
       list();
     }
   });
   document.addEventListener('change', async (e) => {
     const t = e.target;
-    if (t.id === 'filt') {
-      filt = t.value;
-      lim = 60;
+    if (t.id.startsWith('f-') && t.tagName === 'SELECT') {
+      filters[t.id.slice(2)] = t.value;
+      shownRows = 60;
+      decks.delete('all');
       list();
     } else if (t.id === 'perday') {
       opt.day = +t.value;
@@ -953,6 +1079,10 @@
     scan();
     build();
     if (!learn().length && !Object.keys(checked).length) q = [];
+    history.scrollRestoration = 'manual';
+    const route = location.hash.slice(1) || 'today';
+    view = exists(route) ? route : 'today';
+    history.replaceState({ n: 0 }, '', location.hash);
     show();
   }
   start();

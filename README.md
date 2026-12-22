@@ -14,6 +14,7 @@
 | The instructions page | `js/help.js` |
 | Colours and layout | `style.css` |
 | Screens and lessons | `js/app.js` |
+| Word lists, search and filters | `js/app.js`, from «слова: страницы» |
 | Answer checking | `js/answers.js` |
 | Revision schedule | `js/memory.js` |
 | How progress is saved | `js/storage.js` |

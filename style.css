@@ -309,22 +309,6 @@ main section {
 main section:last-child {
   border: 0;
 }
-.w {
-  display: grid;
-  grid-template-columns: 34px 1fr 1.1fr 84px;
-  gap: 10px;
-  width: 100%;
-  text-align: start;
-  background: none;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
-  padding: 11px 0;
-  font-weight: 400;
-  align-items: center;
-}
-.w b {
-  overflow-wrap: anywhere;
-}
 .nums {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -413,4 +397,106 @@ label > * {
 .other button {
   text-align: start;
   font-weight: 400;
+}
+
+/* words: sets, lists and word pages */
+.up {
+  margin: -8px 0 6px -6px;
+}
+.wide {
+  width: 100%;
+  min-height: 60px;
+}
+.wide small {
+  display: block;
+  font-weight: 400;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: start;
+  padding: 14px;
+}
+.tile .mut {
+  margin-top: auto;
+  font-weight: 400;
+}
+.now {
+  color: var(--link);
+  font-size: 14px;
+}
+.pbar {
+  display: block;
+  flex: 1;
+  width: 100%;
+  max-height: 7px;
+  min-height: 7px;
+  margin-top: 4px;
+  border-radius: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+.meter .pbar i,
+.pbar i {
+  display: block;
+  height: 100%;
+  background: var(--g);
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.wr {
+  display: grid;
+  grid-template-columns: 1fr 46px;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.wm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  background: none;
+  padding: 0;
+  font-weight: 400;
+}
+.wm b {
+  font-size: 18px;
+}
+.wp {
+  flex: none;
+  width: 30px;
+  font-size: 24px;
+  line-height: 1;
+}
+.ws {
+  background: none;
+  color: var(--link);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.wt {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-left: 40px;
+}
+.wt .quiet {
+  padding-left: 0;
+}
+.wordpage {
+  display: grid;
+  gap: 14px;
 }
