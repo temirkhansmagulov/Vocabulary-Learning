@@ -1062,9 +1062,9 @@
   }
   function checkHeard(typed) {
     const x = drill.items[drill.i],
-      a = typed.trim().toLowerCase(),
-      w = x.say[0].toLowerCase();
-    if (!a) return;
+      a = cleanTyped(typed),
+      w = cleanTyped(x.say[0]);
+    if (!hasLetters(typed)) return;
     x.typed = typed.trim();
     pick(a === w || SAME.some((g) => g.includes(a) && g.includes(w)) ? 'right' : 'wrong');
   }
@@ -1737,7 +1737,7 @@
     e.preventDefault();
     if (e.target.id === 'try') {
       const a = $('ans').value;
-      if (a.trim()) answer(a);
+      if (hasLetters(a)) answer(a);
     } else if (e.target.id === 'dict') checkHeard($('heard').value);
     else if (e.target.id === 'own') own();
     else if (e.target.id === 'meet') {

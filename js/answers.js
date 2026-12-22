@@ -1,12 +1,21 @@
 // Checks what the learner typed. Pure functions, covered by tests/run.js.
 
-const normalize = (s) =>
+// Ignores capitals, extra spaces and anything that is not a letter before or after the answer: ' "Finger". ' -> 'finger'
+const cleanTyped = (s) =>
   s
     .toLowerCase()
-    .replace(/[’`]/g, "'")
-    .replace(/[^a-z' -]/g, '')
-    .replace(/^(to|a|an|the) /, '')
-    .trim();
+    .replace(/[’‘`´]/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/^[^a-z]+|[^a-z]+$/g, '');
+
+const hasLetters = (s) => /\p{L}/u.test(s);
+
+const normalize = (s) =>
+  cleanTyped(
+    cleanTyped(s)
+      .replace(/[^a-z' -]/g, '')
+      .replace(/^(to|a|an|the) /, ''),
+  );
 
 // The word as it appears in the example: "I [woke up] early" -> "woke up"
 const formInExample = (card) => card.example.match(/\[(.+?)\]/)[1];

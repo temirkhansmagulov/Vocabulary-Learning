@@ -18,6 +18,12 @@ const check = (typed, id) => {
 
 assert.equal(check('Borrow', 'borrow'), 'right');
 assert.equal(check('to borrow', 'borrow'), 'right');
+for (const typed of ['borrow. ', ' borrow', '"borrow"', '- borrow!', '  to  borrow ...', '“Borrow”,', '1) borrow', 'borrow\u00a0'])
+  assert.equal(check(typed, 'borrow'), 'right', typed);
+assert.equal(check(' wake   up. ', 'wake up'), 'right');
+assert.equal(check('...', 'borrow'), 'wrong');
+assert.equal(run(`cleanTyped('finger. ')`), 'finger');
+assert.notEqual(run(`cleanTyped('fingers.')`), 'finger');
 assert.equal(check('borow', 'borrow'), 'almost');
 assert.equal(check('woke up', 'wake up'), 'right');
 assert.equal(check('neighbour', 'neighbor'), 'right');
