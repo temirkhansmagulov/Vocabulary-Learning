@@ -1,0 +1,22 @@
+[
+  {"id": "daily-life", "name": "Повседневная жизнь", "level": "A2", "shuffle": false},
+  {"id": "home", "name": "Дом и быт", "level": "A2"},
+  {"id": "food", "name": "Еда и покупки", "level": "A2"},
+  {"id": "city", "name": "Город и дорога", "level": "A2"},
+  {"id": "people", "name": "Люди и семья", "level": "A2"},
+  {"id": "health", "name": "Тело и здоровье", "level": "A2"},
+  {"id": "main-verbs", "name": "Главные глаголы", "level": "A2"},
+  {"id": "time", "name": "Время и маленькие слова", "level": "A2"},
+  {"id": "descriptions", "name": "Описания", "level": "A2"},
+  {"id": "thoughts", "name": "Мысли и общение", "level": "B1"},
+  {"id": "study", "name": "Учёба", "level": "B1"},
+  {"id": "work", "name": "Работа и деньги", "level": "B1"},
+  {"id": "nature", "name": "Природа и животные", "level": "B1"},
+  {"id": "feelings", "name": "Чувства и характер", "level": "B1"},
+  {"id": "useful-verbs", "name": "Полезные глаголы", "level": "B1"},
+  {"id": "technology", "name": "Общение и технологии", "level": "B1"},
+  {"id": "culture", "name": "Досуг, культура и спорт", "level": "B1"},
+  {"id": "society", "name": "Общество и события", "level": "B1"},
+  {"id": "phrasal-verbs", "name": "Фразовые глаголы", "level": "B1"},
+  {"id": "concepts", "name": "Понятия и связки", "level": "B1"}
+]

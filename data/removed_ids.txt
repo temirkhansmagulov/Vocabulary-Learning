@@ -1,0 +1,3 @@
+# Word ids deleted on purpose, one per line.
+# Without this, the check stops you from deleting a word by accident,
+# because learners would lose their progress on it.

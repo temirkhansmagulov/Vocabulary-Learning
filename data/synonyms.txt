@@ -1,0 +1,97 @@
+# One group per line, separated by commas. If the learner types another word
+# from the same group, the app gives a hint instead of counting a mistake.
+ill, sick
+maybe, perhaps, probably
+gift, present
+begin, start
+speak, talk, say, tell
+scared, afraid
+glad, happy
+smart, clever
+big, large
+reply, answer
+issue, problem
+store, shop
+however, but
+movie, film
+photo, picture, photograph
+get up, wake up, stand up
+get back, come back, return, give back
+difficult, hard
+receive, get
+job, work
+trip, travel, journey
+illness, disease, sickness
+alike, similar
+look, watch, see
+hear, listen
+fix, repair
+manager, boss
+subway, metro, underground
+choose, pick
+trash, garbage, rubbish
+quickly, fast
+search, look for, find
+complete, finish, fill out
+discover, find out, learn
+nation, country
+create, make
+jealous, envious
+effect, influence
+solution, decision
+power, strength
+moment, minute
+chance, opportunity
+goal, purpose, aim
+worried, nervous
+shout, yell, scream
+pharmacy, drugstore
+own, have
+city, town
+pain, ache
+bill, check
+grade, mark
+correct, right
+autumn, fall
+apartment, flat
+soccer, football
+vacation, holiday
+child, kid
+employee, worker
+area, neighborhood, district
+allow, let
+leave, go away, go out
+bicycle, bike
+advertisement, ad
+colleague, coworker
+rarely, seldom
+cook, prepare
+garden, yard
+road, street, way
+close, shut
+wise, smart
+clothes, clothing
+crime, criminal
+relative, relation
+quit, give up, stop
+cry, weep
+cause, reason
+unhappy, sad
+safety, security
+boat, ship
+joy, happiness
+rest, relax
+lesson, class
+exam, test
+meaning, sense
+store, market
+kind, type
+topic, subject
+conversation, talk, discussion
+company, business
+fear, be afraid
+plane, airplane
+actually, really
+exactly, precisely
+surprised, amazed
+expensive, dear

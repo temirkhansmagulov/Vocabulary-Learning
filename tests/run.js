@@ -1,0 +1,41 @@
+// node tests/run.js: quick tests of answer checking, the memory model and old-data upgrades.
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const assert = require('assert');
+
+const root = path.join(__dirname, '..');
+const ctx = vm.createContext({ localStorage: {} });
+for (const f of ['memory', 'storage', 'answers']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+const run = (code) => vm.runInContext(code, ctx);
+const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
+ctx.content = content;
+const check = (typed, id) => {
+  ctx.typed = typed;
+  ctx.id = id;
+  return run('checkAnswer(typed, content.words.find((w) => w.id === id), content.synonyms)');
+};
+
+assert.equal(check('Borrow', 'borrow'), 'right');
+assert.equal(check('to borrow', 'borrow'), 'right');
+assert.equal(check('borow', 'borrow'), 'almost');
+assert.equal(check('woke up', 'wake up'), 'right');
+assert.equal(check('neighbour', 'neighbor'), 'right');
+assert.equal(check('sick', 'ill'), 'synonym');
+assert.equal(check('table', 'borrow'), 'wrong');
+assert.equal(check('', 'borrow'), 'wrong');
+for (const w of content.words) assert.equal(check(w.word, w.id), 'right', w.id);
+
+// a known word comes back later each time, a forgotten one tomorrow
+const first = run('step(null, 3, 100, 0.5)');
+ctx.first = first;
+const second = run('step(first, 3, first.due, 0.5)');
+assert(second.due - first.due > first.due - 100);
+assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
+
+// progress saved before sets had names
+run(`localStorage.words_checked = '{"0":1,"2":1}'; localStorage.words_opt = '{"day":6,"first":18}'; upgradeOldData(); upgradeOldData();`);
+assert.equal(run('localStorage.words_checked'), '{"daily-life":1,"home":1}');
+assert.equal(run('load("opt", {}).first'), 'phrasal-verbs');
+
+console.log(`tests passed, ${content.words.length} words checked`);

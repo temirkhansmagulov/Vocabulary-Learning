@@ -1,0 +1,11 @@
+[
+  {"sound":"θ","tip":"Кончик языка между зубами, выдыхайте воздух без голоса. Это не «с» и не «ф».","words":["think","three","healthy"],"pairs":[["think","sink"],["three","free"]]},
+  {"sound":"ð","tip":"Язык так же между зубами, но с голосом. Это не «з» и не «в».","words":["this","weather","mother"],"pairs":[["then","zen"],["they","day"]]},
+  {"sound":"w","tip":"Губы вытянуты трубочкой, как для «у», затем быстро раскрываются. Зубы губу не касаются.","words":["weather","wait","winter"],"pairs":[["wine","vine"],["west","vest"]]},
+  {"sound":"æ","tip":"Рот открыт шире, чем для «э», язык внизу и впереди.","words":["map","passport","traffic"],"pairs":[["bad","bed"],["man","men"]]},
+  {"sound":"ɪ","tip":"Короткий расслабленный звук между «и» и «э».","words":["ticket","river","skill"],"pairs":[["ship","sheep"],["live","leave"]]},
+  {"sound":"iː","tip":"Долгое напряжённое «и», губы слегка растянуты.","words":["key","leave","receive"],"pairs":[["sheep","ship"],["cheap","chip"]]},
+  {"sound":"ŋ","tip":"Задняя часть языка у нёба, воздух идёт через нос. В конце нет «г».","words":["language","angry","morning"],"pairs":[["thing","thin"],["sing","sin"]]},
+  {"sound":"ɜːr","tip":"Губы нейтральные, язык чуть приподнят назад. Это не «ё».","words":["hurt","furniture","early"],"pairs":[["work","walk"],["bird","bed"]]},
+  {"sound":"h","tip":"Лёгкий выдох, как на стекло. Мягче русского «х».","words":["hotel","husband","habit"],"pairs":[["hair","air"],["hand","and"]]}
+]
