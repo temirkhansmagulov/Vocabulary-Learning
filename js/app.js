@@ -375,7 +375,7 @@
       const y = counted(L[mon + i]);
       return `<span class="${y ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i>${y ? '✓' : ''}</i>${d}</span>`;
     };
-    return `<section><h2>${tr('tasks')}</h2><ul class="tasks">${list.map(row).join('')}</ul>${list.every(([y]) => y) ? `<p class="note good" style="margin-top:14px"><span aria-hidden="true">🎉</span> <b>${tr('allDone')}</b></p>` : `<p style="margin-top:14px"><button class="pri" data-go="today">${tr('toLesson')}${ARROW}</button></p>`}</section>
+    return `<section><h2>${tr('tasks')}</h2><ul class="tasks">${list.map(row).join('')}</ul>${list.every(([y]) => y) ? `<p class="note good" style="margin-top:14px"><span aria-hidden="true">🎉</span> <b>${tr('allDone')}</b></p>` : `<p style="margin-top:14px"><button class="pri" data-go="today">${tr('toToday')}${ARROW}</button></p>`}</section>
   <section><h2>${tr('thisWeek')}</h2><div class="wk" role="img" aria-label="${tr('weekLabel', w, weekGoal())}">${tr('days').map(dot).join('')}</div><p style="margin-top:12px">${w >= weekGoal() ? '🏆 ' + tr('weekDone') : tr('weekDays', w, weekGoal())}</p></section>`;
   }
 
