@@ -1,21 +1,26 @@
-// The report: designed A4 pages drawn on canvases (activity, then words), so it looks the same on every phone, in a PDF and on paper.
+// The report: designed A4 pages drawn on canvases (activity, this week's words, all words), so it looks the same on every phone, in a PDF and on paper.
 
 const PAGE_W = 1240;
 const PAGE_H = 1754;
 const REPORT_COLORS = { new: '#8a99a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
 
-// d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, test, by, words, hard, totals, history, calendar }
+// d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, test, by, words, hard, totals, history, calendar,
+//      all: [{ word, russian, level, stage }] or nothing }
+// Returns one function for each page. Pages are drawn one at a time, because a phone has no memory for many big pictures.
+const WORDS_ON_PAGE = 76;
 function drawReport(d, accent) {
-  const pages = [reportPage1(d, accent)];
-  if (d.words.length || d.hard.length) pages.push(reportPage2(d, accent));
+  const pages = [(scale) => reportPage1(d, accent, scale)];
+  if (d.words.length || d.hard.length) pages.push((scale) => reportPage2(d, accent, scale));
+  const before = pages.length;
+  for (let i = 0; i < (d.all?.length || 0); i += WORDS_ON_PAGE)
+    pages.push((scale) => reportWords(d, accent, scale, i, before + i / WORDS_ON_PAGE + 1));
   return pages;
 }
 
 // Drawing tools for one page
-function reportSheet(accent) {
+function reportSheet(accent, scale = 1.5) {
   const canvas = document.createElement('canvas'),
     x = canvas.getContext('2d'),
-    scale = 1.5,
     M = 80,
     W = PAGE_W - M * 2,
     INK = '#14202a',
@@ -74,8 +79,8 @@ function reportSheet(accent) {
   return { canvas, x, M, W, INK, MUT, LINE, SOFT, box, text, heading, footer };
 }
 
-function reportPage1(d, accent) {
-  const { canvas, x, M, W, MUT, LINE, SOFT, box, text, heading, footer } = reportSheet(accent);
+function reportPage1(d, accent, scale) {
+  const { canvas, x, M, W, MUT, LINE, SOFT, box, text, heading, footer } = reportSheet(accent, scale);
   // title
   x.fillStyle = accent;
   x.fillRect(0, 0, PAGE_W, 236);
@@ -193,8 +198,8 @@ function reportPage1(d, accent) {
   return canvas;
 }
 
-function reportPage2(d, accent) {
-  const { canvas, x, M, W, MUT, box, text, heading, footer } = reportSheet(accent);
+function reportPage2(d, accent, scale) {
+  const { canvas, x, M, W, MUT, box, text, heading, footer } = reportSheet(accent, scale);
   x.fillStyle = accent;
   x.fillRect(0, 0, PAGE_W, 24);
   // lists of words
@@ -229,23 +234,51 @@ function reportPage2(d, accent) {
   return canvas;
 }
 
-// A PDF file with each canvas as one A4 page. Written by hand, so the app needs no library.
-function canvasToPdf(canvases) {
+// The full word list: two columns, in alphabetical order down each column
+function reportWords(d, accent, scale, from, number) {
+  const { canvas, x, M, W, MUT, LINE, box, text, heading, footer } = reportSheet(accent, scale),
+    rows = WORDS_ON_PAGE / 2,
+    gap = 40,
+    w = (W - gap) / 2;
+  x.fillStyle = accent;
+  x.fillRect(0, 0, PAGE_W, 24);
+  heading(`${tr('reportAll')} (${d.all.length})`, M, 86, W);
+  d.all.slice(from, from + WORDS_ON_PAGE).forEach((c, i) => {
+    const left = M + (i < rows ? 0 : w + gap),
+      top = 112 + (i % rows) * 40;
+    box(left, top + 7, 6, 26, 3, REPORT_COLORS[c.stage]);
+    const ww = text(c.word, left + 18, top + 27, 20, { weight: 700, max: 190 });
+    text(c.russian, left + 30 + ww, top + 27, 18, { color: MUT, max: w - ww - 30 - 128 });
+    text(`${c.level} · ${tr('stage')[c.stage]}`, left + w, top + 27, 15, { color: MUT, align: 'right', max: 120 });
+    x.fillStyle = LINE;
+    x.fillRect(left, top + 39, w, 1);
+  });
+  footer(number);
+  return canvas;
+}
+
+// A PDF file with each picture as one A4 page. Written by hand, so the app needs no library.
+// Draws the pages one by one and lets the screen breathe between them.
+async function pagesToPdf(pages, stopped = () => false) {
   const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q',
     pageAt = (i) => 3 + i * 3,
     objects = [
       '<< /Type /Catalog /Pages 2 0 R >>',
-      `<< /Type /Pages /Kids [${canvases.map((_, i) => pageAt(i) + ' 0 R').join(' ')}] /Count ${canvases.length} >>`,
+      `<< /Type /Pages /Kids [${pages.map((_, i) => pageAt(i) + ' 0 R').join(' ')}] /Count ${pages.length} >>`,
     ];
-  canvases.forEach((canvas, i) => {
-    const image = atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]),
+  for (const [i, page] of pages.entries()) {
+    await new Promise((done) => setTimeout(done));
+    if (stopped()) return null;
+    const canvas = page(1.5),
+      image = atob(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]),
       n = pageAt(i);
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`,
       `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`,
       `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\nstream\n${image}\nendstream`,
     );
-  });
+    canvas.width = canvas.height = 0; // gives the memory back at once
+  }
   let out = '%PDF-1.4\n%\xff\xff\xff\xff\n';
   const starts = objects.map((o, i) => {
     const at = out.length;
@@ -254,5 +287,7 @@ function canvasToPdf(canvases) {
   });
   const xref = out.length;
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${starts.map((n) => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Uint8Array.from(out, (c) => c.charCodeAt(0) & 255);
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return bytes;
 }

@@ -39,7 +39,7 @@ const HELP = {
     ],
     [
       'The test and the report',
-      '<p>The weekly test opens when you have started at least 10 words. It has up to 20 words, from Russian to English. 16 out of 20 is a good result. You see the mistakes again in the next lesson.</p><p>“My report” in <b>Progress</b> makes a PDF that shows your helper how you are doing. The app never sends it by itself.</p>',
+      '<p>The weekly test opens when you have started at least 10 words. It has up to 20 words, from Russian to English. 16 out of 20 is a good result. You see the mistakes again in the next lesson.</p><p>“My report” in <b>Progress</b> makes a PDF that shows your helper how you are doing. It can include the list of all your words. The app never sends it by itself.</p>',
     ],
   ],
   ru: [
@@ -81,7 +81,7 @@ const HELP = {
     ],
     [
       'Тест и отчёт',
-      '<p>Тест за неделю открывается, когда вы начали учить хотя бы 10 слов. В нём до 20 слов, переводить нужно с русского на английский. Хороший результат – 16 из 20. Слова с ошибками появятся в следующем уроке.</p><p>Кнопка «Мой отчёт» в разделе «Прогресс» делает PDF, чтобы показать ваши успехи тому, кто помогает вам учиться. Само приложение ничего не отправляет.</p>',
+      '<p>Тест за неделю открывается, когда вы начали учить хотя бы 10 слов. В нём до 20 слов, переводить нужно с русского на английский. Хороший результат – 16 из 20. Слова с ошибками появятся в следующем уроке.</p><p>Кнопка «Мой отчёт» в разделе «Прогресс» делает PDF, чтобы показать ваши успехи тому, кто помогает вам учиться. В него можно добавить список всех ваших слов. Само приложение ничего не отправляет.</p>',
     ],
   ],
 };

@@ -1460,6 +1460,11 @@
           .filter((c) => !P[c.id].known && t - P[c.id].at < 7)
           .map(item),
         hard: s.hard.map(item),
+        all:
+          opt.reportWords !== false &&
+          learn()
+            .sort((a, b) => a.word.localeCompare(b.word, 'en'))
+            .map((c) => ({ ...item(c), level: c.level, stage: stage(c) })),
         history: historyBars(T() - Math.min(...Object.keys(L).map(Number), T()) < 84 ? 'week' : 'month', 12),
         calendar: calendar(26),
         totals: [
@@ -1474,11 +1479,27 @@
   }
   function reportPage() {
     $('pg').innerHTML =
-      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button><button data-a="print">${lab('print')}</button><button data-a="report">${lab('sendText')}</button></div><div id="sheet"></div></section>`;
-    const pages = reportPages();
-    pages[0].setAttribute('role', 'img');
-    pages[0].setAttribute('aria-label', report());
-    $('sheet').append(...pages);
+      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button><button data-a="print">${lab('print')}</button><button data-a="report">${lab('sendText')}</button></div><div id="sheet"></div></section>`;
+    const pages = reportPages(),
+      shown = pages.slice(0, 4).map((page) => page(1));
+    shown[0].setAttribute('role', 'img');
+    shown[0].setAttribute('aria-label', report());
+    $('sheet').append(...shown);
+    if (pages.length > shown.length)
+      $('sheet').insertAdjacentHTML('beforeend', `<p class="mut">${tr('morePages', pages.length - shown.length)}</p>`);
+    preparePdf(pages);
+  }
+  // The PDF is made as soon as the page opens, so it is ready when the button is pressed
+  let pdfFile = null,
+    pdfTurn = 0;
+  function preparePdf(pages) {
+    const turn = ++pdfTurn;
+    pdfFile = pagesToPdf(pages, () => turn !== pdfTurn || parse(view).page !== 'report').then(
+      (bytes) =>
+        bytes &&
+        new File([bytes], `English-report-${new Date().toLocaleDateString('sv')}.pdf`, { type: 'application/pdf' }),
+    );
+    pdfFile.catch(() => {});
   }
   // On paper the progress and report pages become the designed report, however printing was started
   addEventListener('beforeprint', () => {
@@ -1486,7 +1507,7 @@
       use = SETS.length && (page === 'progress' || page === 'report');
     document.body.classList.toggle('printing', !!use);
     $('print').hidden = !use;
-    $('print').replaceChildren(...(use ? reportPages() : []));
+    $('print').replaceChildren(...(use ? reportPages().map((page, i, all) => page(all.length > 6 ? 1.1 : 1.5)) : []));
   });
   addEventListener('afterprint', () => {
     document.body.classList.remove('printing');
@@ -1878,10 +1899,20 @@
     print() {
       print();
     },
+    reportWords() {
+      opt.reportWords = opt.reportWords === false;
+      put('opt', opt);
+      redraw('[data-a="reportWords"]');
+    },
     async pdf() {
-      const name = `English-report-${new Date().toLocaleDateString('sv')}.pdf`,
-        file = new File([canvasToPdf([...$('sheet').children])], name, { type: 'application/pdf' }),
-        shares = navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches;
+      const wait = setTimeout(() => toast(tr('preparing')), 300);
+      let file = null;
+      try {
+        file = await pdfFile;
+      } catch {}
+      clearTimeout(wait);
+      if (!file) return toast(tr('pdfFailed'));
+      const shares = navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches;
       if ((await send('', file)) && !shares) toast('✅ ' + tr('pdfSaved'));
     },
     hideGoalsNote() {
