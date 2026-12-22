@@ -21,7 +21,6 @@
     wk = (d) => Math.floor((d + 3) / 7);
   let P, L, used, recent, tests, sents, opt, checked, miles;
   function read() {
-    upgradeOldData();
     P = get('p', {});
     L = get('log', {});
     used = get('used', {});
@@ -72,8 +71,6 @@
     goalsChanged();
   }
   function goalsChanged() {
-    delete opt.first; // the old choice of one topic
-    opt.goalsSeen = 1;
     put('opt', opt);
   }
   // The weekly goal can change, and weeks that are over keep the goal they had
@@ -97,10 +94,7 @@
   const freshAll = () =>
     waiting()
       .filter((c) => !tooEarly(c))
-      .sort(
-        (a, b) =>
-          (b.set === opt.first) - (a.set === opt.first) || levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id),
-      );
+      .sort((a, b) => levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id));
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
   let view = 'today',
     q = [],
@@ -581,12 +575,7 @@
         !learn().length ? 'off' : !n && left <= 0 && !x.u ? 'go' : '',
       ),
     ];
-    // Once, for people who used the app before there were learning goals
-    const note =
-      learn().length && !opt.goalsSeen && !opt.levels
-        ? `<div class="card short newgoals"><p><b>${tr('goalsNew')}</b> ${tr('goalsNewText')}</p><div class="row"><button class="pri" data-go="goals">${tr('chooseGoals')}${ARROW}</button><button class="quiet" data-a="hideGoalsNote">${tr('notNow')}</button></div></div>`
-        : '';
-    return `${note}<div class="picks">${list.join('')}</div>`;
+    return `<div class="picks">${list.join('')}</div>`;
   }
   // Own sentences: a few words to use, another few on request
   let wordsFrom = 0,
@@ -1363,7 +1352,7 @@
       got = ls.filter((n) => n <= v).at(-1);
     return `<div style="margin-bottom:16px"><b><span aria-hidden="true">${{ s: '🌳', u: '💬', w: '🏆' }[k]}</span> ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
-  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" hidden></div></section>`;
+  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
   }
   // ---------- restoring a backup: js/backup.js reads the file
   let chosenBackup = null;
@@ -1544,8 +1533,6 @@
       })
       .join('')}</div>`;
   function goalsPage() {
-    opt.goalsSeen = 1;
-    put('opt', opt);
     const mine = myTopics(),
       fresh = (id) => WORDS.filter((c) => !P[c.id] && c.set === id && levelFits(c)).length;
     const topic = (id, icon, name, n, on) =>
@@ -1914,11 +1901,6 @@
       if (!file) return toast(tr('pdfFailed'));
       const shares = navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches;
       if ((await send('', file)) && !shares) toast('✅ ' + tr('pdfSaved'));
-    },
-    hideGoalsNote() {
-      opt.goalsSeen = 1;
-      put('opt', opt);
-      today();
     },
     skipName() {
       saveName('');

@@ -1,4 +1,4 @@
-// node tests/run.js: quick tests of answer checking, the memory model and old-data upgrades.
+// node tests/run.js: quick tests of answer checking, the memory model and backups.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
@@ -39,11 +39,6 @@ const second = run('step(first, 3, first.due, 0.5)');
 assert(second.due - first.due > first.due - 100);
 assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
 
-// progress saved before sets had names
-run(`localStorage.words_checked = '{"0":1,"2":1}'; localStorage.words_opt = '{"day":6,"first":18}'; upgradeOldData(); upgradeOldData();`);
-assert.equal(run('localStorage.words_checked'), '{"daily-life":1,"home":1}');
-assert.equal(run('load("opt", {}).first'), 'phrasal-verbs');
-
 // every interface language has every text, topic name and sound tip
 const base = run('Object.keys(TEXT.en).join()');
 for (const l of run('Object.keys(LANGUAGES)')) {
@@ -66,21 +61,15 @@ for (const l of run('Object.keys(LANGUAGES)')) {
   }
 }
 
-// backups: the app's own file, and a zip that a phone or computer made from it
-Object.assign(ctx, { Blob, File, Response, DecompressionStream, TextDecoder });
+// backups: only this app's own file is accepted
+Object.assign(ctx, { File });
 vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx);
 (async () => {
   const good = { app: 'english-words', at: 5, p: { weather: { n: 2 } }, sents: [{ d: 1, t: 'Привет' }] };
   ctx.good = JSON.stringify(good);
-  ctx.zip = Buffer.from(
-    'UEsDBBQAAAAIAIS8ll05nPsGBgAAAAQAAAATAAAAX19NQUNPU1gvYi8uX2EuanNvbssqzcsGAFBLAwQUAAAACACEvJZdQnLS0gkAAAAHAAAACAAAAGIvYS5odG1ssymwK0hMTwUAUEsDBBQAAAAIAIS8ll3EWryxYgAAAGcAAAAIAAAAYi9hLmpzb24dy7EJgDAURdFVHq+OhYLNX0UsAgYVJAYTsAgBcRF3EATHiBuJdhcON1I7RwGN7afRD8U6L52nAnWgoFbgx5Gr0WEwy9+WgiolBXpjg6egiewoKBX4bczHs+U7n/l6dqY2vVBLAQIUAxQAAAAIAIS8ll05nPsGBgAAAAQAAAATAAAAAAAAAAAAAACAAQAAAABfX01BQ09TWC9iLy5fYS5qc29uUEsBAhQDFAAAAAgAhLyWXUJy0tIJAAAABwAAAAgAAAAAAAAAAAAAAIABNwAAAGIvYS5odG1sUEsBAhQDFAAAAAgAhLyWXcRavLFiAAAAZwAAAAgAAAAAAAAAAAAAAIABZgAAAGIvYS5qc29uUEsFBgAAAAADAAMArQAAAO4AAAAAAA==',
-    'base64',
-  );
   const open = (code) => run(`(async () => JSON.stringify(await readBackup(${code})))()`);
   assert.deepEqual(JSON.parse(await open(`new File([good], 'a.json')`)), good);
-  assert.deepEqual(JSON.parse(await open(`new File([zip], 'a.zip')`)), good);
-  assert.deepEqual(JSON.parse(await open(`new File([zip], 'no name')`)), good);
-  for (const bad of [`['<p>page</p>'], 'a.html'`, `['{}'], 'a.json'`, `['PK broken'], 'a.zip'`, `[''], 'a.json'`])
+  for (const bad of [`['<p>page</p>'], 'a.html'`, `['{}'], 'a.json'`, `['PK broken'], 'a.zip'`, `['null'], 'a.json'`, `['{"app":"english-words","p":[]}'], 'a.json'`, `[''], 'a.json'`])
     await assert.rejects(open(`new File(${bad})`), undefined, bad);
   console.log('backup tests passed');
 })();
