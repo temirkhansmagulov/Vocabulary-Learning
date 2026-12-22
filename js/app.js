@@ -1572,7 +1572,7 @@
   }
   function help() {
     $('pg').innerHTML =
-      `<section><h2>${tr('help')}</h2><p class="mut" style="margin-bottom:14px">${tr('helpText')}</p>${HELP[language].map(([t, b], i) => `<details ${i ? '' : 'open'}><summary>${t}</summary><div>${b}</div></details>`).join('')}<p style="margin-top:16px"><button class="pri" data-go="today">${tr('toLesson')}${ARROW}</button></p></section>`;
+      `<section><h2>${tr('help')}</h2><p class="mut" style="margin-bottom:14px">${tr('helpText')}</p>${HELP[language].map(([t, b], i) => `<details ${i ? '' : 'open'}><summary>${t}</summary><div>${b}</div></details>`).join('')}</section>`;
   }
   // The fixed part of the page and the chosen interface language
   function applyLanguage() {
