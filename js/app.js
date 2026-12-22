@@ -107,6 +107,7 @@
     mode = 'home', // home, study, sentences, check, test
     lesson = null, // the lesson with new words, see «new words»
     taught = [], // words finished in this lesson
+    speed = null, // the speed round
     muted = false, // no listening questions until the lesson ends
     undo = null,
     deck = null,
@@ -122,6 +123,7 @@
     const p = P[c.id];
     return !p ? 'new' : used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
   };
+  const hardWords = () => learn().filter((c) => isHard(P[c.id]));
   let tt;
   function toast(m) {
     $('toast').textContent = m;
@@ -330,7 +332,7 @@
     const x = L[T()],
       t = tasks();
     if (!learn().length) return;
-    const did = (x && (x.r + x.n >= 10 || x.u || (x.r && t[0][0]) || (x.n && x.n >= opt.day))) || talked();
+    const did = (x && (x.r + x.n >= 10 || x.u || x.h || (x.r && t[0][0]) || (x.n && x.n >= opt.day))) || talked();
     if (did && !day().c) {
       day().c = 1;
       put('log', L);
@@ -397,7 +399,9 @@
     undo = null;
     mode = 'home';
     clearTimeout(lessonTimer);
+    clearTimeout(speedTimer);
     lesson = null;
+    speed = null;
     taught = [];
     muted = false;
   }
@@ -407,8 +411,10 @@
     build();
     mode = what === 'sentences' ? what : 'study';
     if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type' }));
+    if (what === 'hard') startHard();
+    if (what === 'speed' && learn().length >= SPEED.needs) speed = { ready: false };
     if (what === 'new') startLesson(freshAll().slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3));
-    if (mode === 'study' && !q.length && !lesson) mode = 'home';
+    if (mode === 'study' && !q.length && !lesson && !speed) mode = 'home';
     go('today');
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
@@ -466,6 +472,7 @@
   function today() {
     wide();
     if (lesson) return drawLesson();
+    if (speed) return drawSpeed();
     const it = q[0],
       c = it && BY.get(it.id),
       total = done + q.length,
@@ -513,11 +520,27 @@
 
   // ---------- new words: js/lesson.js decides the order and the options, here are the screens
   let lessonTimer;
-  function startLesson(cards) {
+  function startLesson(cards, more = {}) {
     if (!cards.length) return;
     const ids = cards.map((c) => c.id);
-    lesson = { ids, groups: groupWords(ids), asked: [], missed: null, item: null };
+    lesson = { ids, steps: LESSON_STEPS, groups: groupWords(ids), asked: [], missed: null, item: null, ...more };
     lesson.item = nextItem();
+  }
+  // Difficult words go through the same screens, but their steps are not saved and the revision plan stays as it is
+  function startHard() {
+    const cards = shuffled(hardWords())
+      .sort((a, b) => (P[a.id].row || 0) - (P[b.id].row || 0))
+      .slice(0, HARD_SIZE);
+    startLesson(cards, { steps: HARD_STEPS, hard: {} });
+  }
+  const stepsDone = (id) => (lesson.hard ? lesson.hard[id]?.k || 0 : P[id] ? lesson.steps.length : stepOf(id)),
+    isDone = (id) => stepsDone(id) >= lesson.steps.length;
+  function saveSteps(id, value) {
+    if (lesson.hard) lesson.hard[id] = value;
+    else {
+      begun[id] = value;
+      put('begun', begun);
+    }
   }
   const canHear = () => {
     if (muted || !window.speechSynthesis) return false;
@@ -526,12 +549,12 @@
   };
   function nextItem() {
     const { groups, asked, missed } = lesson;
-    while (groups.length && groups[0].every((id) => P[id])) groups.shift();
+    while (groups.length && groups[0].every(isDone)) groups.shift();
     if (!groups.length) return null;
-    const left = groups[0].filter((id) => !P[id]),
-      id = left.find((id) => !stepOf(id)) ?? nextWord(left, stepOf, asked, missed),
+    const left = groups[0].filter((id) => !isDone(id)),
+      id = left.find((id) => !stepsDone(id)) ?? nextWord(left, stepsDone, asked, missed),
       c = BY.get(id),
-      item = { id, k: LESSON_STEPS[stepOf(id)] };
+      item = { id, k: lesson.steps[stepsDone(id)] };
     if (item.k === 'meaning')
       item.options = meaningOptions(c, WORDS, (x) => !!P[x.id] || lesson.ids.includes(x.id), SYNONYMS);
     if (item.k === 'hear') item.options = wordOptions(c, WORDS, SYNONYMS);
@@ -549,7 +572,13 @@
     if (!lesson) return;
     lesson.asked.push(lesson.item.id);
     lesson.item = nextItem();
-    if (!lesson.item) lesson = null;
+    if (!lesson.item) {
+      if (lesson.hard) {
+        day().h = 1; // a finished practice counts as a study day
+        put('log', L);
+      }
+      lesson = null;
+    }
     today();
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
@@ -563,22 +592,28 @@
   // After a right answer the lesson goes on by itself. info.stay: there is something to read first
   function settle(ok, info = {}) {
     const it = lesson.item,
-      was = begun[it.id];
+      was = (lesson.hard || begun)[it.id];
     if (it.res) return;
     undo = null;
     it.res = { ok, ...info };
     if (!ok) {
-      begun[it.id] = { ...was, m: (was.m || 0) + 1 };
+      saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
       lesson.missed = it.id;
-    } else if (it.k !== LESSON_STEPS.at(-1)) begun[it.id] = { ...was, k: was.k + 1 };
-    else {
-      remember(it.id, info.g === 2 || was.m > 1 ? 2 : 3);
-      day().n++;
+    } else if (it.k !== lesson.steps.at(-1) || lesson.hard) saveSteps(it.id, { ...was, k: was.k + 1 });
+    if (ok && it.k === lesson.steps.at(-1)) {
+      const d = day();
+      if (lesson.hard) {
+        d.r++;
+        if (!was.m) d.ok++;
+      } else {
+        remember(it.id, info.g === 2 || was.m > 1 ? 2 : 3);
+        d.n++;
+      }
       put('log', L);
       sess.push(it.id);
       taught.push(it.id);
+      taught.hard = !!lesson.hard;
     }
-    put('begun', begun);
     today();
     const word = BY.get(it.id).word,
       sound = canHear() && it.k !== 'hear';
@@ -595,8 +630,9 @@
   const options = (it, label, lang, cls = '') =>
     `<div class="opts ${cls}">${it.options
       .map((id) => {
-        const right = it.res && id === it.id;
-        return `<button class="${right ? 'yes' : ''}" data-choose="${esc(id)}" ${it.res ? 'disabled' : ''} lang="${lang}">${right ? '✅ ' : ''}${esc(label(BY.get(id)))}</button>`;
+        const right = it.res && id === it.id,
+          wrong = it.res && !right && id === it.res.chosen;
+        return `<button class="${right ? 'yes' : wrong ? 'no' : ''}" data-choose="${esc(id)}" ${it.res ? 'disabled' : ''} lang="${lang}">${right ? '✅ ' : wrong ? '❌ ' : ''}${esc(label(BY.get(id)))}</button>`;
       })
       .join('')}</div>`;
   const dontKnow = (it) => (it.res ? '' : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`);
@@ -614,9 +650,9 @@
   }
   const VIEWS = {
     meet: (c) =>
-      `${kind('learning', '✨', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button><button class="quiet" data-a="knew">${lab('alreadyKnow')}</button></div>`,
+      `${lesson.hard ? kind('hard', drawing(STATUS.hard), tr('hardWord')) : kind('learning', '✨', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button>${lesson.hard ? '' : `<button class="quiet" data-a="knew">${lab('alreadyKnow')}</button>`}</div>`,
     meaning: (c, it) =>
-      `${kind('blue', '🤔', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, language)}${dontKnow(it)}</div>`,
+      `${kind('blue', '🤔', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, 'ru')}${dontKnow(it)}</div>`,
     hear: (c, it) =>
       canHear()
         ? `${kind('blue', '👂', tr('listenChoose'))}<div class="row hearit"><button class="pri" data-say="${esc(c.word)}">${lab('listen')}</button><button data-say="${esc(c.word)}" data-slow="1">${lab('slower')}</button></div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
@@ -643,16 +679,21 @@
   }
   // The word grows with every finished step. A mistake doesn't take anything back.
   function growth(it) {
-    const n = Math.max(1, P[it.id] ? LESSON_STEPS.length : stepOf(it.id));
-    return drawing(GROWTH[n - 1], `growth ${it.res?.ok ? 'up' : ''}`, tr('growth', n, LESSON_STEPS.length));
+    const { steps } = lesson,
+      n = Math.max(1, stepsDone(it.id));
+    return drawing(
+      GROWTH[LESSON_STEPS.indexOf(steps[n - 1])],
+      `growth ${it.res?.ok ? 'up' : ''}`,
+      tr('growth', n, steps.length),
+    );
   }
   function drawLesson() {
     const { ids, item } = lesson,
-      finished = ids.filter((id) => P[id]).length,
-      steps = ids.reduce((n, id) => n + (P[id] ? LESSON_STEPS.length : stepOf(id)), 0),
+      finished = ids.filter(isDone).length,
+      steps = ids.reduce((n, id) => n + stepsDone(id), 0),
       tiles = document.activeElement?.closest?.('.tiles2');
     $('st').innerHTML =
-      `<div class="meter"><span>${tr('counter', tr('session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / LESSON_STEPS.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
+      `<div class="meter"><span>${tr('counter', tr(lesson.hard ? 'practiceName' : 'session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / lesson.steps.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
     credit();
     const waits = item.res && (!item.res.ok || item.res.stay);
     (waits || item.k === 'meet'
@@ -676,10 +717,10 @@
   }
   // On a computer: 1–4 choose an answer, letters and Backspace build the word
   document.addEventListener('keydown', (e) => {
-    const it = lesson?.item;
+    const it = lesson?.item || speed?.item;
     if (!it || it.res || view !== 'today' || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea'))
       return;
-    if (it.options?.[+e.key - 1]) choose(it.options[+e.key - 1]);
+    if (it.options?.[+e.key - 1]) (speed ? speedAnswer : choose)(it.options[+e.key - 1]);
     else if (it.k === 'build' && e.key === 'Backspace') act.erase();
     else if (it.k === 'build') {
       const i = it.tiles.findIndex((x, n) => x.toLowerCase() === e.key.toLowerCase() && !it.used.includes(n));
@@ -687,7 +728,90 @@
     }
   });
   // In a lesson the bottom menu is hidden, so the card has more room
-  const wide = () => document.body.classList.toggle('inlesson', view === 'today' && (!!lesson || q.length > 0));
+  const wide = () =>
+    document.body.classList.toggle('inlesson', view === 'today' && (!!lesson || !!speed?.item || q.length > 0));
+
+  // ---------- the speed round: a game with started words
+  // A right answer changes nothing in the plan. After a mistake the word is revised tomorrow, but not counted as forgotten.
+  let speedTimer;
+  function startSpeed(timed) {
+    speed = {
+      ready: true,
+      timed,
+      plan: speedPlan(learn().map((c) => c.id)),
+      asked: 0,
+      ok: 0,
+      lives: SPEED.lives,
+      missed: [],
+      item: null,
+    };
+    nextSpeed();
+  }
+  function nextSpeed() {
+    const { plan, asked, lives } = speed,
+      it = lives && plan[asked];
+    if (it) {
+      const c = BY.get(it.id);
+      speed.item = {
+        ...it,
+        options: it.back ? wordOptions(c, WORDS, SYNONYMS) : meaningOptions(c, WORDS, (x) => !!P[x.id], SYNONYMS),
+      };
+    } else {
+      speed.item = null;
+      speed.over = true;
+      speed.record = speed.timed && speed.ok > (opt.speedBest || 0);
+      if (speed.record) {
+        opt.speedBest = speed.ok;
+        put('opt', opt);
+      }
+    }
+    today();
+    if (view === 'today') scrollTo(0, 0);
+  }
+  // chosen is empty when the time is over
+  function speedAnswer(chosen) {
+    const it = speed?.item;
+    if (!it || it.res) return;
+    const ok = chosen === it.id;
+    it.res = { ok, chosen };
+    speed.asked++;
+    if (ok) speed.ok++;
+    else {
+      speed.lives--;
+      if (!speed.missed.includes(it.id)) speed.missed.push(it.id);
+      P[it.id].due = Math.min(P[it.id].due, T() + 1);
+      put('p', P);
+    }
+    today();
+  }
+  function drawSpeed() {
+    const leave = `<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button>`,
+      { item: it, ok, plan, asked, lives } = speed;
+    clearTimeout(speedTimer);
+    if (!speed.ready)
+      $('st').innerHTML =
+        `<div class="card short">${kind('blue', '⚡', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>🏆 ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
+    else if (speed.over)
+      $('st').innerHTML =
+        `<div class="card short">${kind('blue', '⚡', tr('speedRound'))}<p class="big">${tr('testScore', ok, plan.length)}</p><p>${speed.record ? `🏆 <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
+    else {
+      const c = BY.get(it.id),
+        n = asked + (it.res ? 0 : 1);
+      $('st').innerHTML =
+        `<div class="meter"><span>${tr('of', n, plan.length)}</span><i><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${SPEED.seconds}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos]}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div>${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}</div>`;
+      if (it.res) speedTimer = setTimeout(nextSpeed, it.res.ok ? 450 : 1900);
+      else if (speed.timed && view === 'today' && !document.hidden)
+        speedTimer = setTimeout(speedAnswer, SPEED.seconds * 1000);
+      document.querySelector('#st .card').focus({ preventScroll: true });
+    }
+    wide();
+  }
+  // Leaving the page stops the clock, coming back starts it again for the same word
+  document.addEventListener('visibilitychange', () => {
+    if (!speed?.item || speed.item.res) return;
+    clearTimeout(speedTimer);
+    if (!document.hidden && view === 'today') today();
+  });
 
   // Before the very first lesson the app asks for a name and a colour
   const meeting = () =>
@@ -713,9 +837,19 @@
       return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', learn().filter((c) => P[c.id].known).length, opt.day)}</p><div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     const top =
       mode === 'study'
-        ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr('nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
+        ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
         : praise();
-    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${toCheck() ? `<button data-quick="">${lab('quickCheck')}</button>` : ''}</div>`;
+    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}${morePractice()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${toCheck() ? `<button data-quick="">${lab('quickCheck')}</button>` : ''}</div>`;
+  }
+  // Extra modes. They stay in sight, so the learner knows what is coming, but need enough words to work
+  const HARD_NEEDS = 5;
+  function morePractice() {
+    if (!learn().length) return '';
+    const card = (what, icon, name, note, on) =>
+      `<button class="pickme small ${on ? '' : 'off'}" ${on ? `data-do="${what}"` : 'disabled'}><span class="tic" aria-hidden="true">${icon}</span><span><b>${name}</b><span>${note}</span></span></button>`;
+    const n = learn().length,
+      h = hardWords().length;
+    return `<h2 class="ask">${tr('morePractice')}</h2><div class="picks">${card('speed', '⚡', tr('speedRound'), n < SPEED.needs ? tr('speedNeeds', n, SPEED.needs) : opt.speedBest ? tr('speedBest', opt.speedBest) : tr('speedNote', SPEED), n >= SPEED.needs)}${card('hard', drawing(STATUS.hard), tr('hardTitle'), h < HARD_NEEDS ? tr('hardNeeds', h, HARD_NEEDS) : tr('hardNote', h), h >= HARD_NEEDS)}</div>`;
   }
   // What to do today. Nothing here is locked: the order is only a suggestion
   function choices() {
@@ -1018,7 +1152,7 @@
       (c) =>
         (!f.set || c.set === f.set) &&
         (!f.level || c.level === f.level) &&
-        (!f.stage || (f.stage === 'hard' ? P[c.id]?.l >= 3 : stage(c) === f.stage)) &&
+        (!f.stage || (f.stage === 'hard' ? isHard(P[c.id]) : stage(c) === f.stage)) &&
         (!f.pos || c.pos === f.pos) &&
         (!q || fold(c.word).includes(q) || fold(c.russian).includes(q)),
     );
@@ -1393,7 +1527,7 @@
       }
     }
     const by = (s) => WORDS.filter((c) => stage(c) === s).length;
-    return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, hard: learn().filter((c) => P[c.id].l >= 3) };
+    return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, hard: hardWords() };
   }
   function report() {
     const s = stats(),
@@ -1586,7 +1720,8 @@
     put('tests', union(d.tests, tests));
     put('drills', union(d.drills, drills).slice(-200));
     if (!recent.length && d.recent) put('recent', d.recent);
-    put('opt', { ...opt, ...d.opt });
+    const best = Math.max(opt.speedBest || 0, d.opt?.speedBest || 0);
+    put('opt', { ...opt, ...d.opt, ...(best && { speedBest: best }) });
     read();
     applyLanguage();
     applyLook();
@@ -1821,6 +1956,7 @@
       );
     $('stage').hidden = page !== 'today';
     $('pg').hidden = page === 'today';
+    if (page !== 'today') clearTimeout(speedTimer);
     page === 'today' ? today() : PAGE[page](id);
     wide();
   }
@@ -1893,8 +2029,7 @@
       today();
     },
     met() {
-      begun[lesson.item.id] = { k: 1 };
-      put('begun', begun);
+      saveSteps(lesson.item.id, { k: 1 });
       undo = null;
       nextQuestion();
     },
@@ -1960,7 +2095,7 @@
       today();
     },
     home() {
-      const saved = lesson?.ids.some((id) => !P[id] && stepOf(id));
+      const saved = !lesson?.hard && lesson?.ids.some((id) => !P[id] && stepOf(id));
       build();
       go('today');
       today();
@@ -2129,7 +2264,8 @@
       const y = scrollY;
       progress();
       scrollTo(0, y);
-    } else if (d.choose) choose(d.choose);
+    } else if (d.choose) (speed ? speedAnswer : choose)(d.choose);
+    else if (d.speed !== undefined) startSpeed(!!d.speed);
     else if (d.tile) putLetter(+d.tile);
     else if (d.pick) pick(+d.pick);
     else if (d.drill) startDrill(d.drill);

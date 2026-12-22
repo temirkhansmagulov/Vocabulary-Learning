@@ -24,5 +24,7 @@ const STATUS = {
   hard: '<path d="M20 6l15 27H5zM20 16v8"/><circle class="f" cx="20" cy="28.5" r="1.9"/>',
 };
 
+const HEART = '<path class="f" d="M20 34C8 26 4 20 5 14c1-7 10-9 15-2 5-7 14-5 15 2 1 6-3 12-15 20z"/>';
+
 const drawing = (inside, cls = '', label = '') =>
   `<svg class="draw ${cls}" viewBox="0 0 40 40" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${inside}</svg>`;

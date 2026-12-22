@@ -3,7 +3,13 @@
 
 // A word goes through these steps in this order. The number of finished steps is saved for each word.
 const LESSON_STEPS = ['meet', 'meaning', 'hear', 'build', 'type'];
+// Difficult words skip the easiest task
+const HARD_STEPS = ['meet', 'hear', 'build', 'type'];
+const HARD_SIZE = 6;
 const GROUP_SIZE = 3;
+
+// The speed round: seconds for a word, lives, words in a round, and how many started words it needs
+const SPEED = { seconds: 5, lives: 3, words: 30, needs: 20 };
 
 const shuffled = (list, rand = Math.random) =>
   list
@@ -107,4 +113,13 @@ function letterTiles(word, rand = Math.random) {
   do tiles = shuffled([...letters, ...extra], rand);
   while (tiles.join('').startsWith(letters.join('')) && new Set(tiles).size > 1);
   return tiles;
+}
+
+// Words of a speed round in random order, in both directions. With few words some come again the other way round.
+function speedPlan(ids, rand = Math.random) {
+  const first = shuffled(ids, rand)
+    .slice(0, SPEED.words)
+    .map((id) => ({ id, back: rand() < 0.5 }));
+  const again = shuffled(first, rand).map(({ id, back }) => ({ id, back: !back }));
+  return [...first, ...again].slice(0, SPEED.words);
 }

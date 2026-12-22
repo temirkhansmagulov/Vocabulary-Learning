@@ -3,7 +3,7 @@ const HELP = {
   en: [
     [
       'How to study each day',
-      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Revise words</b>: best to do first, because these words are easy to forget now.</li><li><b>Learn new words</b>: meet two or three words, then choose, listen, build and write them. After a mistake you see the word again and the question comes back later. You can leave at any time and go on from the same place.</li><li><b>Make sentences</b>: use your words in your own sentences.</li></ol><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. In ⚙️ <b>Settings</b> open <b>Learning goals</b> to choose the levels and topics of your new words, how many you learn a day and how many days a week you study. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
+      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Revise words</b>: best to do first, because these words are easy to forget now.</li><li><b>Learn new words</b>: meet two or three words, then choose, listen, build and write them. After a mistake you see the word again and the question comes back later. You can leave at any time and go on from the same place.</li><li><b>Make sentences</b>: use your words in your own sentences.</li></ol><p><b>More practice</b> has two extra modes. <b>Speed round</b> is a game with words you have started: 5 seconds for each, 3 lives. It does not replace revision. <b>Difficult words</b> helps with the words you often forget.</p><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. In ⚙️ <b>Settings</b> open <b>Learning goals</b> to choose the levels and topics of your new words, how many you learn a day and how many days a week you study. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
     ],
     [
       'The quick check',
@@ -19,7 +19,7 @@ const HELP = {
     ],
     [
       'What New, Learning, Learned and Active mean',
-      '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you wrote or said it yourself.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word three times, it becomes <b>Difficult</b>. Write a sentence about yourself with it.</p>',
+      '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you wrote or said it yourself.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word on two different days, it becomes <b>Difficult</b>. Practise it in “Difficult words” on Today, or write a sentence about yourself with it. After three right revisions in a row it is no longer difficult.</p>',
     ],
     [
       'Sounds and pronunciation',
@@ -45,7 +45,7 @@ const HELP = {
   ru: [
     [
       'Как заниматься каждый день',
-      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Повторить слова</b>: лучше начать с этого, эти слова сейчас легко забыть.</li><li><b>Учить новые слова</b>: сначала вы знакомитесь с двумя-тремя словами, потом выбираете, слушаете, собираете из букв и пишете их. После ошибки слово показывается ещё раз, а задание вернётся чуть позже. Урок можно прервать и потом продолжить с того же места.</li><li><b>Составить предложения</b>: используйте свои слова в собственных предложениях.</li></ol><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. В настройках ⚙️ откройте «Цели обучения»: там можно выбрать уровни и темы новых слов, их число в день и количество дней занятий в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
+      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Повторить слова</b>: лучше начать с этого, эти слова сейчас легко забыть.</li><li><b>Учить новые слова</b>: сначала вы знакомитесь с двумя-тремя словами, потом выбираете, слушаете, собираете из букв и пишете их. После ошибки слово показывается ещё раз, а задание вернётся чуть позже. Урок можно прервать и потом продолжить с того же места.</li><li><b>Составить предложения</b>: используйте свои слова в собственных предложениях.</li></ol><p>В разделе <b>«Ещё практика»</b> есть два дополнительных режима. <b>«На скорость»</b>: игра с уже начатыми словами, 5 секунд на слово и 3 жизни. Она не заменяет повторение. <b>«Трудные слова»</b> помогают закрепить то, что часто забывается.</p><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. В настройках ⚙️ откройте «Цели обучения»: там можно выбрать уровни и темы новых слов, их число в день и количество дней занятий в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
     ],
     [
       'Быстрая проверка',
@@ -61,7 +61,7 @@ const HELP = {
     ],
     [
       'Что значат статусы слов',
-      '<ul><li><b>Новое</b>: вы ещё не начали его учить.</li><li><b>Учу</b>: слово часто повторяется.</li><li><b>Выучено</b>: вы помните его 3 недели и дольше или знали с самого начала.</li><li><b>Активное</b>: вы сами написали или произнесли это слово.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появляется не раньше чем через неделю после первого.</p><p>Если вы забыли слово три раза, оно становится <b>трудным</b>. Составьте с ним предложение о себе.</p>',
+      '<ul><li><b>Новое</b>: вы ещё не начали его учить.</li><li><b>Учу</b>: слово часто повторяется.</li><li><b>Выучено</b>: вы помните его 3 недели и дольше или знали с самого начала.</li><li><b>Активное</b>: вы сами написали или произнесли это слово.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появляется не раньше чем через неделю после первого.</p><p>Если вы забыли слово в два разных дня, оно становится <b>трудным</b>. Потренируйте его в режиме «Трудные слова» на странице «Сегодня» или составьте с ним предложение о себе. Три правильных повторения подряд, и слово больше не считается трудным.</p>',
     ],
     [
       'Звуки и произношение',

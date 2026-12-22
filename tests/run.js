@@ -84,6 +84,31 @@ const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js',
 const texts = run('Object.keys(TEXT.en)');
 for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g)) assert(texts.includes(key), `js/i18n.js: no text "${key}"`);
 
+// forgetting twice in one day counts once, and three right days in a row end a difficult word
+ctx.p = null;
+const go = (grade, day) => (ctx.p = run(`step(p, ${grade}, ${day}, 0.5)`));
+go(3, 1);
+go(1, 5);
+go(1, 5);
+assert.equal(ctx.p.l, 1);
+assert(!run('isHard(p)'));
+go(3, 5);
+go(1, 6);
+assert(run('isHard(p)'));
+go(3, 7);
+go(3, 7);
+go(3, 9);
+assert(run('isHard(p)'));
+go(3, 12);
+assert(!run('isHard(p)'));
+
+// a speed round: as many questions as planned, no question twice
+for (const [n, size] of [[20, 30], [10, 20], [300, 30]]) {
+  const plan = run(`speedPlan(ids(${n}))`);
+  assert.equal(plan.length, size);
+  assert.equal(new Set(plan.map((x) => x.id + x.back)).size, size);
+}
+
 // every interface language has every text, topic name and sound tip
 const base = run('Object.keys(TEXT.en).join()');
 for (const l of run('Object.keys(LANGUAGES)')) {

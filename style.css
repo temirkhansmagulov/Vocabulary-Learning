@@ -1697,3 +1697,44 @@ main.wrap {
     transform: scale(1.15);
   }
 }
+
+/* extra modes */
+.k-hard {
+  --c: var(--bad);
+}
+.pickme.small {
+  padding: 12px 16px;
+}
+.lives {
+  display: inline-flex;
+  gap: 3px;
+  color: #ff8f8f;
+}
+.lives .gone {
+  opacity: 0.25;
+}
+.card.speed {
+  min-height: 0;
+}
+.clock {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.clock i {
+  display: block;
+  height: 100%;
+  background: var(--link);
+  transform-origin: 0 50%;
+  animation: clock linear forwards;
+}
+@keyframes clock {
+  70% {
+    background: var(--link);
+  }
+  to {
+    transform: scaleX(0);
+    background: var(--bad);
+  }
+}
