@@ -1,11 +1,18 @@
-// The report: one designed A4 page drawn on a canvas, so it looks the same on every phone, in a PDF and on paper.
+// The report: designed A4 pages drawn on canvases (activity, then words), so it looks the same on every phone, in a PDF and on paper.
 
 const PAGE_W = 1240;
 const PAGE_H = 1754;
 const REPORT_COLORS = { new: '#8a99a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
 
-// d: { name, dates, days: [{ label, n, r }], studyDays, n, r, pct, test, by, words, hard, totals }
+// d: { name, dates, days: [{ label, n, r }], studyDays, n, r, pct, test, by, words, hard, totals, history, calendar }
 function drawReport(d, accent) {
+  const pages = [reportPage1(d, accent)];
+  if (d.words.length || d.hard.length) pages.push(reportPage2(d, accent));
+  return pages;
+}
+
+// Drawing tools for one page
+function reportSheet(accent) {
   const canvas = document.createElement('canvas'),
     x = canvas.getContext('2d'),
     scale = 1.5,
@@ -53,6 +60,22 @@ function drawReport(d, accent) {
   x.fillStyle = '#fff';
   x.fillRect(0, 0, PAGE_W, PAGE_H);
 
+  const footer = (n) => {
+    x.fillStyle = LINE;
+    x.fillRect(M, PAGE_H - 92, W, 2);
+    text(tr('title'), M, PAGE_H - 50, 20, { weight: 700, color: accent });
+    text(String(n), PAGE_W / 2, PAGE_H - 50, 20, { color: MUT, align: 'center' });
+    text('temirkhansmagulov.github.io/Vocabulary-Learning', PAGE_W - M, PAGE_H - 50, 20, {
+      color: MUT,
+      align: 'right',
+      max: 480,
+    });
+  };
+  return { canvas, x, M, W, INK, MUT, LINE, SOFT, box, text, heading, footer };
+}
+
+function reportPage1(d, accent) {
+  const { canvas, x, M, W, MUT, LINE, SOFT, box, text, heading, footer } = reportSheet(accent);
   // title
   x.fillStyle = accent;
   x.fillRect(0, 0, PAGE_W, 236);
@@ -117,6 +140,63 @@ function drawReport(d, accent) {
     box(right, y + 14, d.by[k] ? Math.max(18, (rw * d.by[k]) / biggest) : 0, 18, 9, REPORT_COLORS[k]);
   });
 
+  // history
+  heading(tr('history'), M, 898, W);
+  const hb = 1092,
+    slot = W / d.history.length,
+    high = Math.max(1, ...d.history.map((v) => v.n + v.r));
+  d.history.forEach((v, i) => {
+    const all = v.n + v.r,
+      left = M + i * slot + (slot - 46) / 2,
+      h = (all / high) * 130,
+      hn = (v.n / high) * 130;
+    box(left, hb - Math.max(h, 3), 46, Math.max(h, 3), 7, all ? accent : LINE);
+    if (v.n) box(left, hb - hn, 46, hn, 7, REPORT_COLORS.learning);
+    if (all) text(all, left + 23, hb - h - 8, 20, { weight: 700, align: 'center' });
+    text(v.label, left + 23, hb + 26, 20, { color: MUT, align: 'center' });
+    text(v.second, left + 23, hb + 50, 18, { color: MUT, align: 'center' });
+  });
+
+  // calendar: the last half a year
+  heading(tr('calendar'), M, 1198, W);
+  const labelW = 46,
+    cw2 = (W - labelW) / d.calendar.length,
+    size = Math.min(cw2, 37) - 4,
+    tint = (level) => (level ? [0, 0.3, 0.55, 0.78, 1][level] : 0);
+  d.calendar.forEach((w, i) => {
+    const left = M + i * cw2;
+    if (w.month) text(w.month, left, 1230, 18, { color: MUT });
+    w.days.forEach((v, k) => {
+      if (!v) return;
+      const t = 1240 + k * (size + 4);
+      box(left, t, cw2 - 4, size, 6, '#e9eef1');
+      x.globalAlpha = tint(v.level);
+      if (v.level) box(left, t, cw2 - 4, size, 6, REPORT_COLORS.learned);
+      x.globalAlpha = 1;
+      text(v.day, left + (cw2 - 4) / 2, t + size / 2 + 5, 14, { color: v.level > 2 ? '#fff' : MUT, align: 'center' });
+    });
+  });
+  tr('days').forEach((v, k) =>
+    text(v, M + W, 1240 + k * (size + 4) + size / 2 + 6, 17, { color: MUT, align: 'right' }),
+  );
+
+  // totals
+  const gy = 1530,
+    gw = (W - 3 * 20) / 4;
+  d.totals.forEach(([value, label], i) => {
+    const left = M + i * (gw + 20);
+    box(left, gy, gw, 104, 16, SOFT);
+    text(value, left + 22, gy + 48, 34, { weight: 800, max: gw - 36 });
+    text(label, left + 22, gy + 82, 20, { color: MUT, max: gw - 36 });
+  });
+  footer(1);
+  return canvas;
+}
+
+function reportPage2(d, accent) {
+  const { canvas, x, M, W, MUT, box, text, heading, footer } = reportSheet(accent);
+  x.fillStyle = accent;
+  x.fillRect(0, 0, PAGE_W, 24);
   // lists of words
   const lists = (title, items, y, rows, color) => {
     heading(title, M, y, W);
@@ -143,41 +223,29 @@ function drawReport(d, accent) {
     }
     return end + 56;
   };
-  let y = lists(tr('reportNew'), d.words, 924, 5, REPORT_COLORS.learning);
-  y = lists(tr('reportHard'), d.hard, y, 2, REPORT_COLORS.bad);
-
-  // goals
-  const gy = Math.max(y - 20, 1500);
-  const gw = (W - 3 * 20) / 4;
-  d.totals.forEach(([value, label], i) => {
-    const left = M + i * (gw + 20);
-    box(left, gy, gw, 112, 16, SOFT);
-    text(value, left + 22, gy + 52, 34, { weight: 800, max: gw - 36 });
-    text(label, left + 22, gy + 86, 20, { color: MUT, max: gw - 36 });
-  });
-
-  x.fillStyle = LINE;
-  x.fillRect(M, PAGE_H - 92, W, 2);
-  text(tr('title'), M, PAGE_H - 50, 20, { weight: 700, color: accent });
-  text('temirkhansmagulov.github.io/Vocabulary-Learning', PAGE_W - M, PAGE_H - 50, 20, {
-    color: MUT,
-    align: 'right',
-    max: 700,
-  });
+  const y = lists(tr('reportNew'), d.words, 110, 18, REPORT_COLORS.learning);
+  lists(tr('reportHard'), d.hard, y, 6, REPORT_COLORS.bad);
+  footer(2);
   return canvas;
 }
 
-// A PDF file with the canvas as one A4 page. Written by hand, so the app needs no library.
-function canvasToPdf(canvas) {
-  const image = atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]),
-    draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q',
+// A PDF file with each canvas as one A4 page. Written by hand, so the app needs no library.
+function canvasToPdf(canvases) {
+  const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q',
+    pageAt = (i) => 3 + i * 3,
     objects = [
       '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I 5 0 R >> >> /Contents 4 0 R >>',
+      `<< /Type /Pages /Kids [${canvases.map((_, i) => pageAt(i) + ' 0 R').join(' ')}] /Count ${canvases.length} >>`,
+    ];
+  canvases.forEach((canvas, i) => {
+    const image = atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]),
+      n = pageAt(i);
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`,
       `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`,
       `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.length} >>\nstream\n${image}\nendstream`,
-    ];
+    );
+  });
   let out = '%PDF-1.4\n%\xff\xff\xff\xff\n';
   const starts = objects.map((o, i) => {
     const at = out.length;

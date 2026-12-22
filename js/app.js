@@ -58,19 +58,14 @@
       (a, b) => o.indexOf(a.set) - o.indexOf(b.set) || (setOf(a.set).shuffle !== false ? mixd(a.id) - mixd(b.id) : 0),
     );
   };
-  const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 }),
-    weekNew = () =>
-      Object.entries(L)
-        .filter(([d]) => wk(+d) === wk(T()))
-        .reduce((a, [, x]) => a + x.n, 0);
+  const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
   let view = 'today',
     q = [],
     done = 0,
     shown = null,
     sess = [],
-    mode = 'study',
+    mode = 'home', // home, study (kind: rev or new), sentences, check, test
     undo = null,
-    extra = 0,
     deck = null,
     drills = [],
     drill = null,
@@ -139,8 +134,6 @@
     showAll: '👁️',
     talk: '💬',
     test: '📝',
-    moreWords: '➕',
-    revise: '🔁',
     saveCheck: '💾',
     saveBackup: '⬇️',
     restore: '⬆️',
@@ -216,13 +209,21 @@
   function tasks() {
     const x = L[T()] || { n: 0, r: 0 },
       n = due().length,
-      can = Math.max(0, Math.min(opt.day - x.n, opt.day * 5 - weekNew(), freshAll().length)),
+      can = Math.max(0, Math.min(opt.day - x.n, freshAll().length)),
       hold = paused() && x.n < opt.day;
     return [
       [n === 0, n ? tr('taskRevise', n) : x.r ? tr('taskRevised') : tr('taskNothing')],
       [
         hold || can === 0,
-        hold ? tr('taskPaused') : can ? tr('taskLearn', can) : x.n >= opt.day ? tr('taskLearned') : tr('taskWeekFull'),
+        hold
+          ? tr('taskPaused')
+          : can
+            ? tr('taskLearn', can)
+            : !freshAll().length
+              ? tr('taskAllStarted')
+              : x.n
+                ? tr('taskLearned')
+                : tr('taskNoNew'),
       ],
       [!!x.u || talked(), x.u || talked() ? tr('taskUsed') : x.sn ? tr('taskUseOneMore') : tr('taskUse')],
     ];
@@ -232,7 +233,7 @@
     const x = L[T()],
       t = tasks();
     if (!learn().length) return;
-    const did = (x && (x.r + x.n >= 10 || x.u || (x.r && t[0][0]) || x.n >= opt.day)) || talked();
+    const did = (x && (x.r + x.n >= 10 || x.u || (x.r && t[0][0]) || (x.n && x.n >= opt.day))) || talked();
     if (did && !day().c) {
       day().c = 1;
       put('log', L);
@@ -259,7 +260,7 @@
   const praise = () => news.map((n) => `<div class="mile"><b>🏆 ${n[0]}</b>${n[1]}</div>`).join('');
   // Count the day and the milestones after every change on the Today page
   function credit() {
-    if (!learn().length || mode !== 'study') return;
+    if (!learn().length || mode === 'check' || mode === 'test') return;
     mark();
     reach();
   }
@@ -273,7 +274,7 @@
     const row = ([y, l], i) =>
       y
         ? `<li class="y"><i aria-hidden="true">✓</i><span>${l}<span class="sr">, ${tr('done')}</span></span></li>`
-        : `<li><button data-go="today"><i aria-hidden="true"></i><span><span aria-hidden="true">${icons[i]}</span> ${l}</span><span class="arr" aria-hidden="true">›</span></button></li>`;
+        : `<li><button data-do="${['rev', 'new', 'sentences'][i]}"><i aria-hidden="true"></i><span><span aria-hidden="true">${icons[i]}</span> ${l}</span><span class="arr" aria-hidden="true">›</span></button></li>`;
     const dot = (d, i) => {
       const y = counted(L[mon + i]);
       return `<span class="${y ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i>${y ? '✓' : ''}</i>${d}</span>`;
@@ -284,19 +285,28 @@
 
   // ---------- план на день
   const low = () => recent.length >= 20 && recent.reduce((a, b) => a + b, 0) / recent.length < 0.8;
-  const paused = () => due().length > 40 || low();
+  const paused = () => due().length > Math.max(40, opt.day * 8) || low();
+  // Back to the choice of what to do
   function build() {
-    const rev = due(),
-      room = paused() && !extra ? 0 : Math.max(0, Math.min(opt.day - day().n, opt.day * 5 - weekNew()) + extra),
-      fresh = freshAll().slice(0, Math.max(0, room));
     q = [];
     done = 0;
     sess = [];
     shown = null;
     undo = null;
-    mode = 'study';
-    for (const c of rev) q.push({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type', rate: 1 });
-    for (const c of fresh) q.push({ id: c.id, k: 'intro' });
+    mode = 'home';
+  }
+  // The learner chooses: revise words, learn new ones or make sentences. More than the daily plan is always possible.
+  function begin(what) {
+    build();
+    mode = what === 'sentences' ? what : 'study';
+    if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type', rate: 1 }));
+    if (what === 'new')
+      q = freshAll()
+        .slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3)
+        .map((c) => ({ id: c.id, k: 'intro' }));
+    if (mode === 'study' && !q.length) mode = 'home';
+    go('today');
+    if (view === 'today') scrollTo(0, 0);
   }
   function quick(set) {
     mode = 'check';
@@ -335,21 +345,22 @@
     const it = q[0],
       c = it && BY.get(it.id),
       total = done + q.length,
-      name = tr({ check: 'check', test: 'test', study: 'session' }[mode]);
+      name = tr({ check: 'check', test: 'test' }[mode] || 'session');
     const m = total
-      ? `<div class="meter"><span>${tr('counter', name, done, total)}</span><i><b style="width:${(done / total) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}</div>`
+      ? `<div class="meter"><span>${tr('counter', name, done, total)}</span><i><b style="width:${(done / total) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">✕</button></div>`
       : '';
     // A greeting before the first card and after the last one, so it doesn't distract during the lesson
     const hi =
-      mode === 'study' && !meeting() && (!it || !done)
+      mode === 'home' && !meeting()
         ? `<div class="hi"><p>${esc(tr('greeting', new Date().getHours(), opt.name))}</p>${opt.name === undefined ? `<button data-go="settings"><span class="em" aria-hidden="true">✏️</span> ${tr('askName')}</button>` : ''}</div>`
         : '';
     if (!it) {
-      if (mode === 'study' && learn().length) {
+      if ((mode === 'study' || mode === 'home') && learn().length) {
         mark();
         reach();
       }
-      $('st').innerHTML = hi + (meeting() ? '' : m) + finish();
+      $('st').innerHTML =
+        hi + (mode === 'home' || mode === 'sentences' ? '' : m) + (mode === 'sentences' ? sentences() : finish());
       news = [];
       credit();
       return;
@@ -361,7 +372,7 @@
       return `<small>${tr('inDays', n)}</small>`;
     };
     if (it.k === 'check')
-      h = `${kind('blue', '🤔', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="study">${tr('endCheck')}</button>`;
+      h = `${kind('blue', '🤔', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button>`;
     else if (it.k === 'intro')
       h = `${kind('learning', '✨', tr('newWord'))}${shown ? back(c) : front(c)}<button class="quiet" style="align-self:start" data-a="turn">${shown ? lab('showEnglish') : lab('showTranslation')}</button><div class="end" style="display:grid;gap:10px">${snd(c)}<p class="mut small"><span aria-hidden="true">🗣️</span> ${tr('repeatAloud')}</p><div class="g"><button class="pri" data-a="met">${tr('next')}${ARROW}</button><button data-a="knew">${lab('alreadyKnow')}</button></div></div>`;
     else if (it.k === 'flip')
@@ -381,33 +392,89 @@
   }
   // Before the very first lesson the app asks for a name and a colour
   const meeting = () =>
-    mode === 'study' &&
+    mode === 'home' &&
     !q.length &&
     opt.name === undefined &&
     !learn().length &&
     !day().n &&
     !Object.keys(checked).length;
   function finish() {
-    const d = day(),
-      n = due().length,
-      free = freshAll().length;
+    const d = day();
     if (mode === 'test') {
       const t = tests.at(-1);
-      return `<div class="card"><div class="pic" aria-hidden="true">${t.ok / t.of >= 0.8 ? '🏆' : '💪'}</div><p class="big">${tr('testScore', t.ok, t.of)}</p><p class="ru">${t.ok / t.of >= 0.8 ? tr('testGood') : tr('testBad')}</p>${t.miss.length ? `<p>${tr('testMistakes', `<span lang="en">${t.miss.map((id) => esc(BY.get(id)?.word ?? id)).join(', ')}</span>`)}</p>` : ''}<div class="end"><button class="pri" data-a="study">${tr('continue')}${ARROW}</button></div></div>`;
+      return `<div class="card"><div class="pic" aria-hidden="true">${t.ok / t.of >= 0.8 ? '🏆' : '💪'}</div><p class="big">${tr('testScore', t.ok, t.of)}</p><p class="ru">${t.ok / t.of >= 0.8 ? tr('testGood') : tr('testBad')}</p>${t.miss.length ? `<p>${tr('testMistakes', `<span lang="en">${t.miss.map((id) => esc(BY.get(id)?.word ?? id)).join(', ')}</span>`)}</p>` : ''}<div class="end"><button class="pri" data-a="home">${tr('continue')}${ARROW}</button></div></div>`;
     }
     const nx = freshAll()[0]?.set,
       s0 = nx != null && !checked[nx] ? nx : null,
       start = !learn().length && !d.n && !Object.keys(checked).length;
     if (meeting())
       return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
-    if (start && mode === 'study')
-      return `<div class="card"><div class="pic" aria-hidden="true">🤔</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', inSet(SETS[0].id).length, opt.day)}</p><div class="row end"><button class="pri" data-quick="${SETS[0].id}">${tr('startCheck')}${ARROW}</button><button data-a="study">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
+    if (start && mode === 'home')
+      return `<div class="card"><div class="pic" aria-hidden="true">🤔</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', inSet(SETS[0].id).length, opt.day)}</p><div class="row end"><button class="pri" data-quick="${SETS[0].id}">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
     if (mode === 'check')
-      return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', learn().filter((c) => P[c.id].known).length, opt.day)}</p><div class="end"><button class="pri" data-a="study">${tr('startLearning')}${ARROW}</button></div></div>`;
-    const ws = (sess.length ? [...new Set(sess)].map((id) => BY.get(id)) : fresh8()).slice(0, 6);
-    return `<div class="card">${start ? '' : `<p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>`}<p class="ru">${start ? tr('hello') : tasks().every((t) => t[0]) ? tr('allDone') : tr('sessionDone')}</p>${praise()}<p>${tr('todayTotal', d.n, d.r)} ${n ? tr('waiting', n) : ''} ${low() ? tr('pausedText') : ''}</p>
-  ${ws.length ? `<form id="own"><label>${tr('writeSentences')} <span lang="en">${ws.map((c) => esc(c.word)).join(', ')}</span><textarea id="txt" rows="4" lang="en"></textarea></label><p style="margin-top:8px"><button class="pri">${lab('saveCheck')}</button></p><p id="fix" class="note" style="white-space:pre-wrap;margin-top:10px" hidden></p></form>` : ''}
-  <div class="row end">${learn().length ? `<button class="out" data-a="talk">${lab('talk')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg></button>` : ''}${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${s0 != null ? `<button data-quick="${s0}">${tr('checkNext', setName(s0))}</button>` : ''}${!n && free ? `<button data-a="more">${lab('moreWords')}</button>` : ''}${n ? `<button class="pri" data-a="study">${lab('revise')}</button>` : ''}</div></div>`;
+      return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', learn().filter((c) => P[c.id].known).length, opt.day)}</p><div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
+    const top =
+      mode === 'study'
+        ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
+        : praise();
+    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}<div class="row more">${canTest() ? `<button data-a="test">${lab('test')}</button>` : ''}${s0 != null ? `<button data-quick="${s0}"><span class="em" aria-hidden="true">🤔</span> ${tr('checkNext', topicName(setOf(s0)))}</button>` : ''}</div>`;
+  }
+  // What to do today. Nothing here is locked: the order is only a suggestion
+  function choices() {
+    const x = day(),
+      n = due().length,
+      left = Math.min(opt.day - x.n, freshAll().length),
+      free = freshAll().length;
+    const card = (what, icon, name, note, state) =>
+      `<button class="pickme ${state}" ${state === 'off' ? 'disabled' : `data-do="${what}"`}><span class="tic" aria-hidden="true">${icon}</span><span><b>${name}</b><span>${note}</span></span><span class="arr" aria-hidden="true">${state === 'off' ? '' : '›'}</span></button>`;
+    const list = [
+      card(
+        'rev',
+        '🔁',
+        tr('doRevise'),
+        n ? tr('waitingWords', n) : tr(x.r ? 'reviseDone' : 'reviseNothing'),
+        n ? 'go' : 'off',
+      ),
+      card(
+        'new',
+        '✨',
+        tr('doNew'),
+        !free
+          ? tr('taskAllStarted')
+          : left > 0
+            ? paused()
+              ? tr('reviseFirst')
+              : tr('newLeft', left)
+            : tr(x.n ? 'newDone' : 'newExtra', x.n),
+        !free ? 'off' : left > 0 && !n ? 'go' : '',
+      ),
+      card(
+        'sentences',
+        '✍️',
+        tr('doSentences'),
+        !learn().length ? tr('learnFirst') : x.u ? tr('sentencesDone') : tr('sentencesNote'),
+        !learn().length ? 'off' : !n && left <= 0 && !x.u ? 'go' : '',
+      ),
+    ];
+    return `<div class="picks">${list.join('')}</div>`;
+  }
+  // Own sentences: a few words to use, another few on request
+  let wordsFrom = 0,
+    draft = ''; // typed but not saved yet
+  function sentences() {
+    const pool = [
+        ...new Map(
+          [...sess.map((id) => BY.get(id)).filter((c) => c && P[c.id]), ...fresh8(40), ...learn()].map((c) => [
+            c.id,
+            c,
+          ]),
+        ).values(),
+      ],
+      size = 6,
+      start = wordsFrom * size >= pool.length ? (wordsFrom = 0) : wordsFrom * size,
+      ws = pool.slice(start, start + size),
+      past = sents.slice(-5).reverse();
+    return `<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">${kind('active', '✍️', tr('doSentences'))}<button class="quiet" data-a="home" aria-label="${tr('leave')}">✕</button></div><p>${tr('writeSentences')}</p><div class="row">${ws.map((c) => `<button class="sw" data-say="${esc(c.word)}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk" aria-hidden="true">🔊</span></button>`).join('')}</div>${pool.length > size ? `<button class="quiet" style="justify-self:start;align-self:start" data-a="otherWords"><span aria-hidden="true">🔀</span> ${tr('otherWords')}</button>` : ''}<form id="own" style="display:grid;gap:10px"><textarea id="txt" rows="5" lang="en" aria-label="${tr('yourSentences')}" placeholder="${tr('yourSentences')}">${esc(draft)}</textarea><div class="row"><button class="pri">${lab('saveCheck')}</button><button type="button" class="out" data-a="talk">${lab('talk')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8"/></svg></button></div><p id="fix" class="note" style="white-space:pre-wrap" hidden></p></form>${past.length ? `<details><summary>${tr('pastSentences')}</summary>${past.map((x) => `<p lang="en" class="note" style="margin-top:8px;white-space:pre-wrap">${esc(x.t)}</p>`).join('')}</details>` : ''}</div>`;
   }
   function answer(a) {
     const it = q[0],
@@ -505,6 +572,7 @@
     sents.push({ d: T(), t });
     sents = sents.slice(-300);
     put('sents', sents);
+    draft = '';
     const hit = learn().filter((c) => usedInText(t, c));
     for (const c of hit) used[c.id] ??= T();
     put('used', used);
@@ -559,11 +627,11 @@
       fix.textContent = base + ' ' + tr('checkFailed');
     }
   }
-  const fresh8 = () =>
+  const fresh8 = (n = 8) =>
     learn()
       .filter((c) => !used[c.id] && !P[c.id].known)
       .sort((a, b) => P[b.id].last - P[a.id].last)
-      .slice(0, 8);
+      .slice(0, n);
   function talk() {
     const ws = fresh8();
     let o = {};
@@ -1026,6 +1094,107 @@
       hard: s.hard.map((c) => c.word).join(', '),
     });
   }
+  // ---------- history and calendar, shared by the Progress page and the report
+  let period = 'week',
+    calendarBack = 0;
+  const dateOf = (t) => new Date(t * 864e5), // day numbers are dates in UTC
+    say = (t, o) => dateOf(t).toLocaleDateString(language === 'en' ? 'en-GB' : language, { ...o, timeZone: 'UTC' }),
+    monday = (t) => t - ((t + 3) % 7),
+    answersOn = (t) => (L[t] ? L[t].n + L[t].r : 0),
+    levelOf = (n) => (!n ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 : 4);
+  // The last bars: { label, second, n, r } for days, weeks or months
+  function historyBars(unit, count) {
+    const t = T(),
+      bars = [];
+    const sum = (from, to) => {
+      let n = 0,
+        r = 0;
+      for (let i = from; i < to; i++) {
+        n += L[i]?.n || 0;
+        r += L[i]?.r || 0;
+      }
+      return { n, r };
+    };
+    for (let i = count - 1; i >= 0; i--) {
+      if (unit === 'day')
+        bars.push({
+          label: say(t - i, { day: 'numeric' }),
+          second: i === count - 1 || dateOf(t - i).getUTCDate() === 1 ? say(t - i, { month: 'short' }).slice(0, 3) : '',
+          ...sum(t - i, t - i + 1),
+        });
+      else if (unit === 'week') {
+        const m = monday(t) - i * 7,
+          before = dateOf(m - 7);
+        bars.push({
+          label: say(m, { day: 'numeric' }),
+          second:
+            i === count - 1 || before.getUTCMonth() !== dateOf(m).getUTCMonth()
+              ? say(m, { month: 'short' }).slice(0, 3)
+              : '',
+          ...sum(m, m + 7),
+        });
+      } else {
+        const d = dateOf(t),
+          from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1) / 864e5,
+          to = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i + 1, 1) / 864e5;
+        bars.push({
+          label: say(from, { month: 'short' }).slice(0, 3),
+          second: i === count - 1 || dateOf(from).getUTCMonth() === 0 ? String(dateOf(from).getUTCFullYear()) : '',
+          ...sum(from, to),
+        });
+      }
+    }
+    return bars;
+  }
+  // Weeks as columns, Monday at the top. back: how many pages earlier
+  function calendar(count, back = 0) {
+    const last = monday(T()) - back * count * 7;
+    const cols = Array.from({ length: count }, (_, i) => {
+      const m = last - (count - 1 - i) * 7,
+        first = [0, 1, 2, 3, 4, 5, 6].find((d) => m + d <= T() && dateOf(m + d).getUTCDate() === 1);
+      return {
+        month: i === 0 || first !== undefined ? say(m + (i === 0 ? 0 : first), { month: 'short' }).slice(0, 3) : '',
+        days: [0, 1, 2, 3, 4, 5, 6].map((d) => {
+          const t = m + d;
+          return t > T()
+            ? null
+            : { t, day: dateOf(t).getUTCDate(), level: Math.max(levelOf(answersOn(t)), counted(L[t]) ? 1 : 0) };
+        }),
+      };
+    });
+    // no room for two names side by side
+    if (cols.slice(1, 3).some((w) => w.month)) cols[0].month = '';
+    return cols;
+  }
+  function historySection() {
+    const bars = historyBars(period, 12),
+      most = Math.max(1, ...bars.map((b) => b.n + b.r)),
+      total = bars.reduce((a, b) => a + b.n + b.r, 0);
+    return `<section><h2>${tr('history')}</h2><div class="seg small" style="margin-bottom:14px">${['day', 'week', 'month'].map((k) => `<button data-period="${k}" aria-pressed="${period === k}">${tr('periods')[k]}</button>`).join('')}</div><div class="hist" role="img" aria-label="${tr('historyLabel', total)}">${bars
+      .map((b) => {
+        const all = b.n + b.r;
+        return `<div><span class="num">${all || ''}</span><i style="height:${(all / most) * 120}px"><u style="height:${all ? (b.n / all) * 100 : 0}%"></u></i><span>${b.label}</span><span>${b.second}</span></div>`;
+      })
+      .join(
+        '',
+      )}</div><p class="legend small mut"><i class="l-r"></i>${tr('reportRevised')} <i class="l-n"></i>${tr('newWords')}</p></section>`;
+  }
+  function calendarSection() {
+    const weeksShown = 15,
+      cols = calendar(weeksShown, calendarBack),
+      first = Math.min(...Object.keys(L).map(Number), T());
+    const cell = (x) =>
+      x
+        ? `<button class="c${x.level} ${x.t === T() ? 'now' : ''}" data-day="${x.t}" tabindex="-1">${x.day}</button>`
+        : '<span></span>';
+    return `<section><h2>${tr('calendar')}</h2><div class="cal" role="group" aria-label="${tr('calendar')}">${cols.map((w) => `<div><span class="mon">${w.month}</span>${w.days.map(cell).join('')}</div>`).join('')}<div class="wdays"><span class="mon"></span>${tr(
+      'days',
+    )
+      .map((d) => `<span>${d}</span>`)
+      .join(
+        '',
+      )}</div></div><div class="row" style="justify-content:space-between;margin-top:10px"><div><button class="quiet" data-a="earlier" ${cols[0].days[0].t > first ? '' : 'disabled'}>‹ ${tr('earlier')}</button>${calendarBack ? `<button class="quiet" data-a="later">${tr('later')} ›</button>` : ''}</div><p class="legend small mut">${tr('fewer')} <i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i> ${tr('moreNumber')}</p></div><p class="tip"><span aria-hidden="true">👆</span> ${tr('tapDay')}</p></section>`;
+  }
   function progress() {
     if (learn().length) mark();
     const s = stats(),
@@ -1033,7 +1202,7 @@
       bk = get('backup', 0);
     $('pg').innerHTML =
       `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue"><span aria-hidden="true">📅</span><b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning"><span aria-hidden="true">✨</span><b>${s.n}</b>${tr('newWords')}</div><div class="s-learned"><span aria-hidden="true">🎯</span><b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-active"><span aria-hidden="true">📝</span><b>${tests.length ? tests.at(-1).ok + '/' + tests.at(-1).of : '–'}</b>${tr('lastTest')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button><button data-a="test" ${canTest() ? '' : 'disabled'}>${lab('test')}</button></div><p class="mut small" style="margin-top:8px">${tr('testRule')}</p></section>
-  <section><h2>${tr('stages')}</h2>${STAGES.slice(1)
+  ${historySection()}${calendarSection()}<section><h2>${tr('stages')}</h2>${STAGES.slice(1)
     .map(
       (x) =>
         `<div class="bar">${chip(x)}<i class="c-${x}" style="width:${(s.by(x) / mx) * 100}%"></i><b>${s.by(x)}</b></div>`,
@@ -1050,7 +1219,7 @@
   <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(language === 'en' ? 'en-GB' : language)) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
   }
   // ---------- report: js/report.js draws it, here are the numbers
-  function reportCanvas() {
+  function reportPages() {
     const drilled = drills
       .filter((x) => T() - x.d < 7)
       .reduce((a, x) => ({ ok: a.ok + x.ok, of: a.of + x.of }), { ok: 0, of: 0 });
@@ -1084,6 +1253,8 @@
           .filter((c) => !P[c.id].known && t - P[c.id].at < 7)
           .map(item),
         hard: s.hard.map(item),
+        history: historyBars(T() - Math.min(...Object.keys(L).map(Number), T()) < 84 ? 'week' : 'month', 12),
+        calendar: calendar(26),
         totals: [
           [s.n + s.r, tr('reportAnswers')],
           [learn().length, tr('reportStarted')],
@@ -1097,10 +1268,10 @@
   function reportPage() {
     $('pg').innerHTML =
       `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button><button data-a="print">${lab('print')}</button><button data-a="report">${lab('sendText')}</button></div><div id="sheet"></div></section>`;
-    const sheet = reportCanvas();
-    sheet.setAttribute('role', 'img');
-    sheet.setAttribute('aria-label', report());
-    $('sheet').append(sheet);
+    const pages = reportPages();
+    pages[0].setAttribute('role', 'img');
+    pages[0].setAttribute('aria-label', report());
+    $('sheet').append(...pages);
   }
   // On paper the progress and report pages become the designed report, however printing was started
   addEventListener('beforeprint', () => {
@@ -1108,7 +1279,7 @@
       use = SETS.length && (page === 'progress' || page === 'report');
     document.body.classList.toggle('printing', !!use);
     $('print').hidden = !use;
-    $('print').replaceChildren(...(use ? [reportCanvas()] : []));
+    $('print').replaceChildren(...(use ? reportPages() : []));
   });
   addEventListener('afterprint', () => {
     document.body.classList.remove('printing');
@@ -1140,7 +1311,7 @@
   <section><h2><span aria-hidden="true">🌐</span> ${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
     .join('')}</div></section>
-  <section><h2><span aria-hidden="true">🎯</span> ${tr('plan')}</h2><label>${tr('perDay')}<select id="perday">${[3, 4, 5, 6, 8, 10].map((n) => `<option ${n === opt.day ? 'selected' : ''}>${n}`).join('')}</select></label><p class="mut small" style="margin-top:8px">${tr('planText', opt.day * 5)}</p></section>`;
+  <section><h2><span aria-hidden="true">🎯</span> ${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p></section>`;
   }
   function help() {
     $('pg').innerHTML =
@@ -1153,10 +1324,11 @@
     document.title = tr('title');
     document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = tr(e.dataset.t)));
     document.querySelector('nav').setAttribute('aria-label', tr('sections'));
-    $('lang').innerHTML = Object.entries(LANGUAGES)
-      .map(([k, name]) => `<option value="${k}" title="${name}" ${k === language ? 'selected' : ''}>${k.toUpperCase()}`)
-      .join('');
-    $('lang').setAttribute('aria-label', tr('language'));
+    $('lang').textContent = language.toUpperCase();
+    const all = Object.keys(LANGUAGES),
+      next = LANGUAGES[all[(all.indexOf(language) + 1) % all.length]];
+    $('lang').setAttribute('aria-label', `${tr('language')}: ${LANGUAGES[language]} → ${next}`);
+    $('lang').title = `${LANGUAGES[language]} → ${next}`;
     document.querySelectorAll('[data-label]').forEach((e) => {
       e.setAttribute('aria-label', tr(e.dataset.label));
       e.title = tr(e.dataset.label);
@@ -1250,6 +1422,23 @@
       toast(tr('copyFailed'));
     }
   }
+  function setLanguage(value) {
+    if (!SETS.length) opt = load('opt', {});
+    opt.lang = value;
+    drill = null;
+    put('opt', opt);
+    applyLanguage();
+    if (!SETS.length) return;
+    show();
+  }
+  function setPerDay(n) {
+    opt.day = Math.min(200, Math.max(0, Math.round(n) || 0));
+    put('opt', opt);
+    if ($('perday')) {
+      $('perday').value = opt.day;
+      $('perdaynote').innerHTML = tr('planText', opt.day);
+    }
+  }
   const act = {
     reload() {
       location.reload();
@@ -1321,15 +1510,37 @@
       put('recent', recent);
       today();
     },
-    study() {
-      extra = 0;
+    home() {
       build();
       go('today');
-    },
-    more() {
-      extra += 3 + Math.max(0, day().n - opt.day - extra, weekNew() - opt.day * 5 - extra);
-      build();
       today();
+      scrollTo(0, 0);
+    },
+    otherWords() {
+      wordsFrom++;
+      today();
+    },
+    lang() {
+      const all = Object.keys(LANGUAGES);
+      setLanguage(all[(all.indexOf(language) + 1) % all.length]);
+    },
+    less() {
+      setPerDay(opt.day - 1);
+    },
+    plus() {
+      setPerDay(opt.day + 1);
+    },
+    earlier() {
+      calendarBack++;
+      const y = scrollY;
+      progress();
+      scrollTo(0, y);
+    },
+    later() {
+      calendarBack = Math.max(0, calendarBack - 1);
+      const y = scrollY;
+      progress();
+      scrollTo(0, y);
     },
     test,
     talk,
@@ -1405,7 +1616,7 @@
     },
     async pdf() {
       const name = `English-report-${new Date().toLocaleDateString('sv')}.pdf`,
-        file = new File([canvasToPdf($('sheet').firstChild)], name, { type: 'application/pdf' }),
+        file = new File([canvasToPdf([...$('sheet').children])], name, { type: 'application/pdf' }),
         shares = navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches;
       if ((await send('', file)) && !shares) toast('✅ ' + tr('pdfSaved'));
     },
@@ -1441,10 +1652,25 @@
       if (card && !e.target.closest('a,input,textarea') && !String(getSelection())) act[card.dataset.tap]();
       return;
     }
-    if (!SETS.length && b.dataset.a !== 'reload') return;
+    if (!SETS.length && !['reload', 'lang'].includes(b.dataset.a)) return;
     const d = b.dataset;
     if (d.say) speak(d.say, d.slow || (slow && view.startsWith('sounds')) ? 0.55 : 0.95);
-    else if (d.pick) pick(+d.pick);
+    else if (d.do) begin(d.do);
+    else if (d.day)
+      toast(
+        tr(
+          'dayInfo',
+          say(+d.day, { weekday: 'long', day: 'numeric', month: 'long' }),
+          L[d.day]?.n || 0,
+          L[d.day]?.r || 0,
+        ),
+      );
+    else if (d.period) {
+      period = d.period;
+      const y = scrollY;
+      progress();
+      scrollTo(0, y);
+    } else if (d.pick) pick(+d.pick);
     else if (d.drill) startDrill(d.drill);
     else if (d.sound) openSound(d.sound);
     else if (d.opt) {
@@ -1472,7 +1698,7 @@
       put('opt', opt);
       build();
       show();
-      toast(tr('topicChosen'));
+      toast('📌 ' + tr('topicChosen'));
     } else if (d.a) act[d.a](b);
   });
   // Swipe between the cards of a deck
@@ -1519,6 +1745,7 @@
     }
   });
   document.addEventListener('input', (e) => {
+    if (e.target.id === 'txt') draft = e.target.value;
     if (e.target.id === 'f-q') {
       filters.q = e.target.value;
       shownRows = 60;
@@ -1536,18 +1763,8 @@
     } else if (t.id === 'jump') {
       $('r-' + t.value)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       t.value = '';
-    } else if (t.id === 'lang') {
-      if (!SETS.length) opt = load('opt', {});
-      opt.lang = t.value;
-      drill = null;
-      put('opt', opt);
-      applyLanguage();
-      if (SETS.length) show();
     } else if (t.id === 'perday') {
-      opt.day = +t.value;
-      put('opt', opt);
-      build();
-      show();
+      setPerDay(+t.value);
     } else if (t.id === 'file') {
       const f = t.files[0];
       if (!f) return;
@@ -1583,7 +1800,6 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && SETS.length && opened !== T()) {
       opened = T();
-      extra = 0;
       build();
       show();
     }
@@ -1595,7 +1811,13 @@
     opt = load('opt', {});
     applyLanguage();
     applyLook();
-    $('st').innerHTML = `<div class="card"><p class="ru">${tr('loading')}</p></div>`;
+    // Usually this takes a moment, so the message appears only on a slow connection
+    const slowly = setTimeout(
+      () =>
+        ($('st').innerHTML =
+          `<div class="wait" role="status"><i aria-hidden="true"></i><p>${esc(tr('greeting', new Date().getHours(), opt.name))}</p><p class="small">${tr('loading')}</p></div>`),
+      600,
+    );
     try {
       const res = await fetch('content.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
@@ -1612,14 +1834,15 @@
         last.set(key, c);
       }
     } catch {
+      clearTimeout(slowly);
       $('st').innerHTML =
         `<div class="card"><p class="ru">${tr('notLoaded')}</p><p>${tr('notLoadedText')}</p><div class="end"><button class="pri" data-a="reload">${tr('tryAgain')}</button></div></div>`;
       return;
     }
+    clearTimeout(slowly);
     read();
     scan();
     build();
-    if (!learn().length && !Object.keys(checked).length) q = [];
     history.scrollRestoration = 'manual';
     const route = location.hash.slice(1) || 'today';
     view = exists(route) ? route : 'today';
