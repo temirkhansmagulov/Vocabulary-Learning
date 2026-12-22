@@ -1,12 +1,13 @@
 // The app itself: screens, sessions and buttons. Content comes from content.json (see README).
 {
-  let SETS = [],
-    LEVELS = [],
+  let COURSES = [], // { id, name, levels, sets, words, own, exported }, the built-in one first
+    SETS = [], // topics of all courses
     WORDS = [],
     SOUNDS = {},
     SYNONYMS = [],
     BY = new Map(),
-    PREVIOUS = new Map(); // card id -> the earlier card with the same spelling
+    PREVIOUS = new Map(), // card id -> the earlier card with the same spelling
+    LINKS = new Map(); // card id -> ids of identical words in different courses, they share progress
 
   const $ = (i) => document.getElementById(i),
     esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -19,7 +20,7 @@
       return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5);
     },
     wk = (d) => Math.floor((d + 3) / 7);
-  let P, L, used, recent, diary, opt, checked, miles, begun;
+  let P, L, used, recent, diary, opt, checked, miles, begun, apart, names;
   function read() {
     P = get('p', {});
     L = get('log', {});
@@ -30,6 +31,9 @@
     checked = get('checked', {});
     miles = get('miles', {});
     begun = get('begun', {});
+    apart = get('apart', []);
+    names = get('names', {});
+    share();
     drills = get('drills', []);
   }
   const mixd = (w) => {
@@ -37,41 +41,85 @@
     for (const k of w) h = (h * 31 + k.charCodeAt(0)) % 9973;
     return h;
   };
+  const spread = (id) => (mixd(id) % 11) / 11; // words learned together don't all come back on one day
   const setOf = (id) => SETS.find((s) => s.id === id),
-    topicName = (s) => s.name[language] ?? s.name.en,
+    courseOf = (id) => COURSES.find((c) => c.id === id),
+    nameOf = (x) => (typeof x.name === 'string' ? x.name : (x.name[language] ?? x.name.en)),
+    topicName = (s) => nameOf(s) || nameOf(courseOf(s.course)),
     setName = (id) => topicName(setOf(id));
-  // ---------- learning goals: opt.levels and opt.topics. Without them everything is chosen.
-  const canChoose = () => LEVELS.filter((l) => l.choose).map((l) => l.id),
-    myLevels = () => canChoose().filter((l) => !opt.levels || opt.levels.includes(l)),
-    myTopics = () => {
-      const a = (opt.topics || []).filter((id) => setOf(id));
+  // ---------- identical words of different courses: every one of them has the same progress
+  const linked = (id) => LINKS.get(id) || [id];
+  function setP(id, value) {
+    for (const x of linked(id)) P[x] = value;
+  }
+  function setBegun(id, value) {
+    for (const x of linked(id))
+      if (value) begun[x] = value;
+      else delete begun[x];
+    put('begun', begun);
+  }
+  // After courses or progress change: the card with more reviews gives its progress to the others
+  function share() {
+    for (const ids of new Set(LINKS.values())) {
+      const best = ids.map((id) => P[id]).reduce((x, y) => (!x || (y && y.n > x.n) ? y : x), undefined);
+      if (best) for (const id of ids) P[id] = best;
+      for (const store of [used, begun]) {
+        const has = ids.find((id) => store[id]);
+        if (has) for (const id of ids) store[id] = store[has];
+      }
+    }
+  }
+  // One card of the group is used for learning: the first one that fits the goals, and later the first one in the list
+  const leads = (c) => {
+    const ids = LINKS.get(c.id);
+    if (!ids) return true;
+    const own = ids.map((id) => BY.get(id)).filter(Boolean);
+    return ((P[c.id] ? null : own.find(fits)) || own[0]) === c;
+  };
+
+  // ---------- learning goals: opt.courses = { [course]: { on, levels, topics } }.
+  // Without levels or topics everything in the course is chosen. New courses are off until they are ticked.
+  const goal = (k) => opt.courses?.[k] || { on: k === MAIN },
+    isOn = (k) => !!goal(k).on,
+    onCourses = () => COURSES.filter((c) => isOn(c.id));
+  function setGoal(k, change) {
+    opt.courses = { ...opt.courses, [k]: { ...goal(k), ...change } };
+    put('opt', opt);
+  }
+  const canChoose = (k) =>
+      courseOf(k)
+        .levels.filter((l) => l.choose)
+        .map((l) => l.id),
+    myLevels = (k) => canChoose(k).filter((l) => !goal(k).levels || goal(k).levels.includes(l)),
+    myTopics = (k) => {
+      const a = (goal(k).topics || []).filter((id) => setOf(id));
       return a.length ? a : null; // null: all topics
     },
-    levelRank = (c) => LEVELS.findIndex((l) => l.id === c.level);
+    levelRank = (c) => courseOf(c.course).levels.findIndex((l) => l.id === c.level);
   function levelFits(c) {
-    const l = LEVELS.find((x) => x.id === c.level),
+    if (!c.level) return true;
+    const l = courseOf(c.course).levels.find((x) => x.id === c.level),
       as = l?.choose ? l.id : l?.with; // a level that can't be chosen yet is taught with another one
-    return myLevels().includes(as);
+    return myLevels(c.course).includes(as);
   }
-  const topicFits = (c) => !myTopics() || myTopics().includes(c.set),
-    fits = (c) => levelFits(c) && topicFits(c),
-    waiting = () => WORDS.filter((c) => !P[c.id] && fits(c));
-  function toggleLevel(id) {
-    const now = myLevels(),
+  const topicFits = (c) => !myTopics(c.course) || myTopics(c.course).includes(c.set),
+    fits = (c) => isOn(c.course) && levelFits(c) && topicFits(c),
+    waiting = () => WORDS.filter((c) => !P[c.id] && fits(c) && leads(c));
+  function toggleCourse(k) {
+    if (isOn(k) && onCourses().length === 1) return toast(tr('oneCourse'));
+    setGoal(k, { on: !isOn(k) });
+  }
+  function toggleLevel(k, id) {
+    const now = myLevels(k),
       next = now.includes(id) ? now.filter((l) => l !== id) : [...now, id];
     if (!next.length) return toast(tr('oneLevel'));
-    opt.levels = canChoose().filter((l) => next.includes(l));
-    goalsChanged();
+    setGoal(k, { levels: canChoose(k).filter((l) => next.includes(l)) });
   }
   // "All topics" is one choice of its own: the first topic ticked replaces it, unticking the last one brings it back
-  function toggleTopic(id) {
-    const now = myTopics() || [],
+  function toggleTopic(k, id) {
+    const now = myTopics(k) || [],
       next = !id ? [] : now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
-    opt.topics = next.length && next.length < SETS.length ? next : undefined;
-    goalsChanged();
-  }
-  function goalsChanged() {
-    put('opt', opt);
+    setGoal(k, { topics: next.length && next.length < courseOf(k).sets.length ? next : undefined });
   }
   // The weekly goal can change, and weeks that are over keep the goal they had
   const goalOf = (week) => {
@@ -90,11 +138,15 @@
     const p = P[before.id];
     return p ? !p.known && T() - p.at < 7 : fits(before);
   };
-  // New words: easier levels first, topics mixed
-  const freshAll = () =>
-    waiting()
-      .filter((c) => !tooEarly(c))
-      .sort((a, b) => stepOf(b.id) - stepOf(a.id) || levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id));
+  // New words come from every ticked course in turn. Built-in course: easier levels first, topics mixed.
+  // The learner's own courses: levels, then the order of the file.
+  const inOrder = (a, b) =>
+    levelRank(a) - levelRank(b) || (courseOf(a.course).own ? a.n - b.n : mixd(a.id) - mixd(b.id));
+  function freshAll() {
+    const all = waiting().filter((c) => !tooEarly(c)),
+      lists = onCourses().map((k) => all.filter((c) => c.course === k.id).sort(inOrder));
+    return inTurn(lists).sort((a, b) => stepOf(b.id) - stepOf(a.id));
+  }
   // How many steps of the lesson a new word has finished
   const stepOf = (id) => begun[id]?.k || 0;
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
@@ -113,7 +165,7 @@
     drills = [],
     drill = null,
     slow = false;
-  const learn = () => WORDS.filter((c) => P[c.id]),
+  const learn = () => WORDS.filter((c) => P[c.id] && leads(c)),
     due = () =>
       learn()
         .filter((c) => P[c.id].due <= T())
@@ -196,7 +248,7 @@
   } catch {}
   const plain = (c) => c.example.replace(/[\[\]]/g, '');
   const snd = (c) =>
-    `<div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button data-say="${esc(c.word)}" data-slow="1">${lab('slower')}</button><button data-say="${esc(plain(c))}">${lab('example')}</button></div>`;
+    `<div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button data-say="${esc(c.word)}" data-slow="1">${lab('slower')}</button>${c.example ? `<button data-say="${esc(plain(c))}">${lab('example')}</button>` : ''}</div>`;
 
   // Emoji that show what a button does. Screen readers skip them.
   const EMOJI = {
@@ -229,6 +281,13 @@
     practiseAgain: '🔁',
     practice: '🎯',
     needIdeas: '💡',
+    importWords: '➕',
+    importHere: '➕',
+    chooseFile: '📂',
+    exportCourse: '⬇️',
+    copyCourse: '📑',
+    seeWords: '📚',
+    dropCourse: '🗑️',
     edit: '✏️',
     remove: '🗑️',
     startCheck: '🤔',
@@ -245,17 +304,23 @@
     kind = (color, icon, text) => `<p class="kind k-${color}"><span aria-hidden="true">${icon}</span> ${text}</p>`,
     tip = (text) => `<p class="tip"><span aria-hidden="true">👆</span> ${text}</p>`;
 
-  // ---------- части карточки
+  // ---------- части карточки. Words from the learner's own lists may have no transcription, example or definition.
+  const ipaPos = (c) =>
+    `${c.ipa ? `/${esc(c.ipa)}/ ` : ''}${c.pos ? `<span class="small">${tr('pos')[c.pos]}</span>` : ''}`;
+  const defined = (c) => (c.definition ? `<p lang="en">${esc(c.definition)}</p>` : ''),
+    noted = (c) => (c.note ? `<p class="note small">${esc(c.note)}</p>` : ''),
+    exampled = (c) =>
+      c.example
+        ? `<div><p class="sent" lang="en">${cz(c, 1)}</p>${c.exampleRu ? `<p class="mut">${esc(c.exampleRu)}</p>` : ''}</div>`
+        : '';
   const pic = (c) => (c.picture ? `<div class="pic" aria-hidden="true">${c.picture}</div>` : ''),
-    en = (c) =>
-      `<div lang="en"><p class="big">${esc(c.word)}</p><p class="ipa">/${esc(c.ipa)}/ <span class="small" lang="ru">${tr('pos')[c.pos]}</span></p></div>`;
+    en = (c) => `<div lang="en"><p class="big">${esc(c.word)}</p><p class="ipa">${ipaPos(c)}</p></div>`;
   const cz = (c, open) =>
     esc(c.example).replace(/\[(.+?)\]/, (_, w) =>
       open ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
     );
   // The two sides of a card in a deck
-  const front = (c) =>
-    `${pic(c)}${en(c)}<p lang="en">${esc(c.definition)}</p><p class="sent" lang="en">${cz(c, 1)}</p>`;
+  const front = (c) => `${pic(c)}${en(c)}${defined(c)}${c.example ? `<p class="sent" lang="en">${cz(c, 1)}</p>` : ''}`;
   const back = (c) => `${pic(c)}<p class="ru">${esc(c.russian)}</p><p class="sent">${esc(c.exampleRu)}</p>`;
   // Other cards with the same spelling. In lessons only meanings the learner has already started, as plain text;
   // while browsing all of them, as buttons.
@@ -266,14 +331,14 @@
         const key = x.word.toLowerCase();
         sameSpelling.set(key, [...(sameSpelling.get(key) || []), x]);
       }
-    return sameSpelling.get(c.word.toLowerCase()).filter((x) => x.id !== c.id);
+    return sameSpelling.get(c.word.toLowerCase()).filter((x) => !linked(c.id).includes(x.id));
   };
   const otherMeanings = (c, browsing) => {
     const list = siblings(c).filter((x) => browsing || P[x.id]);
     if (!list.length) return '';
-    const sound = (x) => (x.ipa === c.ipa ? '' : tr('soundsDifferent', esc(x.ipa)));
+    const sound = (x) => (!x.ipa || !c.ipa || x.ipa === c.ipa ? '' : tr('soundsDifferent', esc(x.ipa)));
     const line = (x) =>
-      `<b lang="en">${esc(x.word)}</b> <span class="mut">${tr('pos')[x.pos]}</span> ${esc(x.russian)}${sound(x)}`;
+      `<b lang="en">${esc(x.word)}</b> <span class="mut">${tr('pos')[x.pos] || ''}</span> ${esc(x.russian)}${sound(x)}`;
     return `<div class="other small"><p class="mut">${tr('otherMeaning', list.length)}</p>${list
       .map((x) =>
         browsing
@@ -283,7 +348,7 @@
       .join('')}</div>`;
   };
   const full = (c) =>
-    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${esc(c.note)}</p>${otherMeanings(c)}`;
+    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}${noted(c)}${otherMeanings(c)}`;
 
   // ---------- задачи дня, неделя, достижения
   const counted = (x) => !!x && (x.c || x.r + x.n >= 10);
@@ -330,7 +395,12 @@
   }
   const GOALS = [
     ['s', [10, 25, 50, 100, 250, 500, 1000], solid, (n) => tr('goalLearned', n)],
-    ['u', [10, 25, 50, 100, 250, 500], () => Object.keys(used).length, (n) => tr('goalActive', n)],
+    [
+      'u',
+      [10, 25, 50, 100, 250, 500],
+      () => WORDS.filter((c) => used[c.id] && leads(c)).length,
+      (n) => tr('goalActive', n),
+    ],
     [
       'w',
       [1, 4, 12, 24, 52],
@@ -395,11 +465,35 @@
     muted = false;
   }
   // Starts one of the four modes: rev, new, speed or hard. More than the daily plan is always possible.
-  function begin(what) {
+  // How many words wait for review in each course. A word in two courses counts in both.
+  function dueByCourse() {
+    const list = due();
+    return COURSES.map((k) => [
+      k,
+      list.filter((c) => linked(c.id).some((id) => BY.get(id)?.course === k.id)).length,
+    ]).filter(([, n]) => n);
+  }
+  function askReview() {
+    const row = (id, name, n) =>
+      `<button class="lrow topic" data-review="${esc(id)}"><span><b>${esc(name)}</b><span class="mut small">${tr('waitingWords', n)}</span></span></button>`;
+    $('sheetbox').innerHTML =
+      `<h2>${tr('whichReview')}</h2><div class="lrows">${row('', tr('allCourses'), due().length)}${dueByCourse()
+        .map(([k, n]) => row(k.id, nameOf(k), n))
+        .join(
+          '',
+        )}</div><div class="row" style="margin-top:14px"><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  // course: only the words of this course, '' for all; without it the learner is asked if there is a choice
+  function begin(what, course) {
+    if (what === 'rev' && course === undefined && dueByCourse().length > 1) return askReview();
     if (what === 'new' && !freshAll().length) return go('goals');
     build();
     mode = 'study';
-    if (what === 'rev') q = due().map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type' }));
+    if (what === 'rev')
+      q = due()
+        .filter((c) => !course || linked(c.id).some((id) => BY.get(id)?.course === course))
+        .map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type' }));
     if (what === 'hard') startHard();
     if (what === 'speed' && learn().length >= SPEED.needs) speed = { ready: false };
     if (what === 'new') startLesson(freshAll().slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3));
@@ -413,23 +507,19 @@
     build();
     const seen = (c) => checked['w:' + c.id];
     if (set) {
-      const all = WORDS.filter((c) => c.set === set && !P[c.id]),
+      const all = inSet(set).filter((c) => !P[c.id]),
         mine = all.filter(levelFits);
       q = mine.length ? mine : all;
     } else {
-      const by = LEVELS.filter((l) => l.choose).map((l) =>
-        waiting()
-          .filter(
-            (c) =>
-              [l.id, ...LEVELS.filter((x) => x.with === l.id && !x.choose).map((x) => x.id)].includes(c.level) &&
-              !seen(c) &&
-              !tooEarly(c),
-          )
-          .sort((a, b) => levelRank(a) - levelRank(b) || mixd(a.id) - mixd(b.id)),
-      );
-      q = [];
-      while (q.length < 50 && by.some((a) => a.length))
-        for (const a of by) if (a.length && q.length < 50) q.push(a.shift());
+      // a few words from every course and level in turn
+      const all = waiting().filter((c) => !seen(c) && !tooEarly(c)),
+        groups = new Map();
+      for (const c of all.sort(inOrder)) {
+        const l = courseOf(c.course).levels.find((x) => x.id === c.level),
+          key = c.course + '|' + (l?.choose === false ? l.with : c.level);
+        groups.set(key, [...(groups.get(key) || []), c]);
+      }
+      q = inTurn([...groups.values()]).slice(0, 50);
     }
     mode = 'check';
     q = q.map((c) => ({ id: c.id, k: 'check' }));
@@ -484,7 +574,7 @@
     if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
   }
   function typeCard(c) {
-    return `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p><div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div><form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" data-a="hint">${lab('hint')}</button><button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
+    return `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} ${c.pos ? `<span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span>` : ''}</p><div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div><form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" data-a="hint">${lab('hint')}</button><button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
   }
 
   // ---------- new words: js/lesson.js decides the order and the options, here are the screens
@@ -507,8 +597,7 @@
   function saveSteps(id, value) {
     if (lesson.hard) lesson.hard[id] = value;
     else {
-      begun[id] = value;
-      put('begun', begun);
+      setBegun(id, value);
     }
   }
   const canHear = () => {
@@ -553,10 +642,9 @@
     sayQuestion();
   }
   function remember(id, grade, known) {
-    P[id] = { ...step(null, grade, T(), (id.charCodeAt(0) % 7) / 7), ...(known && { known }) };
-    delete begun[id];
+    setP(id, { ...step(null, grade, T(), spread(id)), ...(known && { known }) });
     put('p', P);
-    put('begun', begun);
+    setBegun(id, null);
   }
   // After a right answer the lesson goes on by itself. info.stay: there is something to read first
   function settle(ok, info = {}) {
@@ -595,7 +683,7 @@
   // Notes about reading are on the card itself, the others behind «More»
   const aboutReading = (c) => /чита|слышн|ударение/.test(c.note);
   const wordCard = (c) =>
-    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div>${aboutReading(c) ? `<p class="note small">${esc(c.note)}</p>` : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">/${esc(c.ipa)}/ <span class="small">${tr('pos')[c.pos]}</span></p><p lang="en">${esc(c.definition)}</p>${c.note && !aboutReading(c) ? `<p class="note small">${esc(c.note)}</p>` : ''}${snd(c)}</div></details>`;
+    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}${snd(c)}</div></details>`;
   const options = (it, label, lang, cls = '') =>
     `<div class="opts ${cls}">${it.options
       .map((id) => {
@@ -606,7 +694,7 @@
       .join('')}</div>`;
   const dontKnow = (it) => (it.res ? '' : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`);
   const asks = (c) =>
-    `${pic(c)}<p class="ru">${esc(c.russian)} <span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span></p>`;
+    `${pic(c)}<p class="ru">${esc(c.russian)} ${c.pos ? `<span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span>` : ''}</p>`;
   function slots(c, it) {
     let n = 0;
     return `<p class="slots ${it.res ? 'good' : ''}" lang="en" aria-label="${esc(it.used.map((i) => it.tiles[i]).join('')) || tr('answer')}">${c.word
@@ -748,7 +836,7 @@
     else {
       speed.lives--;
       if (!speed.missed.includes(it.id)) speed.missed.push(it.id);
-      P[it.id].due = Math.min(P[it.id].due, T() + 1);
+      setP(it.id, { ...P[it.id], due: Math.min(P[it.id].due, T() + 1) });
       put('p', P);
     }
     today();
@@ -767,7 +855,7 @@
       const c = BY.get(it.id),
         n = asked + (it.res ? 0 : 1);
       $('st').innerHTML =
-        `<div class="meter"><span>${tr('of', n, plan.length)}</span><i><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${SPEED.seconds}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos]}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div>${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}</div>`;
+        `<div class="meter"><span>${tr('of', n, plan.length)}</span><i><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${SPEED.seconds}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div>${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}</div>`;
       if (it.res) speedTimer = setTimeout(nextSpeed, it.res.ok ? 450 : 1900);
       else if (speed.timed && view === 'today' && !document.hidden)
         speedTimer = setTimeout(speedAnswer, SPEED.seconds * 1000);
@@ -793,9 +881,14 @@
   function finish() {
     const d = day();
     const start = !learn().length && !d.n && !Object.keys(checked).length;
-    if (meeting() && !opt.levels) opt.levels = LEVELS.filter((l) => l.choose && l.start).map((l) => l.id);
+    if (meeting() && !goal(MAIN).levels)
+      setGoal(MAIN, {
+        levels: courseOf(MAIN)
+          .levels.filter((l) => l.choose && l.start)
+          .map((l) => l.id),
+      });
     if (meeting())
-      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label><div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker()}</div>${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
+      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label><div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
     if (start && mode === 'home')
       return `<div class="card"><div class="pic" aria-hidden="true">🤔</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(50, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
     if (mode === 'check')
@@ -892,14 +985,14 @@
       c = BY.get(it.id);
     undo = JSON.stringify({ q, done, P, L, recent, sess });
     q.shift();
-    const d = day(),
-      seed = ((c.id.charCodeAt(0) * 7) % 11) / 11;
+    const d = day();
     d.r++;
     if (g > 1) d.ok++;
     recent.push(g > 1 ? 1 : 0);
     recent = recent.slice(-40);
-    P[c.id] = { ...step(P[c.id], g, T(), seed) };
-    if (g === 1) P[c.id].known = false;
+    const next = step(P[c.id], g, T(), spread(c.id));
+    if (g === 1) next.known = false;
+    setP(c.id, next);
     sess.push(c.id);
     put('p', P);
     put('log', L);
@@ -920,7 +1013,7 @@
   // A learned word that the learner uses in the diary becomes Active
   function useWords(text) {
     const found = learn().filter((c) => usedInText(text, c));
-    for (const c of found) used[c.id] ??= T();
+    for (const c of found) for (const id of linked(c.id)) used[id] ??= T();
     put('used', used);
     reach();
     return found.map((c) => c.id);
@@ -997,7 +1090,7 @@
   const SPEAKER =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
   const STAGES = ['new', 'learning', 'learned', 'active'];
-  const NO_FILTERS = { q: '', set: '', level: '', stage: '', pos: '', sort: 'sets' };
+  const NO_FILTERS = { q: '', set: '', level: '', stage: '', pos: '', sort: 'sets', course: '' };
   let filters = { ...NO_FILTERS },
     hideRu = false,
     shownRows = 60,
@@ -1010,32 +1103,34 @@
     `<span class="pbar" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 
   function words() {
-    const mine = myTopics();
+    const k = courseOf(opt.look) || COURSES[0],
+      mine = myTopics(k.id),
+      sets = SETS.filter((s) => s.course === k.id);
     const tile = (s) => {
       const a = inSet(s.id),
         n = a.filter((c) => P[c.id]).length,
         fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
-      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${s.id}"><span class="tic" aria-hidden="true">${s.icon || '📁'}</span><b>${esc(topicName(s))}</b>${fresh ? `<span class="current">${tr('newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
+      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${s.id}"><span class="tic" aria-hidden="true">${esc(s.icon || '📁')}</span><b>${esc(topicName(s))}</b>${fresh ? `<span class="current">${tr('newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
     };
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()}</span></span></button></section>${
+      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()}</span></span></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="import"><span class="tic" aria-hidden="true">➕</span><span><b>${tr('importWords')}</b><span class="mut small">${tr('importShort')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
         mine
           ? group(
               '📌 ' + tr('myTopics'),
-              SETS.filter((s) => mine.includes(s.id)),
+              sets.filter((s) => mine.includes(s.id)),
             ) +
             group(
               tr('otherTopics'),
-              SETS.filter((s) => !mine.includes(s.id)),
+              sets.filter((s) => !mine.includes(s.id)),
             )
-          : group(tr('topicsTitle'), SETS)
+          : group(tr('topicsTitle'), sets)
       }`;
   }
 
   const wordRow = (c) =>
-    `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b> <span class="mut small">/${esc(c.ipa)}/</span></span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb"><span class="lvl">${c.level}</span> ${chip(stage(c))}</span></div></div>`;
+    `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
   const hideButton = () =>
     `<button data-a="hideRu" aria-pressed="${hideRu}">${hideRu ? lab('showAll') : lab('hideAll')}</button>`;
 
@@ -1043,17 +1138,18 @@
     const s = setOf(id),
       a = inSet(id),
       n = a.filter((c) => P[c.id]).length,
-      mine = myTopics()?.includes(id),
+      k = s.course,
+      mine = myTopics(k)?.includes(id),
       fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
     neighbors = a.map((c) => c.id);
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<h2><span aria-hidden="true">${s.icon || ''}</span> ${esc(topicName(s))}</h2><div class="row chips">${STAGES.slice(
+      `<section>${backLink('words', tr('words'))}<h2><span aria-hidden="true">${esc(s.icon || '')}</span> ${esc(topicName(s))}</h2><div class="row chips">${STAGES.slice(
         1,
       )
         .map((x) => `${chip(x)}<b>${a.filter((c) => stage(c) === x).length}</b>`)
         .join(
           '',
-        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}<button data-topic="${id}" aria-pressed="${!!mine}">${mine ? '✅ ' + tr('inMyTopics') : `<span class="em" aria-hidden="true">📌</span> ${tr(myTopics() ? 'addTopic' : 'onlyTopic')}`}</button></div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2>${hideButton()}</div>${tip(tr('tapWord'))}${a.map(wordRow).join('')}</section>`;
+        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}${courseOf(k).sets.length > 1 ? `<button data-topic="${id}" data-course="${esc(k)}" aria-pressed="${!!mine}">${mine ? '✅ ' + tr('inMyTopics') : `<span class="em" aria-hidden="true">📌</span> ${tr(myTopics(k) ? 'addTopic' : 'onlyTopic')}`}</button>` : ''}</div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2>${hideButton()}</div>${tip(tr('tapWord'))}${a.map(wordRow).join('')}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -1062,6 +1158,7 @@
       q = fold(f.q);
     const a = WORDS.filter(
       (c) =>
+        (!f.course || c.course === f.course) &&
         (!f.set || c.set === f.set) &&
         (!f.level || c.level === f.level) &&
         (!f.stage || (f.stage === 'hard' ? isHard(P[c.id]) : stage(c) === f.stage)) &&
@@ -1078,13 +1175,17 @@
   }
   function allPage() {
     const select = (id, label, options) =>
-      `<label class="small">${label}<select id="f-${id}">${options.map(([v, t]) => `<option value="${v}" ${v === filters[id] ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+      `<label class="small">${label}<select id="f-${id}">${options.map(([v, t]) => `<option value="${esc(v)}" ${v === filters[id] ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    const shown = COURSES.filter((k) => !filters.course || k.id === filters.course),
+      sets = SETS.filter((s) => shown.some((k) => k.id === s.course)),
+      levels = [...new Set(shown.flatMap((k) => k.levels.map((l) => l.id)))];
+    const setLabel = (s) => (shown.length > 1 ? `${topicName(s)} (${nameOf(courseOf(s.course))})` : topicName(s));
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<h2>${tr('allWords')}</h2><input id="f-q" type="search" placeholder="${tr('searchHint')}" aria-label="${tr('search')}" autocomplete="off" value="${esc(filters.q)}"><div class="filters">${select(
+      `<section>${backLink('words', tr('words'))}<h2>${tr('allWords')}</h2><input id="f-q" type="search" placeholder="${tr('searchHint')}" aria-label="${tr('search')}" autocomplete="off" value="${esc(filters.q)}"><div class="filters">${COURSES.length > 1 ? select('course', tr('course'), [['', tr('allCourses')], ...COURSES.map((k) => [k.id, nameOf(k)])]) : ''}${select(
         'set',
         tr('topic'),
-        [['', tr('allTopics')], ...SETS.map((s) => [s.id, setName(s.id)])],
-      )}${select('level', tr('level'), [['', tr('any')], ...LEVELS.map((l) => [l.id, l.id])])}${select(
+        [['', tr('allTopics')], ...sets.map((s) => [s.id, setLabel(s)])],
+      )}${select('level', tr('level'), [['', tr('any')], ...levels.map((l) => [l, l])])}${select(
         'stage',
         tr('status'),
         [['', tr('any')], ...[...STAGES, 'hard'].map((x) => [x, tr('stage')[x]])],
@@ -1108,6 +1209,18 @@
 
   const dictionaryLink = (c) =>
     `<a style="color:var(--link)" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-russian/${encodeURIComponent(c.word.replace(/ /g, '-'))}">${tr('allMeanings')}</a>`;
+  // Identical words of other courses, and the ones the learner has unlinked
+  function linkNote(c) {
+    const same = linked(c.id)
+        .filter((id) => id !== c.id)
+        .map((id) => BY.get(id)),
+      cut = apart
+        .filter((x) => x.split('|').includes(c.id))
+        .map((x) => BY.get(x.split('|').find((id) => id !== c.id)))
+        .filter(Boolean),
+      list = (cards) => cards.map((x) => `<b>${esc(nameOf(courseOf(x.course)))}</b>`).join(', ');
+    return `${same.length ? `<div class="other small"><p>🔗 ${tr('alsoIn')} ${list(same)}. ${tr('sharedProgress')}</p><button class="quiet" data-apart="${esc(c.id)}">${tr('unlink')}</button></div>` : ''}${cut.length ? `<div class="other small"><p>${tr('unlinkedFrom')} ${list(cut)}.</p><button class="quiet" data-together="${esc(c.id)}">${tr('linkAgain')}</button></div>` : ''}`;
+  }
   function wordPage(id) {
     const c = BY.get(id),
       p = P[id],
@@ -1118,7 +1231,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p><p lang="en">${esc(c.definition)}</p><div><p class="sent" lang="en">${cz(c, 1)}</p><p class="mut">${esc(c.exampleRu)}</p></div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}<div><span class="lvl">${c.level}</span> ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p></div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p></div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
   }
 
   function cardsPage(id) {
@@ -1194,7 +1307,7 @@
       a = allSounds(),
       i = a.indexOf(x),
       box = $('sheetbox'),
-      mine = WORDS.filter((c) => hasSound(c, x.sound))
+      mine = WORDS.filter((c) => c.course === MAIN && hasSound(c, x.sound))
         .sort((m, n) => !!P[n.id] - !!P[m.id])
         .slice(0, 6);
     const step = (k, sign) =>
@@ -1244,7 +1357,9 @@
   };
   function questions(mode) {
     const { spelling, rhymes, hear, silent } = SOUNDS.practice,
-      single = WORDS.filter((c) => /^[a-z]{4,}$/.test(c.word) && !siblings(c).length && !TWO_STRESSES.test(c.word)),
+      single = WORDS.filter(
+        (c) => c.course === MAIN && /^[a-z]{4,}$/.test(c.word) && !siblings(c).length && !TWO_STRESSES.test(c.word),
+      ),
       known = single.filter((c) => P[c.id]),
       bank = known.length >= 40 ? known : single.filter((c) => ['A1', 'A2'].includes(c.level)),
       one = (a) => a[Math.floor(Math.random() * a.length)];
@@ -1438,7 +1553,7 @@
         if (counted(x)) days++;
       }
     }
-    const by = (s) => WORDS.filter((c) => stage(c) === s).length;
+    const by = (s) => WORDS.filter((c) => stage(c) === s && leads(c)).length;
     return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, hard: hardWords() };
   }
   function report() {
@@ -1575,30 +1690,63 @@
       got = ls.filter((n) => n <= v).at(-1);
     return `<div style="margin-bottom:16px"><b>${{ s: drawing(STATUS.learned), u: drawing(STATUS.active), w: '<span aria-hidden="true">🏆</span>' }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
-  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p><div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
+  <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p>${ownCourses().length ? `<button class="pickrow" style="margin-top:12px" role="checkbox" aria-checked="${!!opt.backupCourses}" data-a="backupCourses">${box(!!opt.backupCourses)}<span><b>${tr('withCourses')}</b> <span class="mut small">${tr('withCoursesText')}</span></span></button>` : ''}<div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
   }
   // ---------- restoring a backup: js/backup.js reads the file
   let chosenBackup = null;
   // What is in the file and what is on this device, before anything changes
   function askRestore(d, file) {
-    const days = (log) => Object.values(log || {}).filter(counted).length,
-      lastDay = Math.max(0, ...Object.keys(d.log || {}).map(Number)),
-      date = d.at
-        ? new Date(d.at).toLocaleDateString(locale(), {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-          })
-        : lastDay
-          ? say(lastDay, { day: 'numeric', month: 'long', year: 'numeric' })
-          : '–';
-    const line = (name, a, b) => `<tr><th scope="row">${name}</th><td>${a}</td><td>${b}</td></tr>`;
+    const u = d.user,
+      days = (log) => Object.values(log || {}).filter(counted).length,
+      line = (name, x, y) => `<tr><th scope="row">${name}</th><td>${x}</td><td>${y}</td></tr>`,
+      tick = (id, on, name, note) =>
+        `<label class="pickrow"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${name}</b> <span class="mut small">${note}</span></span></label>`,
+      missing = (d.uses || []).filter((k) => !courseOf(k.id) && !(d.own || []).some((x) => x.id === k.id));
+    chosenBackup = d;
     $('sheetbox').innerHTML =
-      `<h2>${tr('restoreAsk')}</h2><p class="mut small">${esc(file.name)}</p><table class="cmpt"><tr><td></td><th scope="col">${tr('inBackup')}</th><th scope="col">${tr('onDevice')}</th></tr>${line(tr('backupDate'), date, tr('today'))}${line(tr('yourName'), esc(d.opt?.name || '–'), esc(opt.name || '–'))}${line(tr('backupWords'), Object.keys(d.p).length, Object.keys(P).length)}${line(tr('studyDays'), days(d.log), days(L))}</table><p>${tr('restoreText')}</p><div class="row"><button class="pri" data-a="applyBackup">${lab('restoreNow')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+      `<h2>${tr('restoreAsk')}</h2><p class="mut small">${esc(file.name)}</p><table class="cmpt"><tr><td></td><th scope="col">${tr('inBackup')}</th><th scope="col">${tr('onDevice')}</th></tr>${line(tr('backupDate'), new Date(d.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), tr('today'))}${line(tr('yourName'), esc(u.opt?.name || '–'), esc(opt.name || '–'))}${line(tr('backupWords'), Object.keys(u.p).length, Object.keys(P).length)}${line(tr('studyDays'), days(u.log), days(L))}</table>${d.own?.length ? `<div class="stack">${tick('r-user', true, tr('myProgress'), '')}${tick('r-courses', true, tr('courses'), esc(d.own.map((k) => (typeof k.name === 'string' ? k.name : k.name?.en)).join(', ')))}</div>` : ''}<fieldset class="stack"><label class="pickrow"><input type="radio" name="how" value="add" checked><span><b>${tr('restoreAdd')}</b> <span class="mut small">${tr('restoreText')}</span></span></label><label class="pickrow"><input type="radio" name="how" value="replace"><span><b>${tr('restoreReplace')}</b> <span class="mut small">${tr('restoreReplaceText')}</span></span></label></fieldset>${missing.map((k) => `<p class="note small">⏳ ${tr('lostCourse', esc(typeof k.name === 'string' ? k.name : k.name?.en), k.words)}</p>`).join('')}<div class="row"><button class="pri" data-a="applyBackup">${lab('restoreNow')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
     $('sheetbox').showModal();
   }
-  // Joins the backup with what is here. For each word and day the version with more study stays.
-  function applyBackup(d) {
+  // Courses first, then progress. Adding: for each word and day the version with more study stays.
+  async function applyBackup(d) {
+    const wantUser = $('r-user')?.checked ?? true,
+      wantCourses = $('r-courses')?.checked ?? false,
+      replace = document.querySelector('[name=how]:checked')?.value === 'replace';
+    $('sheetbox').close();
+    if (wantCourses)
+      for (const raw of d.own) {
+        let course;
+        try {
+          ({ course } = cleanCourse(raw));
+        } catch {
+          continue;
+        }
+        const old = courseOf(course.id);
+        if (course.id === MAIN || (old && old.edited >= course.edited)) continue; // the later version stays
+        if (old)
+          course = newerCourse(
+            plainCourse(old),
+            course,
+            (id) => P[`${course.id}/${id}`] || d.user.p[`${course.id}/${id}`],
+          ).course;
+        else course.name = freeName(nameOf(course));
+        if (!(await keepCourse(course, 0))) return;
+      }
+    if (wantUser) joinProgress(d.user, replace);
+    read();
+    setUp();
+    rememberNames();
+    applyLanguage();
+    applyLook();
+    build();
+    show();
+    toast('✅ ' + tr(wantUser ? 'restored' : 'imported'));
+  }
+  function joinProgress(d, replace) {
+    if (replace) {
+      for (const k of KEYS) put(k, d[k] ?? null);
+      return;
+    }
     const more = (a, b, size) => {
       const o = { ...a };
       for (const k in b) if (!o[k] || size(b[k]) > size(o[k])) o[k] = b[k];
@@ -1625,7 +1773,8 @@
       'log',
       more(d.log || {}, L, (x) => x.r + x.n),
     );
-    for (const k of ['used', 'checked', 'miles']) put(k, { ...d[k], ...now[k] });
+    for (const k of ['used', 'checked', 'miles', 'names']) put(k, { ...d[k], ...now[k] });
+    put('apart', [...new Set([...(d.apart || []), ...apart])]);
     // Diary entries from both places; of two versions of one entry the later edited stays
     const entries = new Map();
     for (const x of [...(Array.isArray(d.diary) ? d.diary : []), ...diary])
@@ -1638,12 +1787,6 @@
     if (!recent.length && d.recent) put('recent', d.recent);
     const best = Math.max(opt.speedBest || 0, d.opt?.speedBest || 0);
     put('opt', { ...opt, ...d.opt, ...(best && { speedBest: best }) });
-    read();
-    applyLanguage();
-    applyLook();
-    build();
-    show();
-    toast('✅ ' + tr('restored'));
   }
 
   // ---------- report: js/report.js draws it, here are the numbers
@@ -1728,7 +1871,7 @@
   // On paper the progress and report pages become the designed report, however printing was started
   addEventListener('beforeprint', () => {
     const page = parse(view).page,
-      use = SETS.length && (page === 'progress' || page === 'report');
+      use = COURSES.length && (page === 'progress' || page === 'report');
     document.body.classList.toggle('printing', !!use);
     $('print').hidden = !use;
     $('print').replaceChildren(...(use ? reportPages().map((page, i, all) => page(all.length > 6 ? 1.1 : 1.5)) : []));
@@ -1757,28 +1900,315 @@
     put('opt', opt);
   }
   // ---------- learning goals page
-  const goalsText = () =>
-    `${myLevels().join(', ')} · ${myTopics() ? tr('topicsCount', myTopics().length) : tr('allTopics').toLowerCase()}`;
+  const goalText = (k) =>
+    [
+      myLevels(k).join(', '),
+      myTopics(k)
+        ? tr('topicsCount', myTopics(k).length)
+        : courseOf(k).sets.length > 1
+          ? tr('allTopics').toLowerCase()
+          : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  function goalsText() {
+    const on = onCourses();
+    if (on.length !== 1) return esc(tr('coursesCount', on.length));
+    return esc([COURSES.length > 1 ? nameOf(on[0]) : '', goalText(on[0].id)].filter(Boolean).join(' · '));
+  }
   const box = (on) => `<i class="tick ${on ? 'y' : ''}" aria-hidden="true">${on ? '✓' : ''}</i>`;
-  const levelPicker = () =>
-    `<div class="lrows">${LEVELS.filter((l) => l.choose)
+  const levelPicker = (k) =>
+    `<div class="lrows">${courseOf(k)
+      .levels.filter((l) => l.choose)
       .map((l) => {
-        const on = myLevels().includes(l.id);
-        return `<button type="button" class="pickrow" role="checkbox" aria-checked="${on}" data-level="${l.id}">${box(on)}<span><b>${l.id}</b> <span class="mut small">${esc(text(l.text))}</span></span></button>`;
+        const on = myLevels(k).includes(l.id);
+        return `<button type="button" class="pickrow" role="checkbox" aria-checked="${on}" data-level="${esc(l.id)}" data-course="${esc(k)}">${box(on)}<span><b>${esc(l.id)}</b> <span class="mut small">${esc(l.text ? text(l.text) : '')}</span></span></button>`;
       })
       .join('')}</div>`;
+  const openTopics = new Set(); // courses whose list of topics is open
   function goalsPage() {
-    const mine = myTopics(),
-      fresh = (id) => WORDS.filter((c) => !P[c.id] && c.set === id && levelFits(c)).length;
-    const topic = (id, icon, name, n, on) =>
-      `<button class="tile gt ${on ? 'on' : ''}" role="checkbox" aria-checked="${on}" data-topic="${id}">${box(on)}<span class="tic" aria-hidden="true">${icon}</span><b>${esc(name)}</b><span class="mut small">${tr('newCount', n)}</span></button>`;
+    const newIn = (cards) => cards.filter((c) => !P[c.id] && levelFits(c)).length;
+    // One block for each course; its levels and topics open when it is ticked
+    const block = (x) => {
+      const k = x.id,
+        on = isOn(k),
+        mine = myTopics(k),
+        sets = SETS.filter((s) => s.course === k),
+        topic = (s) => {
+          const yes = !!mine?.includes(s.id);
+          return `<button class="tile gt ${yes ? 'on' : ''}" role="checkbox" aria-checked="${yes}" data-topic="${esc(s.id)}" data-course="${esc(k)}">${box(yes)}<span class="tic" aria-hidden="true">${esc(s.icon || '📁')}</span><b>${esc(topicName(s))}</b><span class="mut small">${tr('newCount', newIn(inSet(s.id)))}</span></button>`;
+        };
+      const all = newIn(WORDS.filter((c) => c.course === k));
+      return `<div class="courseblock"><button class="pickrow" role="checkbox" aria-checked="${on}" data-oncourse="${esc(k)}">${box(on)}<span><b>${esc(nameOf(x))}</b> <span class="mut small">${tr('newCount', all)}</span></span></button>${
+        on && (canChoose(k).length > 1 || sets.length > 1)
+          ? `<div class="inside">${canChoose(k).length > 1 ? `<h3>${tr('levels')}</h3>${levelPicker(k)}` : ''}${sets.length > 1 ? `<details data-topics="${esc(k)}" ${openTopics.has(k) ? 'open' : ''}><summary>${tr('topicsTitle')}: <span class="mut">${mine ? tr('topicsCount', mine.length) : tr('allTopics').toLowerCase()}</span></summary><button class="pickrow" role="checkbox" aria-checked="${!mine}" data-topic="" data-course="${esc(k)}">${box(!mine)}<span><b>${tr('allTopics')}</b> <span class="mut small">${tr('newCount', all)}</span></span></button><p class="mut small" style="margin:10px 0">${tr('orChoose')}</p><div class="tiles">${sets.map(topic).join('')}</div></details>` : ''}</div>`
+          : ''
+      }</div>`;
+    };
     $('pg').innerHTML =
       `<section>${backLink('settings', tr('settings'))}<h2>${tr('goalsPage')}</h2><p class="mut">${tr('goalsPageText')}</p></section>
-  <section><h2>${tr('levels')}</h2>${levelPicker()}</section>
-  <section><h2>${tr('topicsTitle')}</h2><button class="pickrow" role="checkbox" aria-checked="${!mine}" data-topic="">${box(!mine)}<span><b>${tr('allTopics')}</b> <span class="mut small">${tr('newCount', WORDS.filter((c) => !P[c.id] && levelFits(c)).length)}</span></span></button><p class="mut small" style="margin:10px 0">${tr('orChoose')}</p><div class="tiles">${SETS.map((x) => topic(x.id, x.icon || '📁', topicName(x), fresh(x.id), !!mine?.includes(x.id))).join('')}</div></section>
+  <section><h2>${tr('courses')}</h2><div class="lrows">${COURSES.map(block).join('')}</div><button class="lrow topic" style="width:100%;margin-top:12px" data-go="courses"><span class="tic" aria-hidden="true">🗂️</span><span><b>${tr('manageCourses')}</b><span class="mut small">${tr('manageShort')}</span></span></button></section>
   ${toCheck() ? `<section><h2>${tr('quickCheck')}</h2><p class="mut">${tr('quickCheckText')}</p><div class="row" style="margin-top:12px"><button data-quick="">${lab('startCheck')}</button></div></section>` : ''}
   <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
   }
+  // ---------- courses: a list, one course, and importing
+  const wordsOf = (k) => WORDS.filter((c) => c.course === k),
+    ownCourses = () => COURSES.filter((k) => k.own),
+    changed = (k) => k.own && k.edited > (k.exported || 0);
+  // Progress whose course is not on this device: [{ id, name, n }]
+  function lostCourses() {
+    const count = {};
+    for (const id in P) {
+      const k = id.split('/')[0];
+      if (!courseOf(k)) count[k] = (count[k] || 0) + 1;
+    }
+    return Object.entries(count).map(([id, n]) => ({ id, n, name: names[id] || id }));
+  }
+  function coursesPage() {
+    const row = (k) => {
+      const all = wordsOf(k.id),
+        n = all.filter((c) => P[c.id]).length;
+      return `<button class="lrow topic" data-go="course/${esc(encodeURIComponent(k.id))}"><span class="tic" aria-hidden="true">${k.own ? '📗' : '📘'}</span><span><b>${esc(nameOf(k))}</b><span class="mut small">${tr('cards', all.length)} · ${tr('started', n, all.length)}</span>${changed(k) ? `<span class="small warn">${tr('notExported')}</span>` : ''}</span></button>`;
+    };
+    const lost = lostCourses();
+    $('pg').innerHTML =
+      `<section>${backLink('goals', tr('goalsPage'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(typeof x.name === 'string' ? x.name : x.name.en), x.n)}</p>`).join('')}</section>
+  <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
+  <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>`;
+  }
+  function coursePage(id) {
+    const k = courseOf(id),
+      all = wordsOf(id),
+      n = all.filter((c) => P[c.id]).length;
+    $('pg').innerHTML =
+      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.own ? 'ownCourse' : 'mainCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button>${k.own ? `<button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button>` : ''}</div></section>
+  <section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${
+    k.own
+      ? `<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form><div class="row" style="margin-top:22px"><button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`
+      : ''
+  }`;
+  }
+  // Puts all courses together: cards, topics and links between identical words
+  function setUp() {
+    const parts = COURSES.map(placed);
+    SETS = parts.flatMap((x) => x.sets);
+    WORDS = parts.flatMap((x) => x.words);
+    BY = new Map(WORDS.map((c) => [c.id, c]));
+    LINKS = linkCards(WORDS, apart);
+    sameSpelling.clear();
+    PREVIOUS.clear();
+    const before = new Map();
+    for (const c of WORDS) {
+      const key = c.word.toLowerCase(),
+        list = before.get(key) || [],
+        last = list.findLast((x) => !linked(c.id).includes(x.id));
+      if (last) PREVIOUS.set(c.id, last);
+      before.set(key, [...list, c]);
+    }
+    decks.clear();
+    share();
+  }
+  function rememberNames() {
+    names = { ...names, ...Object.fromEntries(COURSES.map((k) => [k.id, k.name])) };
+    put('names', names);
+  }
+  // Saves one of the learner's own courses and shows it everywhere. Returns false if the device has no room.
+  async function keepCourse(course, exported) {
+    const old = courseOf(course.id),
+      record = { id: course.id, course, exported: exported ?? old?.exported ?? 0 };
+    try {
+      await courseStore.put(record);
+    } catch {
+      toast(tr('courseNotSaved'));
+      return false;
+    }
+    const mine = { ...course, own: true, exported: record.exported };
+    if (old) COURSES[COURSES.indexOf(old)] = mine;
+    else COURSES.push(mine);
+    setUp();
+    rememberNames();
+    return true;
+  }
+  function freeName(name, except) {
+    const taken = COURSES.filter((k) => k.id !== except).map((k) => nameOf(k));
+    if (!taken.includes(name)) return name;
+    let n = 2;
+    while (taken.includes(`${name} (${n})`)) n++;
+    return `${name} (${n})`;
+  }
+  const emptyCourse = (name) => ({
+    id: newCourseId(),
+    name: freeName(name),
+    language: 'en',
+    edited: Date.now(),
+    levels: [],
+    sets: [],
+    words: [],
+  });
+  const plainCourse = ({ id, name, language, edited, levels, sets, words }) => ({
+    id,
+    name,
+    language,
+    edited,
+    levels,
+    sets,
+    words,
+  });
+  const copyOf = (k) => ({
+    ...structuredClone(plainCourse(k)),
+    id: newCourseId(),
+    name: freeName(nameOf(k)),
+    edited: Date.now(),
+  });
+  async function exportCourse(id) {
+    const k = courseOf(id),
+      name =
+        nameOf(k)
+          .replace(/[^\p{L}\p{N} _.-]/gu, '')
+          .trim() || 'course',
+      file = new File([JSON.stringify(courseFile(k), null, 1)], `${name} course.json`, { type: 'application/json' });
+    if (!(await saveFile(file))) return;
+    if (k.own) await keepCourse(plainCourse(k), Math.max(Date.now(), k.edited));
+    redraw('[data-export]');
+    toast(tr('checkFile'));
+  }
+  function askDrop(id) {
+    const k = courseOf(id),
+      n = wordsOf(id).filter((c) => P[c.id]).length;
+    $('sheetbox').innerHTML =
+      `<h2>${tr('dropAsk', esc(nameOf(k)))}</h2><p>${tr('dropText', n)}</p>${changed(k) ? `<p class="warn">${tr('notExported')}</p>` : ''}<div class="row"><button class="no" data-dropped="${esc(id)}">${lab('dropCourse')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  async function dropCourse(id) {
+    $('sheetbox').close();
+    try {
+      await courseStore.remove(id);
+    } catch {
+      return toast(tr('courseNotSaved'));
+    }
+    COURSES = COURSES.filter((k) => k.id !== id);
+    if (!onCourses().length) setGoal(MAIN, { on: true });
+    build();
+    setUp();
+    go('courses', true);
+    toast(tr('dropped'));
+  }
+
+  // ---------- importing: first a file or pasted text, then a page that shows what will happen
+  let pending = null; // { kind: 'words', name, words, problems, repeats, to, update } or { kind: 'course', course, problems }
+  function readPasted(text, name = '') {
+    const found = tableToWords(parseTable(text));
+    if (!found.words.length && !found.problems.length) return toast(tr('nothingFound'));
+    pending = { kind: 'words', name, update: true, ...found };
+    redraw('#none');
+    scrollTo(0, 0);
+  }
+  async function readFile(file) {
+    const name = file.name.replace(/\.\w+$/, '').replace(/ course$/, '');
+    try {
+      const buffer = await file.arrayBuffer(),
+        b = new Uint8Array(buffer.slice(0, 2));
+      if (b[0] === 0x50 && b[1] === 0x4b) {
+        const found = tableToWords(await readXlsx(buffer));
+        if (!found.words.length && !found.problems.length) return toast(tr('nothingFound'));
+        pending = { kind: 'words', name, update: true, ...found };
+      } else {
+        const s = decodeText(buffer);
+        if (/^\s*[{[]/.test(s)) {
+          const d = JSON.parse(s);
+          if (isBackup(d)) return offerRestore(d, file);
+          if (d?.app !== 'english-words' || d.kind !== 'course') throw new Error('not a course');
+          if (d.format > COURSE_FORMAT) return toast(tr('newerFile'));
+          const { course, problems } = cleanCourse(d.course);
+          if (course.language !== 'en') return toast(tr('onlyEnglish'));
+          pending = { kind: 'course', course, problems };
+        } else return readPasted(s, name);
+      }
+      redraw('#none');
+      scrollTo(0, 0);
+    } catch {
+      toast(tr('notCourse'));
+    }
+  }
+  function offerRestore(d, file) {
+    go('progress');
+    askRestore(d, file);
+  }
+  const sameElsewhere = (words, id) =>
+    countShared(
+      words,
+      WORDS.filter((c) => c.course !== id),
+    );
+  function importPage(id) {
+    const back = backLink(
+      courseOf(id) ? 'course/' + encodeURIComponent(id) : 'courses',
+      tr(courseOf(id) ? 'back' : 'manageCourses'),
+    );
+    if (!pending) {
+      $('pg').innerHTML =
+        `<section>${back}<h2>${tr('importWords')}${courseOf(id) ? `: ${esc(nameOf(courseOf(id)))}` : ''}</h2><p class="mut">${tr('importNeeds')}</p><div class="row" style="margin-top:14px"><button class="pri" data-a="pickFile">${lab('chooseFile')}</button></div><p class="mut small" style="margin-top:8px">${tr('fileKinds')}</p><input id="coursefile" type="file" accept=".json,.csv,.tsv,.txt,.xlsx,application/json,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>
+  <section><h2>${tr('orPaste')}</h2><p class="mut">${tr('pasteText')}</p><form id="paste" class="stack" style="margin-top:12px"><textarea id="pasted" rows="7" spellcheck="false" aria-label="${tr('orPaste')}" placeholder="deadline – крайний срок&#10;to give up – сдаваться"></textarea><div class="row"><button>${tr('checkList')}</button></div></form></section>`;
+      return;
+    }
+    const { problems } = pending,
+      bad = problems.length
+        ? `<details class="note small" style="margin-top:12px"><summary>⚠️ ${tr('badLines', problems.length)}</summary>${problems
+            .slice(0, 30)
+            .map(
+              (x) =>
+                `<p>${x.line ? tr('line', x.line) + ': ' : ''}${x.word ? `<b>${esc(x.word)}</b> – ` : ''}${tr('problems')[x.problem]}</p>`,
+            )
+            .join('')}</details>`
+        : '',
+      sample = (words) =>
+        `<div class="sample">${words
+          .slice(0, 5)
+          .map(
+            (w) =>
+              `<p><b lang="en">${esc(w.word)}</b> – ${esc(w.russian)}${w.example ? `<br><span class="mut small" lang="en">${esc(w.example.replace(/[[\]]/g, ''))}</span>` : ''}</p>`,
+          )
+          .join('')}${words.length > 5 ? `<p class="mut small">${tr('reportMore', words.length - 5)}</p>` : ''}</div>`,
+      line = (icon, n, text) => (n ? `<li>${icon} ${text}</li>` : '');
+    if (pending.kind === 'course') {
+      const { course } = pending,
+        old = courseOf(course.id),
+        same = sameElsewhere(course.words, course.id),
+        fresh = old ? course.words.filter((w) => !old.words.some((x) => x.id === w.id)).length : 0;
+      $('pg').innerHTML =
+        `<section>${back}<h2>${esc(nameOf(course))}</h2><ul class="facts">${line('📗', 1, `${tr('cards', course.words.length)}, ${tr('topicsCount', course.sets.length)}`)}${old ? line('ℹ️', 1, tr(old.own ? 'courseHere' : 'mainHere')) : ''}${old?.own ? line('✨', fresh, tr('addedWords', fresh)) : ''}${old && !old.own ? '' : line('🔗', same, tr('linkedWords', same))}</ul>${bad}${sample(course.words)}<div class="row" style="margin-top:16px">${old?.own ? `<button class="pri" data-a="updateCourse">${tr('updateCourse')}</button><button data-a="importCopy">${tr('importCopy')}</button>` : `<button class="pri" data-a="${old ? 'importCopy' : 'importCourse'}">${tr(old ? 'importCopy' : 'importCourse')}</button>`}<button class="quiet" data-a="stopImport">${tr('cancel')}</button></div></section>`;
+      return;
+    }
+    const { words, repeats, update } = pending,
+      to = courseOf(pending.to ?? id)?.own ? (pending.to ?? id) : '',
+      target = to ? courseOf(to) : emptyCourse(''),
+      { added, updated, same } = addWords(plainCourse(target), words, update),
+      shared = sameElsewhere(words, to);
+    $('pg').innerHTML =
+      `<section>${back}<h2>${tr('checkImport')}</h2><ul class="facts">${line('✨', 1, tr('addedWords', added))}${line('✏️', updated, tr('updatedWords', updated))}${line('✅', same, tr('sameWords', same))}${line('🔁', repeats, tr('repeatedWords', repeats))}${line('🔗', shared, tr('linkedWords', shared))}</ul>${bad}${sample(words)}</section>
+  <section><h2>${tr('whereTo')}</h2><form id="doimport" class="stack">${
+    ownCourses().length
+      ? `<label>${tr('course')}<select id="target"><option value="">➕ ${tr('newCourse')}</option>${ownCourses()
+          .map((k) => `<option value="${esc(k.id)}" ${k.id === to ? 'selected' : ''}>${esc(nameOf(k))}</option>`)
+          .join('')}</select></label>`
+      : ''
+  }${to ? `<button type="button" class="pickrow" role="checkbox" aria-checked="${update}" data-a="updateWords">${box(update)}<span><b>${tr('updateWords')}</b> <span class="mut small">${tr('updateWordsText')}</span></span></button>` : `<label>${tr('courseName')}<input id="coursename" maxlength="60" required value="${esc(pending.name || tr('myWords'))}"></label>`}<div class="row"><button class="pri" ${words.length ? '' : 'disabled'}>${tr('importNow')}</button><button type="button" class="quiet" data-a="stopImport">${tr('cancel')}</button></div></form></section>`;
+  }
+  // After importing: the course is ticked, so its words come in the next lessons
+  async function finishImport(course, isNew) {
+    if (!(await keepCourse(course))) return;
+    pending = null;
+    if (isNew) setGoal(course.id, { on: true });
+    go('course/' + encodeURIComponent(course.id), true);
+    toast('✅ ' + tr(isNew ? 'importedNew' : 'imported'));
+  }
+  function doImport() {
+    const to = $('target')?.value || '',
+      old = to && courseOf(to),
+      base = old ? plainCourse(old) : emptyCourse($('coursename').value.trim() || tr('myWords')),
+      { course } = addWords(base, pending.words, pending.update);
+    finishImport({ ...course, edited: Date.now() }, !old);
+  }
+
   function goalSummary() {
     const n = waiting().length;
     return `<span aria-hidden="true">${n ? '🎯' : '⚠️'}</span> ${n ? tr('goalSum', n, opt.day ? Math.ceil(n / opt.day) : 0) : tr('taskNoMatch')}`;
@@ -1841,6 +2271,9 @@
     report: reportPage,
     settings,
     goals: goalsPage,
+    courses: coursesPage,
+    course: coursePage,
+    import: importPage,
     help,
   };
   const scrolls = new Map();
@@ -1857,6 +2290,8 @@
     if (page === 'set') return !!setOf(id);
     if (page === 'cards') return id === 'all' || !!setOf(id);
     if (page === 'word') return BY.has(id);
+    if (page === 'course') return !!courseOf(id);
+    if (page === 'import') return !id || !!courseOf(id)?.own;
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
     return page === 'today' || page in PAGE;
   }
@@ -1866,7 +2301,7 @@
         ? 'words'
         : page === 'report'
           ? 'progress'
-          : page === 'goals'
+          : ['goals', 'courses', 'course', 'import'].includes(page)
             ? 'settings'
             : page;
     document
@@ -1877,6 +2312,7 @@
     $('stage').hidden = page !== 'today';
     $('pg').hidden = page === 'today';
     if (page !== 'today') clearTimeout(speedTimer);
+    if (page !== 'import') pending = null;
     page === 'today' ? today() : PAGE[page](id);
     wide();
   }
@@ -1891,7 +2327,7 @@
   }
   addEventListener('popstate', () => {
     if ($('sheetbox').open) $('sheetbox').close();
-    if (!SETS.length) return;
+    if (!COURSES.length) return;
     scrolls.set(view, scrollY);
     const route = location.hash.slice(1) || 'today';
     view = exists(route) ? route : 'today';
@@ -1919,12 +2355,12 @@
     return true;
   }
   function setLanguage(value) {
-    if (!SETS.length) opt = load('opt', {});
+    if (!COURSES.length) opt = load('opt', {});
     opt.lang = value;
     drill = null;
     put('opt', opt);
     applyLanguage();
-    if (!SETS.length) return;
+    if (!COURSES.length) return;
     show();
   }
   function setPerDay(n) {
@@ -2135,10 +2571,41 @@
       put('opt', opt);
       redraw('[data-a="reportWords"]');
     },
+    backupCourses() {
+      opt.backupCourses = !opt.backupCourses;
+      put('opt', opt);
+      redraw('[data-a="backupCourses"]');
+    },
     reportDiary() {
       opt.reportDiary = !opt.reportDiary;
       put('opt', opt);
       redraw('[data-a="reportDiary"]');
+    },
+    pickFile() {
+      $('coursefile').click();
+    },
+    stopImport() {
+      pending = null;
+      redraw('[data-a="pickFile"]');
+    },
+    updateWords() {
+      pending.update = !pending.update;
+      redraw('[data-a="updateWords"]');
+    },
+    importCourse() {
+      const { course } = pending;
+      finishImport({ ...course, name: freeName(nameOf(course)), edited: course.edited || Date.now() }, true);
+    },
+    importCopy() {
+      finishImport(copyOf(pending.course), true);
+    },
+    updateCourse() {
+      const { course } = newerCourse(
+        plainCourse(courseOf(pending.course.id)),
+        pending.course,
+        (id) => P[`${pending.course.id}/${id}`],
+      );
+      finishImport({ ...course, edited: Date.now() }, false);
     },
     async pdf() {
       const wait = setTimeout(() => toast(tr('preparing')), 300);
@@ -2156,17 +2623,26 @@
       today();
     },
     async backup() {
-      const d = { app: 'english-words', version: 1, at: Date.now() };
-      for (const k of KEYS) d[k] = get(k, null);
-      const name = 'english-words-' + new Date().toLocaleDateString('sv') + '.json';
+      const started = (k) => Object.keys(P).filter((id) => id.startsWith(k.id + '/')).length,
+        d = {
+          app: 'english-words',
+          kind: 'progress',
+          format: BACKUP_FORMAT,
+          at: Date.now(),
+          user: Object.fromEntries(KEYS.map((k) => [k, get(k, null)])),
+          uses: COURSES.map((k) => ({ id: k.id, name: k.name, words: started(k) })).filter((k) => k.words),
+        },
+        own = opt.backupCourses ? ownCourses() : [];
+      if (own.length) d.own = own.map(plainCourse);
+      const name = 'my-progress-' + new Date().toLocaleDateString('sv') + '.json';
       if (await saveFile(new File([JSON.stringify(d)], name, { type: 'application/json' }))) {
         put('backup', Date.now());
+        for (const k of own) await keepCourse(plainCourse(k), Math.max(Date.now(), k.edited));
         redraw('[data-a="backup"]');
         toast(tr('checkFile'));
       }
     },
     applyBackup() {
-      $('sheetbox').close();
       applyBackup(chosenBackup);
       chosenBackup = null;
     },
@@ -2182,7 +2658,7 @@
       if (card && !e.target.closest('a,input,textarea') && !String(getSelection())) act[card.dataset.tap]();
       return;
     }
-    if (!SETS.length && !['reload', 'lang'].includes(b.dataset.a)) return;
+    if (!COURSES.length && !['reload', 'lang'].includes(b.dataset.a)) return;
     const d = b.dataset;
     if (d.say) speak(d.say, d.slow || (slow && view.startsWith('sounds')) ? 0.55 : 0.95);
     else if (d.do) begin(d.do);
@@ -2237,17 +2713,56 @@
       toast(tr('removed'));
     } else if (d.quick !== undefined) quick(d.quick);
     else if (d.level) {
-      toggleLevel(d.level);
-      redraw(`[data-level="${d.level}"]`);
+      toggleLevel(d.course, d.level);
+      redraw(`[data-level="${CSS.escape(d.level)}"][data-course="${CSS.escape(d.course)}"]`);
     } else if (d.topic !== undefined) {
-      toggleTopic(d.topic);
-      redraw(`[data-topic="${d.topic}"]`);
+      toggleTopic(d.course, d.topic);
+      redraw(`[data-topic="${CSS.escape(d.topic)}"][data-course="${CSS.escape(d.course)}"]`);
+    } else if (d.oncourse) {
+      toggleCourse(d.oncourse);
+      redraw(`[data-oncourse="${CSS.escape(d.oncourse)}"]`);
+    } else if (d.look) {
+      opt.look = d.look;
+      put('opt', opt);
+      if (view === 'words') redraw(`[data-look="${CSS.escape(d.look)}"]`);
+      else go('words');
+    } else if (d.review !== undefined) {
+      $('sheetbox').close();
+      begin('rev', d.review);
+    } else if (d.export) exportCourse(d.export);
+    else if (d.copy) finishImport(copyOf(courseOf(d.copy)), true);
+    else if (d.drop) askDrop(d.drop);
+    else if (d.dropped) dropCourse(d.dropped);
+    else if (d.apart || d.together) {
+      const id = d.apart || d.together;
+      // both cards keep the progress they had together
+      if (d.apart)
+        apart = [
+          ...apart,
+          ...linked(id)
+            .filter((x) => x !== id)
+            .map((x) => pairKey(x, id)),
+        ];
+      else apart = apart.filter((x) => !x.split('|').includes(id));
+      P = structuredClone(P);
+      put('apart', apart);
+      setUp();
+      put('p', P);
+      redraw('#none');
     } else if (d.week) {
       opt.weekGoals = { ...opt.weekGoals, [wk(T())]: +d.week };
       put('opt', opt);
       redraw(`[data-week="${d.week}"]`);
     } else if (d.a) act[d.a](b);
   });
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const k = e.target.dataset?.topics;
+      if (k) openTopics[e.target.open ? 'add' : 'delete'](k);
+    },
+    true,
+  );
   // Swipe between the cards of a deck
   // A tap outside the window with one sound closes it
   $('sheetbox').addEventListener('click', (e) => {
@@ -2282,7 +2797,15 @@
     } else if (e.target.id === 'dict') checkHeard($('heard').value);
     else if (e.target.id === 'own') own();
     else if (e.target.id === 'change') changeEntry();
-    else if (e.target.id === 'meet') {
+    else if (e.target.id === 'paste') readPasted($('pasted').value);
+    else if (e.target.id === 'doimport') doImport();
+    else if (e.target.id === 'newcourse')
+      finishImport(emptyCourse($('coursename').value.trim() || tr('myWords')), true);
+    else if (e.target.id === 'rename') {
+      const k = courseOf(e.target.dataset.course),
+        name = $('coursename').value.trim();
+      if (name) finishImport({ ...plainCourse(k), name: freeName(name, k.id), edited: Date.now() }, false);
+    } else if (e.target.id === 'meet') {
       saveName($('name').value);
       today();
       scrollTo(0, 0);
@@ -2305,6 +2828,12 @@
     const t = e.target;
     if (t.id.startsWith('f-') && t.tagName === 'SELECT') {
       filters[t.id.slice(2)] = t.value;
+      if (t.id === 'f-course') {
+        Object.assign(filters, { set: '', level: '' });
+        shownRows = 60;
+        decks.delete('all');
+        return redraw('#f-course');
+      }
       shownRows = 60;
       decks.delete('all');
       list();
@@ -2313,21 +2842,31 @@
       t.value = '';
     } else if (t.id === 'perday') {
       setPerDay(+t.value);
+    } else if (t.id === 'target') {
+      pending.to = t.value;
+      redraw('#target');
+    } else if (t.id === 'coursefile') {
+      const f = t.files[0];
+      if (f) readFile(f);
+      t.value = '';
     } else if (t.id === 'file') {
       const f = t.files[0];
       if (!f) return;
       t.value = ''; // so the same file can be chosen again
       try {
-        chosenBackup = await readBackup(f);
-        askRestore(chosenBackup, f);
-      } catch {
-        toast(tr('badFile'));
+        const d = await readBackup(f);
+        if (d.kind === 'course') {
+          go('import');
+          readFile(f);
+        } else askRestore(d, f);
+      } catch (e) {
+        toast(tr(e.message === 'newer' ? 'newerFile' : 'badFile'));
       }
     }
   });
   let opened = T();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && SETS.length && opened !== T()) {
+    if (!document.hidden && COURSES.length && opened !== T()) {
       opened = T();
       build();
       show();
@@ -2347,30 +2886,30 @@
           `<div class="wait" role="status"><i aria-hidden="true"></i><p>${esc(tr('greeting', new Date().getHours(), opt.name))}</p><p class="small">${tr('loading')}</p></div>`),
       600,
     );
+    let main;
     try {
       const res = await fetch('content.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const content = await res.json();
-      LEVELS = content.levels;
-      SETS = content.sets;
-      WORDS = content.words;
       SOUNDS = content.sounds;
       SYNONYMS = content.synonyms;
-      BY = new Map(WORDS.map((c) => [c.id, c]));
-      const last = new Map();
-      for (const c of WORDS) {
-        const key = c.word.toLowerCase();
-        if (last.has(key)) PREVIOUS.set(c.id, last.get(key));
-        last.set(key, c);
-      }
+      main = { id: MAIN, name: MAIN_NAME, levels: content.levels, sets: content.sets, words: content.words };
     } catch {
       clearTimeout(slowly);
       $('st').innerHTML =
         `<div class="card"><p class="ru">${tr('notLoaded')}</p><p>${tr('notLoadedText')}</p><div class="end"><button class="pri" data-a="reload">${tr('tryAgain')}</button></div></div>`;
       return;
     }
+    // A private window or a full device can refuse; the built-in course still works
+    const own = [];
+    try {
+      for (const { course, exported } of await courseStore.all()) own.push({ ...course, own: true, exported });
+    } catch {}
+    COURSES = [main, ...own]; // from here on taps are accepted
     clearTimeout(slowly);
     read();
+    setUp();
+    rememberNames();
     build();
     history.scrollRestoration = 'manual';
     const route = location.hash.slice(1) || 'today';

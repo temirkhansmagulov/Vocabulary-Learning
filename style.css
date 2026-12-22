@@ -1750,3 +1750,65 @@ main.wrap {
   gap: 10px;
   margin-top: 14px;
 }
+
+/* courses */
+.courseblock .inside {
+  padding: 4px 0 14px 14px;
+  margin-left: 10px;
+  border-left: 3px solid var(--line);
+}
+.inside h3 {
+  margin: 14px 0 8px;
+  font-size: 17px;
+}
+.warn {
+  color: var(--learning);
+}
+.lrow.topic .warn {
+  color: var(--learning);
+}
+.facts {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  gap: 6px;
+}
+.sample {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+label.pickrow input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: var(--link);
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.inside details {
+  margin-top: 14px;
+}
+.inside summary {
+  padding: 8px 0;
+}
+.inside details[open] summary {
+  margin-bottom: 6px;
+}
+[data-look][aria-pressed="true"] {
+  background: var(--g);
+  color: #fff;
+}
+form.row > button {
+  flex: none;
+}

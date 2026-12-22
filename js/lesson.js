@@ -63,6 +63,8 @@ function tooClose(a, b, synonyms = []) {
   );
 }
 
+const sameSound = (a, b) => !!a.ipa && a.ipa === b.ipa;
+
 // The right card and three others in random order. score: how good a card is as a wrong option
 function withWrong(card, words, synonyms, score, rand) {
   const wrong = [];
@@ -72,7 +74,7 @@ function withWrong(card, words, synonyms, score, rand) {
     .sort((a, b) => b[0] - a[0]);
   for (const [, x] of list) {
     if (wrong.length === 3) break;
-    if (!wrong.some((w) => tooClose(w, x) || w.ipa === x.ipa)) wrong.push(x);
+    if (!wrong.some((w) => tooClose(w, x) || sameSound(w, x))) wrong.push(x);
   }
   return shuffled([card, ...wrong], rand).map((x) => x.id);
 }
@@ -90,14 +92,14 @@ function wordOptions(card, words, synonyms = [], rand = Math.random) {
     Math.abs(x.word.length - card.word.length) * 0.3;
   return withWrong(
     card,
-    words.filter((x) => x.ipa !== card.ipa),
+    words.filter((x) => !sameSound(x, card)),
     synonyms,
     like,
     rand,
   );
 }
 
-const isLetter = (x) => /[a-z]/i.test(x);
+const isLetter = (x) => /\p{L}/u.test(x);
 
 // Letters to tap. Short words get two extra ones, or there would be nothing to think about.
 function letterTiles(word, rand = Math.random) {

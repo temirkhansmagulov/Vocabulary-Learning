@@ -17,6 +17,8 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | Drawings of word growth and status | `js/icons.js` |
 | Emojis on buttons | `EMOJI` in `js/app.js`; topic pictures are `icon` in `data/sets.json` and `data/sounds.json` |
 | The PDF report | `js/report.js` |
+| Courses: checking, updating, linking identical words, storage | `js/courses.js` |
+| Reading CSV, Excel and pasted lists | `js/tables.js` |
 | Reading backups | `js/backup.js` |
 | Screens and lessons | `js/app.js` |
 | Word lists, search and filters | `js/app.js`, from “слова: страницы”; the diary is there too |
@@ -113,6 +115,16 @@ interface. Translations of the words are in `data/words.csv`.
 
 When there are enough B2 words, change `"choose": false` to `true` for B2 in `data/levels.json`. It then appears in Learning goals.
 Until then B2 words are taught together with the level named in `"with"`. `"start": true` marks the levels ticked for new learners.
+
+## Courses and files
+
+`content.json` is the built-in course. Learners' own courses stay in their browser (IndexedDB). Two kinds of files leave the app, and they don't depend on each other:
+
+- **A course** (`"kind": "course"`): words, topics and levels, nothing about the learner. It can be shared.
+- **Progress** (`"kind": "progress"`): everything about the learner, in `user`. `uses` names the courses. Their words are added in `own` only if the learner asks for it.
+
+Progress is linked to ids such as `english/borrow` (course/word). If a course is missing, its progress waits until the course is imported.
+Identical words of different courses (same word, a common translation, no different part of speech) share progress. If the format of a file changes, raise `COURSE_FORMAT` or `BACKUP_FORMAT`.
 
 ## Learners' progress
 

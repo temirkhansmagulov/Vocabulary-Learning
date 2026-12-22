@@ -5,8 +5,8 @@ const path = require('path');
 const assert = require('assert');
 
 const root = path.join(__dirname, '..');
-const ctx = vm.createContext({ localStorage: {} });
-for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons', 'report']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+const ctx = vm.createContext({ localStorage: {}, structuredClone });
+for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons', 'report', 'courses', 'tables']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
@@ -145,17 +145,81 @@ for (const l of run('Object.keys(LANGUAGES)')) {
   }
 }
 
-// backups: only this app's own file is accepted
+// lists of words: separators, headers, order of columns, mistakes
+const table = (text) => {
+  ctx.text = text;
+  return run('tableToWords(parseTable(text))');
+};
+const pairs = (text) => table(text).words.map((w) => w.word + '=' + w.russian).join('|');
+assert.equal(pairs('apple – яблоко\nto give up - бросать\nbig — большой, крупный'), 'apple=яблоко|to give up=бросать|big=большой, крупный');
+assert.equal(pairs('яблоко\tapple\nгруша\tpear'), 'apple=яблоко|pear=груша');
+assert.equal(pairs('apple,яблоко\n"red, green",цвета'), 'apple=яблоко|red, green=цвета');
+assert.equal(pairs('Topic;Word;Перевод\nFood;apple;"яблоко; плод"'), 'apple=яблоко; плод');
+assert.equal(table('word;translation;example\nborrow;брать;Can I borrow it?').words[0].example, 'Can I [borrow] it?');
+const mixedList = table('apple;яблоко\n;груша\nслово;x\nplum;\nApple;яблоко\npear;груша');
+assert.equal(mixedList.words.length, 2);
+assert.equal(mixedList.repeats, 1);
+assert.equal(mixedList.problems.map((x) => x.line + x.problem).join(), '2noWord,3notEnglish,4noTranslation');
+
+// courses: nothing dangerous gets in from a file, ids stay unique
+ctx.raw = {
+  id: '"><b>',
+  name: 'Test',
+  levels: [{ id: '<b>L1' }],
+  sets: [{ id: 'a', name: 'A', icon: '<img>' }],
+  words: [
+    { id: 'x', set: 'a', level: '<b>L1', word: 'run', pos: 'verb', russian: 'бежать', picture: '<i>🏃' },
+    { id: 'x', set: "b'", word: 'jump', russian: 'прыгать', picture: '🤸' },
+    { word: 'нет' },
+  ],
+};
+const cleaned = run('cleanCourse(raw)');
+assert.equal(cleaned.problems.length, 1);
+assert(!/[<>"]/.test(cleaned.course.id + cleaned.course.levels[0].id + cleaned.course.sets[0].icon + cleaned.course.words[0].picture));
+assert.equal(cleaned.course.words.map((w) => w.id).join(), 'x,x-2');
+assert.equal(cleaned.course.words[0].pos, 'v');
+assert.throws(() => run('cleanCourse({})'));
+
+// importing again changes words and never their ids; a started word stays in a newer version
+ctx.c1 = cleaned.course;
+ctx.rows = table('word;translation;topic\nrun;бежать, бегать;New topic\nswim;плавать;A').words;
+const again = run('addWords(c1, rows)');
+assert.equal([again.added, again.updated, again.same].join(), '1,1,0');
+assert.equal(again.course.words.find((w) => w.id === 'x').russian, 'бежать, бегать');
+assert.equal(again.course.sets.map((s) => s.name).join(), 'A,,New topic');
+assert.equal(run('addWords(c1, rows, false)').updated, 0);
+ctx.c2 = { ...again.course, words: again.course.words.filter((w) => w.word === 'swim') };
+assert.equal(run("newerCourse(c1, c2, (id) => id === 'x')").course.words.map((w) => w.word).join(), 'swim,run');
+
+// identical words of two courses share progress, different meanings and unlinked words don't
+ctx.k = (course, id, word, russian, pos = '') => ({ course, id: course + '/' + id, word, russian, pos });
+ctx.cards = run(`[k('a','1','right','правильный','adj'), k('a','2','right','право','n'), k('b','1','right','верный, правильный'), k('b','2','Right','направо'), k('c','1','to run','бежать'), k('a','3','run','бежать','v')]`);
+const links = (apart = '[]') => [...new Set(run(`[...linkCards(cards, ${apart}).values()]`))].map((x) => x.join('+')).join();
+assert.equal(links(), 'a/1+b/1,c/1+a/3');
+assert.equal(links(`['a/1|b/1']`), 'c/1+a/3');
+assert.equal(run('inTurn([[1, 2, 3], ["a"], []]).join()'), '1,a,2,3');
+
+// backups: only this app's own progress is accepted, and a course file is told apart
 Object.assign(ctx, { File });
 vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx);
 (async () => {
-  const good = { app: 'english-words', at: 5, p: { weather: { n: 2 } }, sents: [{ d: 1, t: 'Привет' }] };
+  const good = { app: 'english-words', kind: 'progress', format: 2, at: 5, user: { p: { 'english/weather': { n: 2 } } } };
   ctx.good = JSON.stringify(good);
   const open = (code) => run(`(async () => JSON.stringify(await readBackup(${code})))()`);
   assert.deepEqual(JSON.parse(await open(`new File([good], 'a.json')`)), good);
-  for (const bad of [`['<p>page</p>'], 'a.html'`, `['{}'], 'a.json'`, `['PK broken'], 'a.zip'`, `['null'], 'a.json'`, `['{"app":"english-words","p":[]}'], 'a.json'`, `[''], 'a.json'`])
+  assert.equal(JSON.parse(await open(`new File(['{"app":"english-words","kind":"course"}'], 'a.json')`)).kind, 'course');
+  for (const bad of [`['{}'], 'a.json'`, `['PK broken'], 'a.zip'`, `['null'], 'a.json'`, `['{"app":"english-words","p":{}}'], 'a.json'`, `[''], 'a.json'`])
     await assert.rejects(open(`new File(${bad})`), undefined, bad);
-  console.log('backup tests passed');
+  await assert.rejects(open(`new File(['{"app":"english-words","format":9}'], 'a.json')`), /newer/);
+
+  // Excel: a small file with shared texts, an empty cell and a second sheet
+  const xlsx = path.join(root, 'tests', 'words.xlsx');
+  const b = fs.readFileSync(xlsx);
+  Object.assign(ctx, { Blob, Response, DecompressionStream, TextDecoder, buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) });
+  ctx.rows = await run('readXlsx(buffer)');
+  assert.equal(ctx.rows.length, 5);
+  assert.equal(run('tableToWords(rows).words.map((w) => w.word + "=" + w.russian).join("|")'), 'deadline=крайний срок|café=кафе & бар|borrow=брать взаймы');
+  console.log('backup and Excel tests passed');
 })();
 
 console.log(`tests passed, ${content.words.length} words checked`);

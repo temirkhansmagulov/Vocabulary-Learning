@@ -4,6 +4,8 @@
 const cleanTyped = (s) =>
   s
     .toLowerCase()
+    .normalize('NFD') // café -> cafe
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[’‘`´]/g, "'")
     .replace(/\s+/g, ' ')
     .replace(/^[^a-z]+|[^a-z]+$/g, '');
@@ -18,7 +20,8 @@ const normalize = (s) =>
   );
 
 // The word as it appears in the example: "I [woke up] early" -> "woke up"
-const formInExample = (card) => card.example.match(/\[(.+?)\]/)[1];
+// Words from a learner's own list may have no example.
+const formInExample = (card) => card.example.match(/\[(.+?)\]/)?.[1] || card.word;
 
 function letterDistance(a, b) {
   const row = [...Array(b.length + 1).keys()];

@@ -22,6 +22,10 @@ const HELP = {
       '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you used it in your diary.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word on two different days, it becomes <b>Difficult</b>. Practice it in “Difficult words” on Today, or write about yourself with it in your diary. After three right reviews in a row it is no longer difficult.</p>',
     ],
     [
+      'Courses and your own words',
+      '<p>The words are in courses. One is built in, and you can add your own: open <b>Words</b> and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>Your own courses are only on this device. Export them after big changes.</p>',
+    ],
+    [
       'Sounds and pronunciation',
       '<p><b>Sounds</b> has the alphabet, a chart of all the sounds and pages with the main rules. You do not need to read them in order: look something up when a word surprises you. A few times a week do 10 questions in Practice. Once a month, record yourself on the same topic and compare the recordings.</p><p>No sound? Turn off silent mode on the iPhone, then use <b>Sound check</b> in Settings ⚙️.</p>',
     ],
@@ -35,7 +39,7 @@ const HELP = {
     ],
     [
       'Keep your progress safe',
-      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save backup”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore from backup” and choose the latest file. You see what is inside before anything changes.</li></ol>',
+      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save my progress”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore my progress” and choose the latest file. You see what is inside before anything changes.</li></ol><p>This file is about you: progress, diary and settings. Tick “Also include my courses” to add the words of your own courses. Don’t share it, because your diary is inside.</p>',
     ],
     [
       'The report',
@@ -64,6 +68,10 @@ const HELP = {
       '<ul><li><b>Новое</b>: вы ещё не начали его учить.</li><li><b>Учу</b>: слово часто повторяется.</li><li><b>Выучено</b>: вы помните его 3 недели и дольше или знали с самого начала.</li><li><b>Активное</b>: вы использовали его в дневнике.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появляется не раньше чем через неделю после первого.</p><p>Если вы забыли слово в два разных дня, оно становится <b>трудным</b>. Потренируйте его в режиме «Трудные слова» на странице «Сегодня» или напишите с ним что-нибудь о себе в дневнике. Три правильных повторения подряд, и слово больше не считается трудным.</p>',
     ],
     [
+      'Курсы и свои слова',
+      '<p>Все слова собраны в курсах. Один курс встроенный, другие можно добавить: откройте «Слова» и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Ваши курсы хранятся только на этом устройстве. Экспортируйте их после больших изменений.</p>',
+    ],
+    [
       'Звуки и произношение',
       '<p>В разделе «Звуки» есть алфавит, таблица всех звуков и страницы с основными правилами. Читать их по порядку не нужно: заглядывайте, когда слово звучит неожиданно. Несколько раз в неделю отвечайте на 10 вопросов в тренировке. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Нет звука? Отключите беззвучный режим на iPhone и откройте «Проверка звука» в настройках ⚙️.</p>',
     ],
@@ -77,7 +85,7 @@ const HELP = {
     ],
     [
       'Как не потерять прогресс',
-      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить копию».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить из копии» и выберите последний файл. Сначала вы увидите, что внутри.</li></ol>',
+      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить мой прогресс».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить мой прогресс» и выберите последний файл. Сначала вы увидите, что внутри.</li></ol><p>В этом файле всё о вас: прогресс, дневник и настройки. Чтобы добавить слова своих курсов, отметьте «Добавить мои курсы». Не делитесь этим файлом: внутри ваш дневник.</p>',
     ],
     [
       'Отчёт',
