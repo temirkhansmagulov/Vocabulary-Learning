@@ -254,7 +254,15 @@
     `${pic(c)}${en(c)}<p lang="en">${esc(c.definition)}</p><p class="sent" lang="en">${cz(c, 1)}</p>`;
   // Other cards with the same spelling. In lessons only meanings the learner has already started, as plain text;
   // while browsing all of them, as buttons.
-  const siblings = (c) => WORDS.filter((x) => x.id !== c.id && x.word.toLowerCase() === c.word.toLowerCase());
+  const sameSpelling = new Map(); // filled once, because comparing every word with every other is slow
+  const siblings = (c) => {
+    if (!sameSpelling.size)
+      for (const x of WORDS) {
+        const key = x.word.toLowerCase();
+        sameSpelling.set(key, [...(sameSpelling.get(key) || []), x]);
+      }
+    return sameSpelling.get(c.word.toLowerCase()).filter((x) => x.id !== c.id);
+  };
   const otherMeanings = (c, browsing) => {
     const list = siblings(c).filter((x) => browsing || P[x.id]);
     if (!list.length) return '';
@@ -1030,10 +1038,12 @@
       const o = mixed(options);
       return { q, options: o, right: o.indexOf(right), ...more };
     };
+    // Every maker gets the number of questions needed, so nothing is made only to be thrown away
+    const sample = (a, count) => mixed(a).slice(0, count);
     const make = {
       // three words where the letters sound the same and one where they don't
-      spelling: () =>
-        mixed(spelling).map((s) => {
+      spelling: (count) =>
+        sample(spelling, count).map((s) => {
           const main = one(s.groups.filter((g) => g.words.length >= 3)),
             other = one(s.groups.filter((g) => g !== main)),
             w = one(other.words);
@@ -1042,12 +1052,12 @@
             page: s.page,
           });
         }),
-      rhyme: () =>
-        mixed(rhymes).map(([w, right, ...wrong]) =>
+      rhyme: (count) =>
+        sample(rhymes, count).map(([w, right, ...wrong]) =>
           ask(tr('askRhyme', `<b lang="en">${w[0]}</b>`), [right, ...wrong], right, { also: w }),
         ),
-      silent: () =>
-        mixed(silent).map(([w, right]) => {
+      silent: (count) =>
+        sample(silent, count).map(([w, right]) => {
           const a = [...new Set(w.replace(/[aeiou]/g, ''))].map((x) => [x]);
           return ask(
             tr('askSilent', `<b lang="en">${w}</b>`),
@@ -1060,16 +1070,17 @@
             },
           );
         }),
-      ipa: () =>
-        mixed(bank).map((c) => {
-          const like = (x) => {
-            const n = (a, b) => [...new Set(a)].filter((y) => b.includes(y)).length;
-            return n(x.word, c.word) / Math.max(x.word.length, c.word.length) + (x.word[0] === c.word[0] ? 0.4 : 0);
-          };
-          const wrong = single
+      ipa: (count) =>
+        sample(bank, count).map((c) => {
+          const like = (x) =>
+              [...new Set(x.word)].filter((y) => c.word.includes(y)).length / Math.max(x.word.length, c.word.length) +
+              (x.word[0] === c.word[0] ? 0.4 : 0),
+            wrong = single
               .filter((x) => x.ipa !== c.ipa)
-              .sort((a, b) => like(b) - like(a))
-              .slice(0, 6),
+              .map((x) => [like(x), x])
+              .sort((a, b) => b[0] - a[0])
+              .slice(0, 6)
+              .map((x) => x[1]),
             right = [c.word, c.ipa];
           return ask(
             tr('askIpa', `<b class="nb">/${esc(c.ipa)}/</b>`),
@@ -1099,12 +1110,13 @@
               });
         }).filter(Boolean);
       },
-      hear: () =>
-        mixed(hear).map((a) => {
+      hear: (count) =>
+        sample(hear, count).map((a) => {
           const w = one(a);
           return ask(tr('askHear'), a, w, { say: w });
         }),
-      write: () => mixed(bank).map((c) => ({ q: tr('askWrite'), write: true, say: [c.word, c.ipa], options: [] })),
+      write: (count) =>
+        sample(bank, count).map((c) => ({ q: tr('askWrite'), write: true, say: [c.word, c.ipa], options: [] })),
     };
     const plan = {
       all: { spelling: 3, hear: 2, write: 1, rhyme: 1, silent: 1, ipa: 1, stress: 1 },
@@ -1112,7 +1124,7 @@
       read: { spelling: 5, rhyme: 2, silent: 1, ipa: 2 },
       stress: { stress: 10 },
     }[mode];
-    return mixed(Object.entries(plan).flatMap(([k, n]) => make[k]().slice(0, n)));
+    return mixed(Object.entries(plan).flatMap(([k, n]) => make[k](n).slice(0, n)));
   }
   function practicePage() {
     $('pg').innerHTML = `<section>${backLink('sounds', tr('sounds'))}<div id="drill">${drillView()}</div></section>`;
