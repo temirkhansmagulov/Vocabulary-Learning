@@ -1467,3 +1467,12 @@ main.wrap {
 .tic {
   flex: none;
 }
+
+#drill .meter button {
+  color: var(--link);
+}
+
+.opts .mut {
+  display: inline-block;
+  white-space: nowrap;
+}

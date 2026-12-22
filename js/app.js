@@ -1025,7 +1025,7 @@
       x.write && !done
         ? `<form id="dict" class="row" style="flex-wrap:nowrap"><input id="heard" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pri" style="flex:none">${tr('checkAnswer')}</button></form>`
         : '';
-    return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}</div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
+    return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}<button class="quiet" data-a="endDrill" aria-label="${tr('leave')}">✕ ${tr('endPractice')}</button></div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
       done
         ? `<div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}<div class="row"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>`
         : x.say
@@ -1041,6 +1041,11 @@
     const x = drill?.items[drill.i];
     if (x?.say) speak(clean(x.say[0]));
   };
+  function saveDrill(answered) {
+    if (!answered) return;
+    drills = [...drills, { d: T(), ok: drill.ok, of: answered }].slice(-200);
+    put('drills', drills);
+  }
   function startDrill(mode) {
     drill = { mode, items: questions(mode), i: 0, ok: 0, picked: null };
     drawDrill('.hear, #heard');
@@ -1574,17 +1579,18 @@
       drill.i++;
       drill.picked = null;
       const end = drill.i >= drill.items.length;
-      if (end) {
-        drills = [...drills, { d: T(), ok: drill.ok, of: drill.items.length }].slice(-200);
-        put('drills', drills);
-      }
+      if (end) saveDrill(drill.items.length);
       drawDrill(end ? '.pri' : '.hear, [data-pick]');
       scrollTo(0, 0);
       sayItem();
     },
     endDrill() {
+      // Stopped in the middle: the questions already answered still count
+      if (drill.i < drill.items.length) saveDrill(drill.i + (drill.picked === null ? 0 : 1));
       drill = null;
-      drawDrill();
+      window.speechSynthesis?.cancel();
+      drawDrill('[data-drill]');
+      scrollTo(0, 0);
     },
     closeSound() {
       $('sheetbox').close();
