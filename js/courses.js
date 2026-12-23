@@ -1,4 +1,4 @@
-// Courses: sets of words to learn. The starter course comes from content.json, the learner's own ones stay on this device.
+// Courses: sets of words to learn. Ready-made ones (the starter course, IELTS) come from content.json, the learner's own ones stay on this device.
 // A course knows nothing about the learner, and the learner's progress (js/storage.js) only names ids from courses.
 // The top part is pure and covered by tests/run.js.
 
@@ -15,7 +15,7 @@ const tidy = (s, max = 500) =>
     .replace(/ {2,}/g, ' ')
     .trim()
     .slice(0, max);
-const isId = (s) => typeof s === 'string' && /^[\w.-][\w. -]{0,79}$/.test(s);
+const isId = (s) => typeof s === 'string' && /^[\w.-](?:[\w. -]|(?<=\w)'(?=\w)){0,79}$/.test(s); // you're welcome
 const PARTS = {
   n: /^(n|noun|сущ|существительное)$/,
   v: /^(v|verb|гл|глагол)$/,

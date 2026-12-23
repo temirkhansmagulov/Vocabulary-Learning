@@ -1,0 +1,5 @@
+[
+  {"id": "B1", "choose": true, "start": true, "text": {"en": "Key words for simple answers", "ru": "Основные слова для простых ответов"}},
+  {"id": "B2", "choose": true, "start": true, "text": {"en": "What most essays and charts need", "ru": "То, что нужно для большинства эссе и графиков"}},
+  {"id": "C1", "choose": true, "start": true, "text": {"en": "Less common words for a higher score", "ru": "Более редкие слова для высокого балла"}}
+]

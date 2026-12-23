@@ -2,7 +2,8 @@
 {
   let ready = false, // true when everything is loaded and taps are accepted
     STARTER = null, // the course from content.json, also when the learner has deleted it: Sounds and answer options use it
-    RESERVE = new Map(), // its cards
+    READY = new Map(), // id -> course: all the courses that come with the app, the starter one too
+    RESERVE = new Map(), // cards of the starter course
     COURSES = [], // { id, name, levels, sets, words, base, mask, edited, exported, starter }, the starter one first
     SETS = [], // topics of all courses
     WORDS = [],
@@ -55,7 +56,13 @@
   const spread = (id) => (mixd(id) % 11) / 11; // words learned together don't all come back on one day
   const cardOf = (id) => BY.get(id) || RESERVE.get(id);
   // Wrong answer options come from all words. With few words of their own, learners also get words of the starter course.
-  const pool = () => (WORDS.length < 60 ? [...WORDS, ...[...RESERVE.values()].filter((c) => !BY.has(c.id))] : WORDS);
+  // A course that is off gives no options, or a beginner would get words for IELTS.
+  const pool = () => {
+    const mine = WORDS.filter((c) => isOn(c.course) || P[c.id]);
+    return mine.length < 60
+      ? [...mine, ...[...RESERVE.values()].filter((c) => !mine.some((x) => x.id === c.id))]
+      : mine;
+  };
   const setOf = (id) => SETS.find((s) => s.id === id),
     courseOf = (id) => COURSES.find((c) => c.id === id),
     nameOf = (x) => (typeof x.name === 'string' ? x.name : (x.name[language] ?? x.name.en)),
@@ -2350,11 +2357,11 @@
     const key = await bin('progress', '', await snapshot());
     if (wantCourses)
       for (const raw of d.own) {
-        const starter = raw.id === MAIN,
+        const ready = READY.get(raw.id),
           old = courseOf(raw.id);
         if (old && old.edited >= raw.edited) continue; // the later version stays
         try {
-          const base = starter ? STARTER : cleanCourse(raw.base).course,
+          const base = ready || cleanCourse(raw.base).course,
             mine = { ...cleanCourse(applyMask(base, raw.mask)).course, id: base.id, edited: raw.edited };
           if (old) await bin('version', old.name, { record: recordOf(old) });
           else mine.name = freeName(nameOf(mine));
@@ -2616,7 +2623,15 @@
     $('pg').innerHTML =
       `<section>${backLink('settings', tr('settings'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
   <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
-  <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${courseOf(MAIN) ? '' : `<section><h2>${esc(nameOf(STARTER))}</h2><p class="mut">${tr('starterGone')}</p><div class="row" style="margin-top:12px"><button data-a="getStarter">${tr('getStarter')}</button></div></section>`}`;
+  <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${[
+    ...READY.values(),
+  ]
+    .filter((k) => !courseOf(k.id))
+    .map(
+      (k) =>
+        `<section><h2>${esc(nameOf(k))}</h2><p class="mut">${tr('starterGone')}</p><div class="row" style="margin-top:12px"><button data-a="getCourse" data-id="${k.id}">${tr('getCourse')}</button></div></section>`,
+    )
+    .join('')}`;
   }
   // Words of a course whose cards are not complete yet
   const AI_WORDS = 40; // for one prompt; longer answers of an AI get cut
@@ -2663,7 +2678,7 @@
       all = wordsOf(id),
       n = all.filter((c) => P[c.id]).length;
     $('pg').innerHTML =
-      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
+      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}${READY.get(id)?.credit ? `<br><br>${esc(text(READY.get(id).credit))}` : ''}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
   ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr(n ? 'startAgain' : 'dropCourse')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
   }
   // Puts all courses together: cards, topics and links between identical words
@@ -2698,10 +2713,12 @@
     ...(starter ? { known } : { base }),
   });
   function unpack(record) {
-    const starter = record.id === MAIN,
-      base = starter ? STARTER : record.base;
+    const starter = READY.has(record.id),
+      base = starter ? READY.get(record.id) : record.base;
     return { ...applyMask(base, record.mask), ...record, base, starter, own: !starter };
   }
+  // Ready-made courses come first, in their own order
+  const place = (k) => (READY.has(k.id) ? [...READY.keys()].indexOf(k.id) : READY.size);
   // Saves a course and shows it everywhere. Returns false if the device has no room.
   async function keepRecord(record) {
     try {
@@ -2713,8 +2730,8 @@
     const k = unpack(record),
       old = COURSES.findIndex((x) => x.id === k.id);
     if (old >= 0) COURSES[old] = k;
-    else if (k.starter) COURSES.unshift(k);
     else COURSES.push(k);
+    COURSES.sort((a, b) => place(a) - place(b));
     setUp();
     rememberNames();
     return true;
@@ -2724,7 +2741,7 @@
     const old = courseOf(course.id);
     return keepRecord({
       id: course.id,
-      ...(course.id === MAIN ? { known: old?.known ?? STARTER.words.map((w) => w.id) } : { base }),
+      ...(READY.has(course.id) ? { known: old?.known ?? READY.get(course.id).words.map((w) => w.id) } : { base }),
       mask: makeMask(base, course),
       edited: exported ? (old?.edited ?? course.edited) : Date.now(),
       exported: exported ?? old?.exported ?? 0,
@@ -2803,10 +2820,10 @@
     go('courses', true);
     toast(tr('dropped'), key);
   }
-  async function getStarter() {
-    if (await keepRecord({ id: MAIN, mask: {}, edited: 0, exported: 0, known: STARTER.words.map((w) => w.id) }))
-      setGoal(MAIN, { on: true });
-    go('course/' + MAIN, true);
+  const newRecord = (id) => ({ id, mask: {}, edited: 0, exported: 0, known: READY.get(id).words.map((w) => w.id) });
+  async function getStarter(id = MAIN) {
+    if (await keepRecord(newRecord(id))) setGoal(id, { on: true });
+    go('course/' + id, true);
   }
 
   // ---------- editing words and topics. Every change goes through keepCourse, so the original always stays.
@@ -3772,7 +3789,12 @@
       updateReady = false; // the new version comes by itself the next time the app is opened
       offerUpdate();
     },
-    getStarter,
+    getStarter() {
+      getStarter();
+    },
+    getCourse(b) {
+      getStarter(b.dataset.id);
+    },
     askStartOver,
     startOver,
     async emptyTrash() {
@@ -4172,6 +4194,7 @@
         words: content.words,
       };
       RESERVE = new Map(placed(STARTER).words.map((c) => [c.id, c]));
+      READY = new Map([STARTER, ...content.courses].map((k) => [k.id, { language: 'en', ...k }]));
     } catch {
       clearTimeout(slowly);
       $('st').innerHTML =
@@ -4179,22 +4202,29 @@
       return;
     }
     // A private window or a full device can refuse; the starter course still works
-    let records = [],
-      arrived = 0;
+    let records = [];
     try {
       records = await database.all('courses');
       for (const x of await database.all('trash'))
         if (Date.now() - x.at > KEEP_DAYS * 864e5) await database.remove('trash', x.key);
     } catch {}
-    const ids = STARTER.words.map((w) => w.id);
-    let first = records.find((x) => x.id === MAIN);
-    if (!first) first = { id: MAIN, mask: {}, edited: 0, exported: 0, known: ids };
-    else if (!first.dropped) arrived = ids.filter((id) => !first.known.includes(id)).length;
-    if (!records.includes(first) || arrived) database.put('courses', { ...first, known: ids }).catch(() => {});
-    COURSES = [
-      ...(first.dropped ? [] : [{ ...first, known: ids }]),
-      ...records.filter((x) => x !== first && x.base),
-    ].map(unpack);
+    // The mask of a ready-made course is on the device, its words are in content.json, so new ones simply appear.
+    // known: the words that were there last time
+    const seenBefore = records.some((x) => x.id === MAIN),
+      arrived = [];
+    const builtIn = [...READY.keys()].map((id) => {
+      const fresh = newRecord(id),
+        old = records.find((x) => x.id === id);
+      if (!old && seenBefore) arrived.push({ id });
+      if (old && !old.dropped) {
+        const n = fresh.known.filter((x) => !old.known.includes(x)).length;
+        if (n) arrived.push({ id, n });
+      }
+      const record = old ? { ...old, known: old.dropped ? old.known : fresh.known } : fresh;
+      if (!old || arrived.some((x) => x.id === id)) database.put('courses', record).catch(() => {});
+      return record;
+    });
+    COURSES = [...builtIn.filter((x) => !x.dropped), ...records.filter((x) => !READY.has(x.id) && x.base)].map(unpack);
     clearTimeout(slowly);
     read();
     setUp();
@@ -4202,7 +4232,9 @@
     ready = true;
     // The formats of dates for the Progress page take the most time, so they are made while nothing happens
     setTimeout(() => (calendar(15), historyBars(period, 12)), 1500);
-    if (arrived) toast('✨ ' + tr('newInStarter', arrived));
+    for (const { id, n } of arrived)
+      if (!n) toast('✨ ' + tr('courseArrived', nameOf(READY.get(id))));
+      else if (isOn(id)) toast('✨ ' + tr('newInCourse', n, nameOf(READY.get(id))));
     if (learn().length) navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clean this data away
     build();
     history.scrollRestoration = 'manual';

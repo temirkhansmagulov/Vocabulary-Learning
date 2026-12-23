@@ -84,6 +84,25 @@ for (let i = 0; i < 200; i++) {
   assert.equal(run(`nextWord(['a', 'b', 'c'], () => 1, ['a', 'b'], 'a')`), 'c');
 }
 assert.equal(run(`nextWord(['a'], () => 1, ['a'], 'a')`), 'a');
+// the other ready-made courses: every answer is accepted, and the options have one right answer
+for (const c of content.courses) {
+  ctx.words = c.words;
+  ctx.syn = content.synonyms;
+  for (const w of c.words) {
+    ctx.w = w;
+    const right = run('checkAnswer');
+    assert.equal(right(w.word, w, content.synonyms), 'right', w.id);
+    assert.equal(right(run('formInExample(w)'), w, content.synonyms), 'right', w.id);
+    assert(run(`isId(${JSON.stringify(w.id)})`), w.id);
+    const list = run('meaningOptions(w, words, () => false, syn)').map((id) => c.words.find((x) => x.id === id));
+    assert.equal(new Set(list.map((x) => x.russian)).size, 4, w.id);
+    for (const x of list) {
+      ctx.x = x;
+      if (x !== w) assert(!run('tooClose(w, x, syn)'), `${w.id} and ${x.id} are both right`);
+    }
+  }
+}
+for (const w of content.words) assert(run(`isId(${JSON.stringify(w.id)})`), w.id);
 ctx.words = words;
 ctx.syn = content.synonyms;
 for (const w of words) {
@@ -248,6 +267,11 @@ for (const l of run('Object.keys(LANGUAGES)')) {
   assert.equal(run('Object.keys(TEXT[l]).join()'), base, `js/i18n.js: texts differ in ${l}`);
   const helpIds = (x) => run(`JSON.stringify(HELP.${x}.map(([, list]) => list.map(([id, , , go]) => [id, go])))`);
   assert.equal(helpIds(l), helpIds('en'), `js/help.js: ${l}`);
+  for (const c of content.courses) {
+    assert(c.name[l], `course ${c.id} has no name in ${l}`);
+    for (const v of c.levels) assert(v.text[l], `${c.id}: ${v.id} has no text in ${l}`);
+    for (const x of c.sets) assert(x.name[l], `${c.id}: ${x.id} has no name in ${l}`);
+  }
   for (const v of content.levels) assert(v.text[l], `levels.json: ${v.id} has no text in ${l}`);
   for (const s of content.sets) assert(s.name[l], `sets.json: ${s.id} has no name in ${l}`);
   const { chart, pages } = content.sounds;
@@ -481,7 +505,11 @@ const wanted = [
 assert.ok(wanted.length > 40);
 const appText = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
 wanted.push(...[...appText.match(/const BUTTONS = \{([^}]+)\}/)[1].matchAll(/: '(\w+)'/g)].map((m) => m[1]));
-for (const name of [...wanted, ...content.sets.map((s) => s.icon), ...content.sounds.pages.map((p) => p.icon)])
+for (const name of [
+  ...wanted,
+  ...[content, ...content.courses].flatMap((c) => c.sets.map((s) => s.icon)),
+  ...content.sounds.pages.map((p) => p.icon),
+])
   assert.ok(run(`Object.hasOwn(ICONS, '${name}')`), 'no icon ' + name);
 assert.ok(run('Object.keys(TOPIC_ICONS).every((k) => ICONS[k])'));
 
@@ -554,4 +582,4 @@ vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx
   console.log('backup and Excel tests passed');
 })();
 
-console.log(`tests passed, ${content.words.length} words checked`);
+console.log(`tests passed, ${[content, ...content.courses].reduce((n, c) => n + c.words.length, 0)} words checked`);

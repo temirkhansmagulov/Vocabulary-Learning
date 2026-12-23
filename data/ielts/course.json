@@ -1,0 +1,8 @@
+{
+  "id": "ielts",
+  "name": {"en": "IELTS Academic", "ru": "IELTS Academic"},
+  "credit": {
+    "en": "Words chosen with the Academic Keyword List (M. Paquot, CC BY 4.0), the New Academic Word List and the New General Service List (C. Browne, B. Culligan and J. Phillips, CC BY-SA 4.0). This is not an official IELTS list.",
+    "ru": "Слова выбраны с помощью списков Academic Keyword List (M. Paquot, CC BY 4.0), New Academic Word List и New General Service List (C. Browne, B. Culligan, J. Phillips, CC BY-SA 4.0). Это не официальный список IELTS."
+  }
+}

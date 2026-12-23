@@ -1,0 +1,16 @@
+[
+  {"id": "opinions", "icon": "scale", "name": {"en": "Opinions and arguments", "ru": "Мнения и аргументы"}},
+  {"id": "causes", "icon": "split", "name": {"en": "Causes and solutions", "ru": "Причины и решения"}},
+  {"id": "trends", "icon": "trend", "name": {"en": "Trends and numbers", "ru": "Тенденции и цифры"}},
+  {"id": "research", "icon": "flask", "name": {"en": "Research", "ru": "Исследования"}},
+  {"id": "precise", "icon": "palette", "name": {"en": "Exact descriptions", "ru": "Точные описания"}},
+  {"id": "education", "icon": "graduation-cap", "name": {"en": "Education", "ru": "Образование"}},
+  {"id": "environment", "icon": "leaf", "name": {"en": "Environment", "ru": "Экология"}},
+  {"id": "technology", "icon": "monitor-smartphone", "name": {"en": "Technology and media", "ru": "Технологии и медиа"}},
+  {"id": "health", "icon": "heart-pulse", "name": {"en": "Health", "ru": "Здоровье"}},
+  {"id": "economy", "icon": "banknote", "name": {"en": "Work and economy", "ru": "Работа и экономика"}},
+  {"id": "society", "icon": "landmark", "name": {"en": "Cities and society", "ru": "Города и общество"}},
+  {"id": "essays", "icon": "pen", "name": {"en": "Phrases for essays", "ru": "Фразы для эссе"}},
+  {"id": "charts", "icon": "calculator", "name": {"en": "Phrases for charts", "ru": "Фразы для графиков"}},
+  {"id": "speaking", "icon": "mic", "name": {"en": "Phrases for speaking", "ru": "Фразы для устной части"}}
+]

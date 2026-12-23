@@ -33,8 +33,8 @@ def read_text(path):
         sys.exit(f"ERROR {path.name}: not saved as UTF-8. In Excel choose 'CSV UTF-8 (comma delimited)'.")
 
 
-def read_words():
-    text = read_text(DATA / "words.csv")
+def read_words(folder=DATA):
+    text = read_text(folder / "words.csv")
     header = text.split("\n", 1)[0]
     delimiter = ";" if header.count(";") > header.count(",") else ","  # Russian Excel saves with ;
     reader = csv.DictReader(text.splitlines(), delimiter=delimiter)
@@ -129,6 +129,24 @@ def read_verbs(words):
     return verbs
 
 
+def read_course(folder):
+    """One more course that comes with the app: course.json, levels.json, sets.json and words.csv in a folder of data/."""
+    def load(name):
+        return json.loads(read_text(folder / name))
+
+    first, first_warning = len(errors), len(warnings)
+    course, levels, sets = load("course.json"), load("levels.json"), load("sets.json")
+    rows, extra = read_words(folder)
+    words = check_words(rows, extra, check_sets(sets), check_levels(levels))
+    for s in sets:
+        if not any(w["set"] == s["id"] for w in words):
+            errors.append(f"set '{s['id']}' has no words")
+    check_removed(words, course["id"])
+    errors[first:] = [f"{folder.name}/ {e}" for e in errors[first:]]
+    warnings[first_warning:] = [f"{folder.name}/ {w}" for w in warnings[first_warning:]]
+    return {**course, "levels": levels, "sets": sets, "words": words}
+
+
 def topic_icons():
     listed = re.search(r"const TOPIC_ICONS = \{(.*?)\n\};", (ROOT / "js" / "icons.js").read_text("utf-8"), re.S)[1]
     return re.findall(r"^  '?([\w-]+)'?:", listed, re.M)
@@ -159,11 +177,14 @@ def check_levels(levels):
     return ids
 
 
-def check_removed(words):
+def check_removed(words, course=None):
     """A deleted or renamed id would silently lose learners' progress."""
     if not OUT.exists():
         return
-    before = {w["id"] for w in json.loads(OUT.read_text("utf-8"))["words"]}
+    old = json.loads(OUT.read_text("utf-8"))
+    if course:
+        old = next((c for c in old.get("courses", []) if c["id"] == course), {"words": []})
+    before = {w["id"] for w in old["words"]}
     allowed = {l.strip() for l in read_text(DATA / "removed_ids.txt").splitlines() if l.strip() and l[0] != "#"}
     for i in sorted(before - {w["id"] for w in words} - allowed):
         errors.append(f"id '{i}' disappeared, so learners would lose progress on it. Put it back, or add it to removed_ids.txt")
@@ -311,6 +332,7 @@ def main():
         if not any(w["set"] == i for w in words):
             errors.append(f"set '{i}' has no words")
     check_removed(words)
+    courses = [read_course(f.parent) for f in sorted(DATA.glob("*/course.json"))]
     verbs = read_verbs(words)
     sounds = check_sounds(sounds, words)
     synonyms = [[w.strip().lower() for w in l.split(",") if w.strip()]
@@ -325,13 +347,18 @@ def main():
         sys.exit(1)
     counts = ", ".join(f"{s['id']} {sum(w['set'] == s['id'] for w in words)}" for s in sets)
     print(f"OK: {len(words)} words in {len(sets)} sets ({counts})")
+    for c in courses:
+        print(f"OK: {len(c['words'])} words in the course {c['id']}")
     if "--check" in sys.argv:
         return
 
     def lines(items):  # one item per line, so Git shows exactly which words changed
         return "[\n" + ",\n".join(json.dumps(i, ensure_ascii=False, separators=(",", ":")) for i in items) + "\n]"
 
-    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"verbs":{lines(verbs)},\n"words":{lines(words)}}}\n', "utf-8")
+    more = ",\n".join(
+        json.dumps({k: c[k] for k in ("id", "name", "credit") if k in c}, ensure_ascii=False)[:-1]
+        + f',"levels":{lines(c["levels"])},\n"sets":{lines(c["sets"])},\n"words":{lines(c["words"])}}}' for c in courses)
+    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"verbs":{lines(verbs)},\n"words":{lines(words)},\n"courses":[{more}]}}\n', "utf-8")
     page = stamp_page()
     PAGE.write_text(page, "utf-8")
     WORKER.write_text(stamp_worker(page), "utf-8")
