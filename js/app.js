@@ -680,6 +680,7 @@
   }
   // course: only the words of this course, '' for all; without it the learner is asked if there is a choice
   function begin(what, course) {
+    if (opt.last !== what) put('opt', Object.assign(opt, { last: what }));
     if (what === 'rev' && course === undefined && dueByCourse().length > 1) return askReview();
     if (what === 'new' && !freshAll().length) return go('goals');
     build();
@@ -725,6 +726,7 @@
 
   function today() {
     wide();
+    bar();
     if (lesson) return drawLesson();
     if (speed) return drawSpeed();
     const it = q[0],
@@ -745,6 +747,7 @@
         reach();
       }
       $('st').innerHTML = hi + (mode === 'home' ? '' : m) + finish();
+      if ($('st').querySelector('.picks')) startBar();
       news = [];
       credit();
       return;
@@ -1128,7 +1131,7 @@
     return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}`;
   }
   // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
-  // Nothing is in a fixed order, the ring only shows what is best to do next.
+  // Nothing is in a fixed order, the button at the bottom only offers what is best to do next.
   const HARD_NEEDS = 5;
   function choices() {
     const x = day(),
@@ -1153,13 +1156,13 @@
         'rev',
         tr('doRevise'),
         n ? tr('waitingWords', n) : tr(x.r ? 'reviseDone' : 'reviseNothing'),
-        n ? 'go' : 'off',
+        n ? '' : 'off',
       ),
       fresh = card(
         'new',
         tr('doNew'),
         newNote,
-        !free ? (waiting().length || WORDS.every((c) => P[c.id]) ? 'off' : '') : left > 0 && !n ? 'go' : '',
+        !free ? (waiting().length || WORDS.every((c) => P[c.id]) ? 'off' : '') : '',
       ),
       speedy = card(
         'speed',
@@ -1178,6 +1181,41 @@
         hard < HARD_NEEDS ? 'off' : '',
       );
     return `<div class="picks">${rev}${fresh}${speedy}${tough}</div><button class="goalline" data-go="goals">${icon('goal')} ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
+  }
+  // The big button at the bottom of Today: what is best to do now. After the daily plan it offers the extra
+  // modes in turn, so the same one doesn't come twice in a row.
+  function nextPart() {
+    const x = day(),
+      n = due().length,
+      left = Math.min(opt.day - x.n, freshAll().length),
+      started = freshAll().filter((c) => stepOf(c.id)).length;
+    if (started) return { what: 'new', note: tr('newContinue', started), label: 'continue' };
+    if (n) return { what: 'rev', note: tr('wordCount', n) };
+    if (left > 0) return { what: 'new', note: tr('wordCount', left) };
+    const extra = [
+        hardWords().length >= HARD_NEEDS && 'hard',
+        learn().length >= SPEED.needs && 'speed',
+        freshAll().length && 'new',
+      ].filter(Boolean),
+      what = extra[(extra.indexOf(opt.last) + 1) % extra.length];
+    return what && { what, extra: true };
+  }
+  const PART = { rev: 'doRevise', new: 'doNew', speed: 'speedRound', hard: 'hardTitle' };
+  let barSince = 0;
+  // The bar above the menu, always in the same place: under the thumb. Used by Today and by the cards.
+  function bar(html = '') {
+    if ($('bar').innerHTML !== html) $('bar').innerHTML = html;
+    if ($('bar').hidden === !!html) barSince = Date.now();
+    $('bar').hidden = !html;
+    document.body.classList.toggle('hasbar', !!html);
+  }
+  function startBar() {
+    const part = nextPart();
+    if (!part) return bar();
+    const label = part.extra ? 'practiseMore' : part.label || (mode === 'study' ? 'nextPart' : 'start');
+    bar(
+      `<div class="wrap"><button class="${part.extra ? '' : 'pri'} startbig" data-do="${part.what}" data-all><b>${tr(label)}</b><span>${tr(PART[part.what])}${part.note ? ` · ${part.note}` : ''}</span></button></div>`,
+    );
   }
   const sayWord = (c) =>
     `<button class="sw" data-say="${esc(spoken(c))}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk">${icon('sound')}</span></button>`;
@@ -1521,7 +1559,10 @@
       russian = deck.rev !== deck.turn,
       parent = deck.id === 'all' ? 'all' : 'set/' + deck.id;
     $('pg').innerHTML =
-      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(listName(deck.id)))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end" style="display:grid;gap:8px">${tip(tr('swipeCard'))}<button class="pri" data-a="over">${russian ? lab('showEnglish') : lab('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${icon('flip')} ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
+      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(listName(deck.id)))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end">${tip(tr('swipeCard'))}</div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${icon('flip')} ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
+    bar(
+      `<div class="wrap deckbar"><button data-a="prev" aria-label="${tr('previousWord')}" title="${tr('previousWord')}" ${deck.i ? '' : 'disabled'}>${icon('left')}</button><button data-a="over">${tr(russian ? 'showEnglish' : 'showTranslation')}</button><button class="pri" data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('next')} ${icon('right')}</button></div>`,
+    );
   }
 
   // ---------- pronunciation: reference pages and mixed practice
@@ -3059,6 +3100,7 @@
     if (page !== 'import') pending = null;
     if (page !== 'edit' && page !== 'add') form = null;
     if (page !== 'set' && page !== 'all') chosen = null;
+    bar();
     page === 'today' ? today() : PAGE[page](id);
     wide();
   }
@@ -3506,8 +3548,11 @@
       speak(d.say, d.turn === 'slow' ? 0.55 : 0.95);
       turnPlayer(b);
     } else if (d.say) speak(d.say, slow && view.startsWith('sounds') ? 0.55 : 0.95);
-    else if (d.do) begin(d.do);
-    else if (d.day)
+    else if (d.do) {
+      // A fast tap on the last word must not start the next part
+      if ('all' in d && Date.now() - barSince < 500) return;
+      begin(d.do, 'all' in d ? '' : undefined);
+    } else if (d.day)
       toast(
         tr(
           'dayInfo',

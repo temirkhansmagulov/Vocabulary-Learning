@@ -1218,9 +1218,6 @@ main.wrap {
   line-height: 1.35;
   color: var(--mut);
 }
-.pickme.go {
-  box-shadow: 0 0 0 4px #ffffff70;
-}
 /* not opened yet: almost white with grey text, so it doesn't mix with the color behind it */
 .pickme.off {
   opacity: 1;
@@ -2168,5 +2165,63 @@ header .icon {
 @media print {
   #update {
     display: none !important;
+  }
+}
+
+/* the bar at the bottom: the next part on Today, moving through the cards */
+#bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 8px 0;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+#bar button {
+  min-height: 56px;
+  touch-action: manipulation;
+}
+.startbig {
+  display: block;
+  width: 100%;
+  padding: 7px 16px;
+}
+.startbig b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.25;
+}
+.startbig span {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.deckbar {
+  display: grid;
+  grid-template-columns: 56px 1.4fr 1fr;
+  gap: 8px;
+}
+.deckbar button {
+  white-space: nowrap;
+  font-size: 15px;
+  padding-inline: 6px;
+}
+.hasbar #toast,
+.hasbar #update {
+  bottom: 88px;
+}
+@media (max-width: 719px) {
+  #bar {
+    bottom: calc(66px + var(--below));
+  }
+  .hasbar #toast,
+  .hasbar #update {
+    bottom: calc(150px + var(--below));
+  }
+}
+@media print {
+  #bar {
+    display: none;
   }
 }
