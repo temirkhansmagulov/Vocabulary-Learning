@@ -72,8 +72,8 @@ The starter course is in `data/`. Every folder in it with a `course.json` is one
 learner turns it on. It has its own `levels.json`, `sets.json` and `words.csv` with the same columns. Rows added to `words.csv` reach
 learners by themselves.
 
-`data/ielts` is IELTS Academic. It is planned for about 1,000 cards in three parts: 550 academic words, 300 words for common themes
-and 150 phrases. Part 1 (300 cards) is ready. The words were chosen with these lists, the cards were written for this app:
+`data/ielts` is IELTS Academic: about 1,000 cards for the academic words, the common themes and the phrases of the exam. The words were
+chosen with these lists, the cards were written for this app:
 
 - Academic Keyword List: Paquot, M. (2010), *Academic Vocabulary in Learner Writing*, CC BY 4.0
 - New Academic Word List and New General Service List: Browne, C., Culligan, B. and Phillips, J., newgeneralservicelist.com, CC BY-SA 4.0

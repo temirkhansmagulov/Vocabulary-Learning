@@ -534,3 +534,151 @@ table, desk
 credit, loan
 cite, quote
 excuse, reason
+obtain, get, acquire, gain
+absorb, take in
+assert, claim, argue, affirm, state
+comply with, adhere to, follow, obey
+depict, portray, show, illustrate
+interfere, intervene
+presume, assume, suppose
+utilize, use, exploit
+simplify, clarify
+elevate, raise, increase
+unify, unite, integrate
+inhibit, hinder, hamper, prevent
+retrieve, get back
+constrain, restrict, limit
+replicate, reproduce, repeat
+simulate, imitate
+converge, meet
+deceive, cheat
+conserve, preserve, save
+exacerbate, worsen, deteriorate
+alleviate, mitigate, ease, relieve
+foster, encourage, promote
+attain, achieve, reach, accomplish
+diminish, decrease, decline, reduce
+flourish, thrive, prosper
+prohibit, ban, forbid
+prolong, extend
+provoke, induce, trigger, cause
+rectify, correct, fix
+surpass, exceed, overtake
+infer, conclude, deduce
+compile, collect, gather
+adolescent, teenager
+self-esteem, confidence
+morality, ethics
+disadvantage, drawback, downside
+controversy, debate, dispute
+proposition, statement, thesis
+plausible, believable, likely
+nonetheless, nevertheless, however
+likewise, similarly
+essentially, basically, fundamentally
+undoubtedly, certainly, definitely
+compelling, persuasive, convincing
+flawed, wrong
+stance, position, view
+merit, advantage, benefit
+proponent, supporter, advocate
+skeptical, doubtful
+adverse, detrimental, harmful
+repercussion, consequence
+remedy, solution, cure
+owing to, due to, because of
+give rise to, bring about, lead to, result in
+viable, feasible, possible
+curb, combat, control
+fluctuation, change
+interval, period, gap
+shortage, lack, deficit
+plummet, drop, fall
+surge, increase, soar
+plateau, level off
+marginal, slight
+marginally, slightly
+substantially, significantly, considerably
+markedly, noticeably
+predominantly, mainly, mostly, primarily
+approximate, rough
+variance, difference
+likelihood, probability, chance
+dissertation, thesis
+inference, deduction, conclusion
+anomaly, exception
+tremendous, enormous, huge
+prominent, famous, well-known, influential
+superior, better
+inferior, worse
+ultimate, final
+elaborate, detailed, complex
+subtle, slight
+straightforward, simple, easy
+obscure, unknown
+acute, severe, serious
+vague, unclear
+bizarre, strange, weird
+toxic, poisonous
+integral, essential
+optimal, best, ideal
+tricky, difficult
+trivial, unimportant
+unstable, unsteady
+abundant, plentiful
+scarce, rare
+excessive, extreme
+insufficient, inadequate
+noticeable, striking, visible
+prevalent, common, widespread
+mandatory, compulsory, obligatory
+purely, only
+deliberately, on purpose
+sufficiently, enough
+formerly, previously
+lecturer, professor
+tutor, mentor, teacher
+syllabus, curriculum
+faculty, department
+expertise, competence, knowledge
+distance learning, online course
+eco-friendly, sustainable, green
+gadget, device
+outdated, obsolete
+physician, doctor
+infectious, contagious
+junk food, processed food, fast food
+fatigue, tiredness
+prevention, precaution
+occupation, job, profession
+goods, commodity, products
+prosperity, wealth
+remote work, telework
+norm, standard
+offender, criminal
+imprisonment, prison
+fraud, corruption
+diagram, scheme
+fabric, cloth, material
+crush, grind
+rotate, turn, spin
+discard, dispose of, throw away
+dismantle, demolish, destroy
+adjacent, next to
+layout, plan
+landmark, sight, tourist attraction
+scenery, landscape
+picturesque, beautiful
+itinerary, route
+to sum up, in conclusion, all things considered
+as a consequence, as a result, for this reason, consequently
+for this reason, therefore
+I firmly believe that, in my opinion, from my point of view
+by contrast, in contrast
+a gradual increase, a slight increase, a steady increase
+a dramatic fall, a sharp fall
+remain unchanged, remain stable
+hit a low, reach a low
+reach a high of, reach a peak
+in comparison with, compared to, as opposed to
+once in a while, every now and then, from time to time, occasionally
