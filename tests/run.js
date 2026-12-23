@@ -558,6 +558,90 @@ assert.equal(
     .replace(/^\ufeff/, '')
     .split(/\r?\n/)[0],
 );
+// a table that a phone pasted as one line, with \[brackets\] and a divider that is too short
+const cells = [
+  [
+    'deadline',
+    'крайний срок, дедлайн',
+    'n',
+    'ˈdɛdˌlaɪn',
+    'The last time to finish something.',
+    'I must finish before the \\[deadline\\].',
+    'Я должен закончить до срока.',
+    'Work',
+    'B1',
+    '⏳',
+    '',
+  ],
+  [
+    'give up',
+    'сдаваться, бросать',
+    'phr',
+    'ɡɪv ʌp',
+    'To stop trying to do something.',
+    "Don't \\[give up\\] now.",
+    'Не сдавайся сейчас.',
+    'Actions',
+    'A2',
+    '🏳️',
+    'пишется отдельно',
+  ],
+  [
+    'cat',
+    'кошка, кот',
+    'n',
+    'kæt',
+    'A small animal.',
+    'My \\[cat\\] likes to sleep.',
+    'Моя кошка любит спать.',
+    'Animals',
+    'A1',
+    '🐈',
+    '',
+  ],
+];
+const names = [
+  'word',
+  'translation',
+  'part of speech',
+  'transcription',
+  'definition',
+  'example',
+  'example translation',
+  'topic',
+  'level',
+  'emoji',
+  'note',
+];
+const piped = (r) => `| ${r.join(' | ')} |`,
+  divider = '|---|---|---|---|---|---|---|---|---|---|';
+const short = cells.map((r, i) => (i === 1 ? r.slice(0, 10) : r)); // one row without the last cell
+for (const [name, t] of Object.entries({
+  'one line': [piped(names), divider, ...cells.map(piped)].join(' '),
+  'no divider': [piped(names), ...cells.map(piped)].join(' '),
+  'no header': cells.map(piped).join(' '),
+  'no edges': [names, ...cells].map((r) => r.join(' | ')).join(' '),
+  'no edges, no header': cells.map((r) => r.join(' | ')).join(' '),
+  'usual lines': [piped(names), divider, ...cells.map(piped)].join('\n'),
+  'text before': 'Here is your table:\n\n' + [piped(names), divider, ...cells.map(piped)].join(' '),
+  'a cell is missing': [piped(names), divider, ...short.map(piped)].join(' '),
+  'code block': '```\n' + [names, ...cells].map((r) => r.join(' | ')).join('\n') + '\n```',
+})) {
+  ctx.text = t;
+  const { words: w, problems } = run('tableToWords(parseTable(text))');
+  assert.equal(w.map((x) => x.word).join(), 'deadline,give up,cat', name);
+  assert.equal(problems.length, 0, name);
+  assert.equal(w[1].russian, 'сдаваться, бросать', name);
+  assert.equal(w[1].example, "Don't [give up] now.", name);
+  assert.equal(w.map((x) => x.level).join(), 'B1,A2,A1', name);
+  if (name !== 'a cell is missing') assert.equal(w[1].note, 'пишется отдельно', name);
+}
+ctx.text = '| apple | яблоко | | dog | собака | | cat | кот | | pen | ручка | | cup | чашка | | sun | солнце |';
+assert.equal(
+  run('tableToWords(parseTable(text)).words.map((x) => x.word + x.russian).join()'),
+  'appleяблоко,dogсобака,catкот,penручка,cupчашка,sunсолнце',
+);
+
 const again3 = run('addWords(site3, tableToWords(parseTable(courseToCsv(site3))).words, true)');
 assert.equal([again3.added, again3.updated, again3.same].join(), '0,0,2');
 

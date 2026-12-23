@@ -87,7 +87,7 @@ const AI_COLUMNS = {
 };
 const promptRules = (
   level,
-) => `Give me only a table, without any text before or after it. One word on each line, with | between the columns, in this order:
+) => `Give me only a table in a code block, without any text before or after it. One word on each line, with | between the columns, in this order:
 ${Object.values(AI_COLUMNS).join(' | ')}
 
 Rules:
@@ -118,8 +118,62 @@ ${promptRules(level)}
 My words:
 ${cards.map((c) => `${c.word} | ${c.russian}`).join('\n')}`;
 
+// Some phones paste a whole table as one line. Its rows are found by what is inside: an English word, then its translation.
+const POS_CELL = /^(n|v|adj|adv|prep|conj|pron|phr|say|noun|verb|adjective|adverb)\.?$/i;
+function unfold(line) {
+  const c = line.split('|').map((x) => x.trim()),
+    known = (x) => Object.values(HEADERS).some((re) => re.test(x.toLowerCase())),
+    isDash = (x) => /^:?-{2,}:?$/.test(x),
+    english = (x) => /[a-z]/i.test(x || '') && !/[а-яё]/i.test(x),
+    russian = (x) => /[а-яё]/i.test(x || ''),
+    edges = c[0] === ''; // | a | b | | c | d |: an empty cell between two rows
+  let i = edges ? 1 : 0;
+  const header = [];
+  while (known(c[i] || '')) header.push(c[i++]);
+  // without the edges the last name and the first word are in one cell: note deadline
+  const last = !edges && header.length && (c[i] || '').match(/^(\S+)\s+(.+)$/);
+  if (last && known(last[1])) {
+    header.push(last[1]);
+    c[i] = last[2];
+  }
+  let size = header.length;
+  if (size < 2) {
+    const n = c.indexOf('', 1) - 1;
+    size = edges && n > 1 && (c.length - 1) % (n + 1) === 0 ? n : Object.keys(AI_COLUMNS).length;
+  }
+  const rows = size === header.length ? [header] : [];
+  const starts = (k) => english(c[k]) && russian(c[k + 1]);
+  while (i < c.length) {
+    if (c[i] === '' || isDash(c[i]) || !starts(i)) {
+      i++;
+      continue;
+    }
+    if (edges) {
+      let end = i + size;
+      // a cell is missing: the next word begins earlier
+      for (let k = i + 2; k <= end; k++) if (c[k - 1] === '' && starts(k) && POS_CELL.test(c[k + 2])) end = k - 1;
+      rows.push(c.slice(i, end));
+      i = end + 1;
+    } else {
+      const row = c.slice(i, i + size);
+      i += size;
+      const glued = i < c.length && row.at(-1).match(/^(.*?[^a-z'’ -])?\s*([a-z][a-z'’ -]*)$/i);
+      if (glued) {
+        row[size - 1] = (glued[1] || '').trim();
+        c[--i] = glued[2];
+      }
+      rows.push(row);
+    }
+  }
+  return rows.map((r) => `| ${r.join(' | ')} |`);
+}
+
 // A table with | between the columns, as chats with an AI write it. Other lines round the table are skipped.
 function splitPipes(text) {
+  text = text
+    .split(/\r?\n/)
+    .flatMap((s) => (s.split('|').length > Object.keys(AI_COLUMNS).length + 3 ? unfold(s) : s))
+    .join('\n');
   const rows = text
     .split(/\r?\n/)
     .filter((s) => s.includes('|'))
@@ -132,7 +186,11 @@ function splitPipes(text) {
 
 // Finds what separates the columns. A dash works for lists such as «apple – яблоко».
 function parseTable(text) {
-  text = text.replace(/^\ufeff/, '').trim();
+  text = text
+    .replace(/^\ufeff/, '')
+    .replace(/\\\|/g, '/')
+    .replace(/\\([[\]()*_#+.!~`>-])/g, '$1') // Markdown writes \[word\]
+    .trim();
   if (!text) return [];
   const filled = (rows) => rows.filter((r) => r.some((x) => x));
   for (const s of ['\t', ';', ',']) {
