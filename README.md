@@ -26,7 +26,8 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | Practice of verb forms, -ed rules | `js/verbs.js` (screens in `js/app.js`, “verbs”) |
 | What the Start button offers | `nextPart` in `js/app.js` |
 | Answer checking | `js/answers.js` |
-| Review schedule | `js/memory.js` |
+| Review schedule, long-term memory, advice about the plan | `js/memory.js` |
+| Sounds after answers, confetti | `js/effects.js`; animations are at the end of `style.css` |
 | How progress is saved | `js/storage.js`, courses and answers in `js/database.js` |
 | Working without the internet | `sw.js` |
 

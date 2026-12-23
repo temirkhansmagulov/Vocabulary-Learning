@@ -247,7 +247,7 @@ function reportPage1(d, accent, scale) {
 
   // totals
   const gy = 1530,
-    gw = (W - 3 * 20) / 4;
+    gw = (W - (d.totals.length - 1) * 20) / d.totals.length;
   d.totals.forEach(([value, label], i) => {
     const left = M + i * (gw + 20);
     box(left, gy, gw, 104, 16, SOFT);

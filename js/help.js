@@ -14,13 +14,13 @@ const HELP = {
         [
           'plan',
           'Choose what and how much to learn',
-          '<p>In ⚙️ <b>Settings</b> open <b>Learning goals</b>. There you choose the levels and topics of your new words, how many you learn a day, how many are in one lesson, and how many days a week you study.</p><p>Every new word comes back about 8 times, so 6 new words a day later mean about 50 answers in the daily review. If it is too much, learn fewer new words for a while.</p>',
+          '<p>In ⚙️ <b>Settings</b> open <b>Learning goals</b>. There you choose the levels and topics of your new words, how many you learn a day, how many are in one lesson, and how many days a week you study.</p><p>Every new word comes back about 8 times, so 6 new words a day later mean about 50 answers in the daily review. If it is too much, learn fewer new words for a while.</p><p>When you remember almost everything, the app offers more new words a day. When many words are forgotten or waiting, it offers fewer. Nothing changes until you agree.</p>',
           'goals',
         ],
         [
           'why',
           'Why words come back',
-          '<p>You remember a word best if you review it just before you would forget it. So after a lesson the word comes back in a few days, then after one or two weeks, then after a month or more. Each right answer makes the break longer.</p><p>If you forget a word, it comes back in the same lesson and again tomorrow. That is normal: words you had to work for stay longer.</p>',
+          '<p>You remember a word best if you review it just before you would forget it. So after a lesson the word comes back in a few days, then after one or two weeks, then after a month or more. Each right answer makes the break longer.</p><p>If you forget a word, it comes back in the same lesson and again tomorrow. That is normal: words you had to work for stay longer.</p><p><b>Long-term memory</b> in Progress shows how many words you still remember after three weeks without them. This number tells you more than the number of words you have started.</p>',
         ],
         [
           'miss',
@@ -131,13 +131,13 @@ const HELP = {
         [
           'plan',
           'Что и сколько учить',
-          '<p>В настройках ⚙️ откройте «Цели обучения». Там можно выбрать уровни и темы новых слов, их число в день и в одном уроке, а также количество дней занятий в неделю.</p><p>Каждое новое слово возвращается примерно 8 раз, поэтому 6 новых слов в день позже означают около 50 ответов в ежедневном повторении. Если это много, на время уменьшите число новых слов.</p>',
+          '<p>В настройках ⚙️ откройте «Цели обучения». Там можно выбрать уровни и темы новых слов, их число в день и в одном уроке, а также количество дней занятий в неделю.</p><p>Каждое новое слово возвращается примерно 8 раз, поэтому 6 новых слов в день позже означают около 50 ответов в ежедневном повторении. Если это много, на время уменьшите число новых слов.</p><p>Если вы помните почти всё, приложение предложит учить больше новых слов в день. Если многое забывается или накопилось на повторение, предложит меньше. Без вашего согласия ничего не изменится.</p>',
           'goals',
         ],
         [
           'why',
           'Почему слова возвращаются',
-          '<p>Слово запоминается лучше всего, если повторить его незадолго до того, как оно забудется. Поэтому после урока слово вернётся через несколько дней, потом через неделю-две, потом через месяц и позже. С каждым верным ответом перерыв становится длиннее.</p><p>Если вы забыли слово, оно появится ещё раз в этом же уроке и завтра. Это нормально: слова, над которыми пришлось потрудиться, запоминаются надолго.</p>',
+          '<p>Слово запоминается лучше всего, если повторить его незадолго до того, как оно забудется. Поэтому после урока слово вернётся через несколько дней, потом через неделю-две, потом через месяц и позже. С каждым верным ответом перерыв становится длиннее.</p><p>Если вы забыли слово, оно появится ещё раз в этом же уроке и завтра. Это нормально: слова, над которыми пришлось потрудиться, запоминаются надолго.</p><p>«Долгая память» в разделе «Прогресс» показывает, сколько слов вы помните после трёх недель без повторения. Это важнее, чем число начатых слов.</p>',
         ],
         [
           'miss',

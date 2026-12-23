@@ -193,6 +193,40 @@ const phrase = [...run("wordTiles('make yourself at home')")];
 assert.equal(phrase.length, 6);
 for (const w of ['make', 'yourself', 'at', 'home']) assert(phrase.includes(w));
 
+// long-term memory: only reviews after three weeks without the word count
+const D = 864e5;
+ctx.answers = [
+  { t: 0, w: 'a', k: 'build', ok: 1 },
+  { t: 5 * D, w: 'a', k: 'type', ok: 1 },
+  { t: 30 * D, w: 'a', k: 'type', ok: 1 }, // counts
+  { t: 60 * D, w: 'copy', k: 'flip', ok: 0 }, // the same word in another course, counts
+  { t: 60 * D + 60000, w: 'a', k: 'flip', ok: 1 },
+  { t: 90 * D, w: 'a', k: 'speed-word', ok: 1 },
+  { t: 100 * D, w: 'b', k: 'type', ok: 1 },
+];
+assert.deepEqual({ ...run("longMemory(answers, (id) => (id === 'copy' ? 'a' : id))") }, { n: 2, ok: 1 });
+assert.deepEqual({ ...run(`longMemory(answers, (id) => (id === 'copy' ? 'a' : id), ${40 * D})`) }, { n: 1, ok: 0 });
+
+// advice about the plan
+const advice = (days, day, plan = 6, waiting = 0) => {
+  ctx.x = {
+    plan,
+    today: 100,
+    waiting,
+    log: Object.fromEntries(Array.from({ length: days }, (_, i) => [100 - i, day])),
+  };
+  const a = run('planAdvice(x)');
+  return a && a.why + a.plan;
+};
+assert.equal(advice(10, { n: 6, r: 20, ok: 19 }), 'easy8');
+assert.equal(advice(10, { n: 2, r: 20, ok: 19 }), undefined); // the plan is not even full
+assert.equal(advice(10, { n: 6, r: 20, ok: 17 }), undefined);
+assert.equal(advice(10, { n: 6, r: 20, ok: 13 }), 'forget4');
+assert.equal(advice(10, { n: 6, r: 20, ok: 19 }, 6, 60), 'late4');
+assert.equal(advice(5, { n: 6, r: 20, ok: 19 }), undefined); // too early
+assert.equal(advice(10, { n: 2, r: 20, ok: 10 }, 2), undefined); // can't be less
+assert.equal(advice(10, { n: 20, r: 90, ok: 89 }, 20), undefined);
+
 // diary pages in the report: every line fits, no word is lost, no page is empty
 ctx.entries = [
   { date: 'today', text: 'one two three '.repeat(300) + '\n\nnew paragraph' },

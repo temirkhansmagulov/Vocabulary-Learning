@@ -2152,6 +2152,21 @@
     const by = (s) => WORDS.filter((c) => stage(c) === s && leads(c)).length;
     return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, hard: hardWords() };
   }
+  // How many words stay in memory for three weeks. The answers are in the database, so the number comes a moment later.
+  let memoryNow = null;
+  async function countMemory() {
+    const answers = await database.all('answers').catch(() => []);
+    memoryNow = longMemory(answers, (id) => [...linked(id)].sort()[0] || id, Date.now() - 180 * 864e5);
+    return memoryNow;
+  }
+  const memoryView = () => {
+    const { n, ok } = memoryNow || { n: 0, ok: 0 };
+    if (!memoryNow) return '';
+    const pct = Math.round((ok / n) * 100);
+    return n < LONG_NEEDS
+      ? `<p>${tr('memoryLater', n, LONG_NEEDS)}</p>`
+      : `<p class="memory"><b class="${pct >= 75 ? 'good' : ''}">${pct}%</b> <span>${tr('memoryText', ok, n)}</span></p><p class="mut small" style="margin-top:8px">${tr(pct >= 85 ? 'memoryGood' : pct >= 75 ? 'memoryFine' : 'memoryLow')}</p>`;
+  };
   function report() {
     const s = stats();
     return tr('report', {
@@ -2279,6 +2294,7 @@
       bk = get('backup', 0);
     $('pg').innerHTML =
       `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
+  <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('stages')}</h2>${STAGES.slice(1)
     .map(
       (x) =>
@@ -2294,6 +2310,9 @@
     return `<div style="margin-bottom:16px"><b>${{ s: drawing(STATUS.learned), u: drawing(STATUS.active), w: icon('trophy') }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
   <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p>${ownCourses().length ? `<button class="pickrow" style="margin-top:12px" role="checkbox" aria-checked="${!!opt.backupCourses}" data-a="backupCourses">${box(!!opt.backupCourses)}<span><b>${tr('withCourses')}</b> <span class="mut small">${tr('withCoursesText')}</span></span></button>` : ''}<div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
+    countMemory().then(() => {
+      if ($('memory')) $('memory').innerHTML = memoryView();
+    });
   }
   // ---------- restoring a backup: js/backup.js reads the file
   let chosenBackup = null;
@@ -2436,7 +2455,9 @@
         history: historyBars(T() - Math.min(...Object.keys(L).map(Number), T()) < 84 ? 'week' : 'month', 12),
         calendar: calendar(26),
         totals: [
-          [s.n + s.r, tr('reportAnswers')],
+          memoryNow?.n >= LONG_NEEDS
+            ? [Math.round((memoryNow.ok / memoryNow.n) * 100) + '%', tr('reportMemory')]
+            : [s.n + s.r, tr('reportAnswers')],
           [learn().length, tr('reportStarted')],
           [GOALS[2][2](), tr('goalNames').w.toLowerCase()],
           [drilled.of ? Math.round((drilled.ok / drilled.of) * 100) + '%' : '–', tr('reportSounds')],
@@ -2446,6 +2467,10 @@
     );
   }
   function reportPage() {
+    if (!memoryNow)
+      countMemory().then(({ n }) => {
+        if (n >= LONG_NEEDS && view === 'report') reportPage();
+      });
     $('pg').innerHTML =
       `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><button class="pickrow" style="margin-top:8px" role="checkbox" aria-checked="${!!opt.reportDiary}" data-a="reportDiary">${box(!!opt.reportDiary)}<span><b>${tr('withDiary')}</b> <span class="mut small">${tr('withDiaryText', diary.length)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button></div><div id="sheet"></div></section>`;
     const pages = reportPages(),
@@ -3367,7 +3392,7 @@
   }
   function setPerDay(n) {
     opt.day = Math.min(200, Math.max(0, Math.round(n) || 0));
-    put('opt', opt);
+    markHint('plan', T());
     if ($('perday')) {
       $('perday').value = opt.day;
       $('perdaynote').innerHTML = tr('planText', opt.day);

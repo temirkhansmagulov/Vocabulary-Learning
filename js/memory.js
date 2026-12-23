@@ -51,3 +51,43 @@ function step(p, g, d0, k) {
 
 // A difficult word was forgotten at least twice. Three right revisions in a row take it off the list.
 const isHard = (p) => !!p && p.l >= 2 && !(p.row >= 3);
+
+// How well words stay in memory: answers in reviews to words that were not seen for three weeks or longer.
+// answers: [{ t, w, ok, k }], same: gives one id to a word that is in several courses, since: only answers after this time.
+const LONG_BREAK = 21;
+const LONG_NEEDS = 10; // with fewer answers the number would jump too much
+const REVIEW_KINDS = ['listen', 'type', 'flip'];
+function longMemory(answers, same = (id) => id, since = 0) {
+  const last = new Map();
+  let n = 0,
+    ok = 0;
+  for (const x of [...answers].sort((a, b) => a.t - b.t)) {
+    const id = same(x.w),
+      before = last.get(id);
+    last.set(id, x.t);
+    // Half a day less, because nobody studies at the same minute
+    if (before === undefined || x.t - before < (LONG_BREAK - 0.5) * 864e5) continue;
+    if (x.t < since || !REVIEW_KINDS.includes(x.k)) continue;
+    n++;
+    ok += x.ok ? 1 : 0;
+  }
+  return { n, ok };
+}
+
+// Is the number of new words a day right? Returns { plan, why, rate } or nothing if it is fine or too early to say.
+// log: { day: { n: new, r: reviewed, ok } }, waiting: words waiting for review now
+function planAdvice({ plan, log, today, waiting }) {
+  const days = Array.from({ length: 14 }, (_, i) => log[today - i]).filter((x) => x && x.n + x.r > 0),
+    r = days.reduce((sum, x) => sum + x.r, 0),
+    ok = days.reduce((sum, x) => sum + x.ok, 0),
+    rate = Math.round((ok / r) * 100);
+  if (!plan || days.length < 7 || r < 60) return;
+  const late = waiting > Math.max(40, plan * 8);
+  if (rate < 75 || late) {
+    const less = Math.max(2, plan - Math.max(2, Math.round(plan * 0.3)));
+    return less < plan ? { plan: less, why: rate < 75 ? 'forget' : 'late', rate } : undefined;
+  }
+  const full = days.filter((x) => x.n >= plan).length;
+  if (rate >= 90 && full >= 7 && waiting <= plan * 4 && plan < 20)
+    return { plan: Math.min(20, plan + Math.max(2, Math.round(plan * 0.25))), why: 'easy', rate };
+}

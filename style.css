@@ -2430,3 +2430,22 @@ header .icon {
     transform: translate(var(--side), 75vh) rotate(var(--turn));
   }
 }
+
+.memory {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.memory b {
+  flex: none;
+  font-size: 38px;
+  line-height: 1.1;
+}
+.memory .good {
+  color: var(--ok);
+}
+/* a card that slides in must not make the page wider */
+#stage,
+main.wrap {
+  overflow-x: clip;
+}
