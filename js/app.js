@@ -30,7 +30,7 @@
     used = get('used', {});
     recent = get('recent', []);
     diary = get('diary', []);
-    opt = { day: 6, ...get('opt', {}) };
+    opt = { day: 6, size: 6, ...get('opt', {}) };
     checked = get('checked', {});
     miles = get('miles', {});
     begun = get('begun', {});
@@ -691,7 +691,7 @@
         .map((c) => ({ id: c.id, k: reviewKind(P[c.id].n, canHear()) }));
     if (what === 'hard') startHard();
     if (what === 'speed' && learn().length >= SPEED.needs) speed = { ready: false };
-    if (what === 'new') startLesson(freshAll().slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3));
+    if (what === 'new') startLesson(freshAll().slice(0, lessonSize()));
     if (mode === 'study' && !q.length && !lesson && !speed) mode = 'home';
     go('today');
     if (view === 'today') scrollTo(0, 0);
@@ -1146,7 +1146,7 @@
     const newNote = !free
       ? noNewText()
       : left <= 0
-        ? tr(x.n ? 'newDone' : 'newExtra')
+        ? tr(x.n ? 'newDone' : 'wordCount', lessonSize())
         : paused()
           ? tr('reviseFirst')
           : started
@@ -1184,6 +1184,11 @@
   }
   // The big button at the bottom of Today: what is best to do now. After the daily plan it offers the extra
   // modes in turn, so the same one doesn't come twice in a row.
+  // How many words the next lesson has: a big daily plan is learned in short lessons, extra lessons have the same size
+  const lessonSize = () => {
+    const left = opt.day - day().n;
+    return Math.min(opt.size, freshAll().length, left > 0 ? left : Infinity);
+  };
   function nextPart() {
     const x = day(),
       n = due().length,
@@ -1191,7 +1196,7 @@
       started = freshAll().filter((c) => stepOf(c.id)).length;
     if (started) return { what: 'new', note: tr('newContinue', started), label: 'continue' };
     if (n) return { what: 'rev', note: tr('wordCount', n) };
-    if (left > 0) return { what: 'new', note: tr('wordCount', left) };
+    if (left > 0) return { what: 'new', note: tr('wordCount', lessonSize()) };
     const extra = [
         hardWords().length >= HARD_NEEDS && 'hard',
         learn().length >= SPEED.needs && 'speed',
@@ -2351,7 +2356,7 @@
       `<section>${backLink('settings', tr('settings'))}<h2>${tr('goalsPage')}</h2><p class="mut">${tr('goalsPageText')}</p></section>
   <section><h2>${tr('courses')}</h2><div class="lrows">${COURSES.map(block).join('')}</div></section>
   ${toCheck() ? `<section><h2>${tr('quickCheck')}</h2><p class="mut">${tr('quickCheckText')}</p><div class="row" style="margin-top:12px"><button data-quick="">${lab('startCheck')}</button></div></section>` : ''}
-  <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
+  <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('lessonSize')}</p><div class="seg wdn">${[3, 4, 5, 6, 8, 10, 15].map((n) => `<button data-size="${n}" aria-pressed="${opt.size === n}">${n}</button>`).join('')}</div><p class="mut small" style="margin-top:10px">${tr('lessonSizeText')}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
   }
   // ---------- courses: a list, one course, and importing
   const wordsOf = (k) => WORDS.filter((c) => c.course === k),
@@ -3681,6 +3686,10 @@
       opt.weekGoals = { ...opt.weekGoals, [wk(T())]: +d.week };
       put('opt', opt);
       redraw(`[data-week="${d.week}"]`);
+    } else if (d.size) {
+      opt.size = +d.size;
+      put('opt', opt);
+      redraw(`[data-size="${d.size}"]`);
     } else if (d.a) act[d.a](b);
   });
   document.addEventListener(
