@@ -20,6 +20,7 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | The PDF report | `js/report.js` |
 | Word lists as a PDF | `js/print.js` |
 | Ideas for the diary | `js/prompts.js` |
+| Messages to the author (your Telegram) | `js/contact.js` |
 | Courses: checking, updating, linking identical words, storage | `js/courses.js` |
 | Reading CSV, Excel and pasted lists | `js/tables.js` |
 | Reading backups | `js/backup.js` |

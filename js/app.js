@@ -623,7 +623,7 @@
       .join('')}</div>`;
   };
   const full = (c) =>
-    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}${noted(c)}${otherMeanings(c)}`;
+    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}${noted(c)}${otherMeanings(c)}${reportLink(c)}`;
 
   // ---------- задачи дня, неделя, достижения
   const counted = (x) => !!x && (x.c || x.r + x.n >= 10);
@@ -984,7 +984,7 @@
   // Notes about reading are on the card itself, the others behind «More»
   const aboutReading = (c) => /чита|слышн|ударение/.test(c.note);
   const wordCard = (c) =>
-    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${forms(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}</div></details>`;
+    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${forms(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}${reportLink(c)}</div></details>`;
   const options = (it, label, lang, cls = '') =>
     `<div class="opts ${cls}">${it.options
       .map((id) => {
@@ -1761,6 +1761,16 @@
 
   const dictionaryLink = (c) =>
     `<a style="color:var(--link)" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-russian/${encodeURIComponent(c.word.replace(/ /g, '-'))}">${tr('allMeanings')}</a>`;
+  const telegram = (text, name, cls) =>
+    `<a class="${cls}" target="_blank" rel="noopener" href="${esc(contactLink(text))}">${icon('message')} ${tr(name)}</a>`;
+  // Only for the cards that came with the app, a learner's own words are not the author's
+  // (the text of the message is the author's, without the learner's own changes)
+  const reportLink = (c) => {
+    const card = CONTACT && READY.get(c.course)?.words.find((x) => x.id === c.id.slice(c.course.length + 1));
+    return card
+      ? `<p class="small">${telegram(mistakeText(card, nameOf(courseOf(c.course)), tr('contact'), appVersion()), 'reportMistake', 'report')}</p>`
+      : '';
+  };
   // Identical words of other courses, and the ones the learner has unlinked
   function linkNote(c) {
     const same = linked(c.id)
@@ -1783,7 +1793,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -3380,7 +3390,7 @@
   }
   function help(id) {
     $('pg').innerHTML =
-      `<section><h2>${tr('help')}</h2><p class="mut" style="margin-bottom:14px">${tr('helpText')}</p>${HELP[language].map(([group, list]) => `<h3 class="helpgroup">${group}</h3>${list.map(([key, title, html, to]) => `<details ${key === (id || 'day') ? 'open' : ''}><summary>${title}</summary><div>${html}${to ? `<button data-go="${to}">${tr('showMe')}${ARROW}</button>` : ''}</div></details>`).join('')}`).join('')}</section>`;
+      `<section><h2>${tr('help')}</h2><p class="mut" style="margin-bottom:14px">${tr('helpText')}</p>${HELP[language].map(([group, list]) => `<h3 class="helpgroup">${group}</h3>${list.map(([key, title, html, to]) => `<details ${key === (id || 'day') ? 'open' : ''}><summary>${title}</summary><div>${html}${to ? `<button data-go="${to}">${tr('showMe')}${ARROW}</button>` : ''}</div></details>`).join('')}`).join('')}${CONTACT ? `<h3 class="helpgroup">${tr('writeAuthor')}</h3><p style="margin-bottom:12px">${tr('writeAuthorText')}</p>${telegram(feedbackText(tr('contact'), appVersion(), deviceName(navigator.userAgent)), 'writeTelegram', 'btn')}` : ''}</section>`;
     // go() scrolls to the top first
     if (id) requestAnimationFrame(() => $('pg').querySelector('details[open]')?.scrollIntoView());
   }

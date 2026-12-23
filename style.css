@@ -2502,3 +2502,19 @@ main.wrap {
     margin-block: auto 0;
   }
 }
+
+/* messages to the author */
+.report {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--mut);
+}
+.btn {
+  display: inline-block;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--g);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}

@@ -17,6 +17,7 @@ for (const f of [
   'report',
   'print',
   'prompts',
+  'contact',
   'courses',
   'tables',
   'verbs',
@@ -278,6 +279,19 @@ assert(
   run("diaryLines([{ date: 'd', text: 'note', task: 'the task' }], (s) => s.length)")[0].some(
     (r) => r.task && r.line === 'the task',
   ),
+);
+
+// messages to the author: a card with all its texts, no brackets, and a link that Telegram understands
+ctx.aCard = content.words.find((w) => w.example && w.definition);
+const mistake = run("mistakeText(aCard, 'Course', TEXT.ru.contact, 'abc')");
+for (const x of [ctx.aCard.word, ctx.aCard.russian, ctx.aCard.exampleRu, 'версия abc']) assert(mistake.includes(x), x);
+assert(!/[\[\]]|undefined/.test(mistake) && mistake.endsWith('Что не так: '));
+assert(!/undefined/.test(run("mistakeText({ word: 'a', russian: 'б' }, 'C', TEXT.en.contact, '1')")));
+const sent = new URL(run("contactLink('a & b #1\\nя')"));
+assert.equal(sent.host + sent.searchParams.get('text'), 't.me' + 'a & b #1\nя');
+assert.equal(
+  run("deviceName('Mozilla/5.0 (Linux; Android 13; X) AppleWebKit/537.36 Chrome/120.0 Mobile')"),
+  'Linux; Android 13; X, Chrome 120',
 );
 
 // lists of words for paper: nothing leaves the page or overlaps, every word is there, no heading is alone at the bottom
