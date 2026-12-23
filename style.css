@@ -1530,14 +1530,6 @@ main.wrap {
   align-items: center;
   gap: 14px;
 }
-.spkb {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 22px;
-}
 .info summary {
   padding: 6px 0;
 }
@@ -1549,11 +1541,6 @@ main.wrap {
 .opts [data-choose] {
   min-height: 56px;
   font-size: 18px;
-}
-.hearit .pri {
-  font-size: 20px;
-  min-height: 64px;
-  padding-inline: 26px;
 }
 .slots {
   display: flex;
@@ -1915,4 +1902,54 @@ form.row > button {
 .addone {
   width: 64px;
   font-size: 22px;
+}
+
+/* icons and the round button that plays a word or a sentence */
+.ic {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--link);
+  font-size: 20px;
+}
+.play.mini {
+  width: 44px;
+  height: 44px;
+  font-size: 17px;
+}
+.play.large {
+  width: 92px;
+  height: 92px;
+  font-size: 34px;
+  color: #fff;
+  background: var(--g);
+}
+.hearit {
+  display: grid;
+  justify-items: center;
+  padding: 6px 0;
+}
+.heard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.under {
+  margin-left: 56px;
 }

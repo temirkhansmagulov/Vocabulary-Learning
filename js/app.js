@@ -418,14 +418,22 @@
     speechSynthesis.getVoices();
   } catch {}
   const plain = (c) => c.example.replace(/[\[\]]/g, '');
-  const snd = (c) =>
-    `<div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button data-say="${esc(c.word)}" data-slow="1">${lab('slower')}</button>${c.example ? `<button data-say="${esc(plain(c))}">${lab('example')}</button>` : ''}</div>`;
+  // One round button: the first tap plays at normal speed, the next one slowly, then normally again.
+  // The icon shows which one the next tap will be. A new card starts from the beginning.
+  const player = (text, size = '') =>
+      `<button class="play ${size}" data-say="${esc(text)}" data-turn="normal" aria-label="${tr('listen')}">${icon('sound')}</button>`,
+    speaker = (c) => player(c.word),
+    sentence = (c) => `<div class="heard">${player(plain(c), 'mini')}<p class="sent" lang="en">${cz(c, 1)}</p></div>`;
+  function turnPlayer(b) {
+    const next = b.dataset.turn === 'normal' ? 'slow' : 'normal';
+    b.dataset.turn = next;
+    b.innerHTML = icon(next === 'slow' ? 'slow' : 'sound');
+    b.setAttribute('aria-label', tr(next === 'slow' ? 'slower' : 'listen'));
+  }
 
   // Emoji that show what a button does. Screen readers skip them.
   const EMOJI = {
     listen: '🔊',
-    slower: '🐢',
-    example: '📝',
     showTranslation: '👁️',
     hideTranslation: '🙈',
     showEnglish: '🔄',
@@ -495,17 +503,16 @@
   const defined = (c) => (c.definition ? `<p lang="en">${esc(c.definition)}</p>` : ''),
     noted = (c) => (c.note ? `<p class="note small">${esc(c.note)}</p>` : ''),
     exampled = (c) =>
-      c.example
-        ? `<div><p class="sent" lang="en">${cz(c, 1)}</p>${c.exampleRu ? `<p class="mut">${esc(c.exampleRu)}</p>` : ''}</div>`
-        : '';
+      c.example ? `<div>${sentence(c)}${c.exampleRu ? `<p class="mut under">${esc(c.exampleRu)}</p>` : ''}</div>` : '';
   const pic = (c) => (c.picture ? `<div class="pic" aria-hidden="true">${c.picture}</div>` : ''),
-    en = (c) => `<div lang="en"><p class="big">${esc(c.word)}</p><p class="ipa">${ipaPos(c)}</p></div>`;
+    headword = (c) => `<div class="headword"><p class="big" lang="en">${esc(c.word)}</p>${speaker(c)}</div>`,
+    en = (c) => `<div>${headword(c)}<p class="ipa" lang="en">${ipaPos(c)}</p></div>`;
   const cz = (c, open) =>
     esc(c.example).replace(/\[(.+?)\]/, (_, w) =>
       open ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
     );
   // The two sides of a card in a deck
-  const front = (c) => `${pic(c)}${en(c)}${defined(c)}${c.example ? `<p class="sent" lang="en">${cz(c, 1)}</p>` : ''}`;
+  const front = (c) => `${pic(c)}${en(c)}${defined(c)}${c.example ? sentence(c) : ''}`;
   const back = (c) => `${pic(c)}<p class="ru">${esc(c.russian)}</p><p class="sent">${esc(c.exampleRu)}</p>`;
   // Other cards with the same spelling. In lessons only meanings the learner has already started, as plain text;
   // while browsing all of them, as buttons.
@@ -746,14 +753,14 @@
       return `<small>${tr('inDays', n)}</small>`;
     };
     if (it.k === 'check')
-      h = `${kind('blue', '🤔', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button data-say="${esc(c.word)}">${lab('listen')}</button><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button>`;
+      h = `${kind('blue', '🤔', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button>`;
     else if (it.k === 'flip')
       h = shown
-        ? `${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
-        : `${kind('active', '🧠', tr('recall'))}${en(c)}<p class="sent" lang="en">${cz(c, 1)}</p><div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button><button data-say="${esc(c.word)}">${lab('listen')}</button></div>`;
+        ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
+        : `${kind('active', '🧠', tr('recall'))}${en(c)}${c.example ? sentence(c) : ''}<div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button></div>`;
     else if (!shown) h = typeCard(c);
     else
-      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
+      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
     credit();
     if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
@@ -870,13 +877,10 @@
     if (sound) speak(word);
     if (ok && !info.stay) lessonTimer = setTimeout(nextQuestion, (sound ? 1200 : 900) + word.length * 40);
   }
-  const speaker = (c) =>
-    `<button class="spkb" data-say="${esc(c.word)}" aria-label="${tr('listen')}"><span aria-hidden="true">🔊</span></button>`;
-  const headword = (c) => `<div class="headword"><p class="big" lang="en">${esc(c.word)}</p>${speaker(c)}</div>`;
   // Notes about reading are on the card itself, the others behind «More»
   const aboutReading = (c) => /чита|слышн|ударение/.test(c.note);
   const wordCard = (c) =>
-    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}${snd(c)}</div></details>`;
+    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}</div></details>`;
   const options = (it, label, lang, cls = '') =>
     `<div class="opts ${cls}">${it.options
       .map((id) => {
@@ -905,7 +909,7 @@
       `${kind('blue', '🤔', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, 'ru')}${dontKnow(it)}</div>`,
     hear: (c, it) =>
       canHear()
-        ? `${kind('blue', '👂', tr('listenChoose'))}<div class="row hearit"><button class="pri" data-say="${esc(c.word)}">${lab('listen')}</button><button data-say="${esc(c.word)}" data-slow="1">${lab('slower')}</button></div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
+        ? `${kind('blue', '👂', tr('listenChoose'))}<div class="hearit">${player(c.word, 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
         : `${kind('blue', '🤔', tr('chooseWord'))}${asks(c)}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${dontKnow(it)}</div>`,
     build: (c, it) =>
       `${kind('blue', '🧩', tr('buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${x}</button>`).join('')}</div>${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
@@ -1443,7 +1447,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -1476,7 +1480,7 @@
       russian = deck.rev !== deck.turn,
       parent = deck.id === 'all' ? 'all' : 'set/' + deck.id;
     $('pg').innerHTML =
-      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(topicName(setOf(deck.id))))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : `${front(c)}${snd(c)}`}<div class="end" style="display:grid;gap:8px">${tip(tr('swipeCard'))}<button class="pri" data-a="over">${russian ? lab('showEnglish') : lab('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev"><span aria-hidden="true">🔄</span> ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
+      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(topicName(setOf(deck.id))))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end" style="display:grid;gap:8px">${tip(tr('swipeCard'))}<button class="pri" data-a="over">${russian ? lab('showEnglish') : lab('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev"><span aria-hidden="true">🔄</span> ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
   }
 
   // ---------- pronunciation: reference pages and mixed practice
@@ -1707,9 +1711,7 @@
     const x = items[i],
       done = picked !== null,
       good = done && picked === (x.write ? 'right' : x.right);
-    const play = x.say
-      ? `<div class="row"><button class="pri hear" data-say="${esc(clean(x.say[0]))}">${lab('listen')}</button><button data-say="${esc(clean(x.say[0]))}" data-slow="1">${lab('slower')}</button></div>`
-      : '';
+    const play = x.say ? `<div class="hearit">${player(clean(x.say[0]), 'large')}</div>` : '';
     const options = x.options
       .map((o, n) => {
         const cls = !done ? '' : n === x.right ? 'yes' : n === picked ? 'no' : '',
@@ -1747,7 +1749,7 @@
   }
   function startDrill(mode) {
     drill = { mode, items: questions(mode), i: 0, ok: 0, picked: null };
-    drawDrill('.hear, #heard');
+    drawDrill('.play, #heard');
     scrollTo(0, 0);
     sayItem();
   }
@@ -3130,7 +3132,7 @@
       drill.picked = null;
       const end = drill.i >= drill.items.length;
       if (end) saveDrill(drill.items.length);
-      drawDrill(end ? '.pri' : '.hear, [data-pick]');
+      drawDrill(end ? '.pri' : '.play, [data-pick]');
       scrollTo(0, 0);
       sayItem();
     },
@@ -3329,7 +3331,10 @@
     }
     if (!ready && !['reload', 'lang'].includes(b.dataset.a)) return;
     const d = b.dataset;
-    if (d.say) speak(d.say, d.slow || (slow && view.startsWith('sounds')) ? 0.55 : 0.95);
+    if (d.turn) {
+      speak(d.say, d.turn === 'slow' ? 0.55 : 0.95);
+      turnPlayer(b);
+    } else if (d.say) speak(d.say, slow && view.startsWith('sounds') ? 0.55 : 0.95);
     else if (d.do) begin(d.do);
     else if (d.day)
       toast(
