@@ -118,10 +118,18 @@ Until then B2 words are taught together with the level named in `"with"`. `"star
 
 ## Courses and files
 
-`content.json` is the built-in course. Learners' own courses stay in their browser (IndexedDB). Two kinds of files leave the app, and they don't depend on each other:
+`content.json` is the starter course. Learners can change or delete it like any other course. Everything about courses stays in
+their browser, in the database that `js/database.js` describes:
+
+- `courses`: for each course the original (`base`) and the learner's changes (`mask`). The original is never changed. When you
+  publish new words, they appear by themselves, words the learner edited keep the edited fields, and deleted words stay deleted.
+- `answers`: every answer with its time, word, kind of question and result.
+- `trash`: what was deleted in the last 30 days, and copies made before an import or a restored backup.
+
+Two kinds of files leave the app, and they don't depend on each other:
 
 - **A course** (`"kind": "course"`): words, topics and levels, nothing about the learner. It can be shared.
-- **Progress** (`"kind": "progress"`): everything about the learner, in `user`. `uses` names the courses. Their words are added in `own` only if the learner asks for it.
+- **Progress** (`"kind": "progress"`): everything about the learner, in `user` and `answers`. `uses` names the courses. Their words are added in `own` only if the learner asks for it.
 
 Progress is linked to ids such as `english/borrow` (course/word). If a course is missing, its progress waits until the course is imported.
 Identical words of different courses (same word, a common translation, no different part of speech) share progress. If the format of a file changes, raise `COURSE_FORMAT` or `BACKUP_FORMAT`.

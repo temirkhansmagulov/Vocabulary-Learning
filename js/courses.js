@@ -1,8 +1,8 @@
-// Courses: sets of words to learn. The built-in one comes from content.json, the learner's own ones stay on this device.
+// Courses: sets of words to learn. The starter course comes from content.json, the learner's own ones stay on this device.
 // A course knows nothing about the learner, and the learner's progress (js/storage.js) only names ids from courses.
 // The top part is pure and covered by tests/run.js.
 
-const MAIN = 'english'; // the built-in course
+const MAIN = 'english'; // the starter course
 const MAIN_NAME = { en: 'English A1–B2', ru: 'Английский A1–B2' };
 const COURSE_FORMAT = 1;
 const WORD_FIELDS = ['level', 'word', 'pos', 'ipa', 'russian', 'definition', 'example', 'exampleRu', 'note', 'picture'];
@@ -198,15 +198,70 @@ function addWords(course, rows, update = true) {
   return { course: complete(next), ...count };
 }
 
-// A newer version of the same course. Started words that are no longer in it stay, so no progress is lost.
-function newerCourse(old, incoming, isStarted) {
-  const next = structuredClone(incoming),
-    ids = new Set(next.words.map((w) => w.id)),
-    kept = old.words.filter((w) => !ids.has(w.id) && isStarted(w.id));
-  next.words.push(...structuredClone(kept));
-  for (const s of old.sets)
-    if (kept.some((w) => w.set === s.id) && !next.sets.some((x) => x.id === s.id)) next.sets.push(s);
-  return { course: complete(next), kept: kept.length };
+// ---------- the original and the learner's changes
+// base: the course as it came from the site or a file. It is never changed, so it can always be restored.
+// mask: what the learner changed, laid over the base when the course is opened:
+//   { name, edited: { [word id]: { only the changed fields } }, deleted: [word ids], added: [words],
+//     sets: { [topic id]: { name, icon } }, newSets: [topics] }
+function applyMask(base, mask = {}) {
+  const gone = new Set(mask.deleted),
+    words = base.words
+      .filter((w) => !gone.has(w.id))
+      .map((w) => (mask.edited?.[w.id] ? { ...w, ...mask.edited[w.id] } : w));
+  return complete({
+    ...base,
+    name: mask.name ?? base.name,
+    levels: base.levels.map((l) => ({ ...l })),
+    sets: [...base.sets.map((s) => ({ ...s, ...mask.sets?.[s.id] })), ...(mask.newSets || []).map((s) => ({ ...s }))],
+    words: [...words, ...(mask.added || [])],
+  });
+}
+const same = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
+// The mask that turns base into course
+function makeMask(base, course) {
+  const mask = {},
+    mine = new Map(course.words.map((w) => [w.id, w])),
+    original = new Map(base.words.map((w) => [w.id, w])),
+    edited = {},
+    sets = {};
+  for (const w of base.words) {
+    const now = mine.get(w.id);
+    if (!now || now === w) continue;
+    const change = {};
+    for (const k of [...WORD_FIELDS, 'set']) if (!same(w[k], now[k])) change[k] = now[k] ?? '';
+    if (!same(w.alsoAccept || [], now.alsoAccept || [])) change.alsoAccept = now.alsoAccept || [];
+    if (Object.keys(change).length) edited[w.id] = change;
+  }
+  for (const s of base.sets) {
+    const now = course.sets.find((x) => x.id === s.id);
+    if (now && (!same(now.name, s.name) || !same(now.icon, s.icon))) sets[s.id] = { name: now.name, icon: now.icon };
+  }
+  const deleted = base.words.filter((w) => !mine.has(w.id)).map((w) => w.id),
+    added = course.words.filter((w) => !original.has(w.id)),
+    newSets = course.sets.filter((s) => !base.sets.some((x) => x.id === s.id));
+  if (!same(base.name, course.name)) mask.name = course.name;
+  if (Object.keys(edited).length) mask.edited = edited;
+  if (deleted.length) mask.deleted = deleted;
+  if (added.length) mask.added = added;
+  if (Object.keys(sets).length) mask.sets = sets;
+  if (newSets.length) mask.newSets = newSets;
+  return mask;
+}
+const hasChanges = (mask) => Object.keys(mask || {}).length > 0;
+
+// A newer original under the same changes. A field the learner has edited stays as it is, deleted words don't come back,
+// and a started word that is no longer in the new version stays, so no progress is lost.
+function newerBase({ base, mask }, incoming, isStarted) {
+  const now = applyMask(base, mask),
+    ids = new Set(incoming.words.map((w) => w.id)),
+    added = mask.added || [],
+    course = applyMask(incoming, { ...mask, added: added.filter((w) => !ids.has(w.id)) }),
+    kept = now.words.filter((w) => !ids.has(w.id) && !added.includes(w) && isStarted(w.id));
+  for (const w of added) if (ids.has(w.id)) course.words[course.words.findIndex((x) => x.id === w.id)] = w;
+  course.words.push(...kept);
+  for (const s of now.sets)
+    if (kept.some((w) => w.set === s.id) && !course.sets.some((x) => x.id === s.id)) course.sets.push(s);
+  return { base: incoming, mask: makeMask(incoming, course), kept: kept.length };
 }
 
 // The words of a course as cards: ids become unique among all courses, 'english/borrow'
@@ -260,33 +315,3 @@ const courseFile = ({ id, name, language, edited, levels, sets, words }) => ({
   format: COURSE_FORMAT,
   course: { id, name, language, edited, levels, sets, words },
 });
-
-// ---------- the learner's own courses on this device: { id, course, exported }. localStorage would be too small for them.
-const courseStore = {
-  open() {
-    return (this.db ??= new Promise((done, failed) => {
-      const r = indexedDB.open('english-words', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('courses', { keyPath: 'id' });
-      r.onsuccess = () => done(r.result);
-      r.onerror = () => failed(r.error);
-    }));
-  },
-  async run(way, job) {
-    const db = await this.open();
-    return new Promise((done, failed) => {
-      const t = db.transaction('courses', way),
-        r = job(t.objectStore('courses'));
-      t.oncomplete = () => done(r.result);
-      t.onerror = t.onabort = () => failed(t.error);
-    });
-  },
-  all() {
-    return this.run('readonly', (s) => s.getAll());
-  },
-  put(record) {
-    return this.run('readwrite', (s) => s.put(record));
-  },
-  remove(id) {
-    return this.run('readwrite', (s) => s.delete(id));
-  },
-};

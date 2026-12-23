@@ -6,7 +6,8 @@ const assert = require('assert');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ localStorage: {}, structuredClone });
-for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons', 'report', 'courses', 'tables']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
+for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons', 'report', 'courses', 'tables'])
+  vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
@@ -18,7 +19,16 @@ const check = (typed, id) => {
 
 assert.equal(check('Borrow', 'borrow'), 'right');
 assert.equal(check('to borrow', 'borrow'), 'right');
-for (const typed of ['borrow. ', ' borrow', '"borrow"', '- borrow!', '  to  borrow ...', '“Borrow”,', '1) borrow', 'borrow\u00a0'])
+for (const typed of [
+  'borrow. ',
+  ' borrow',
+  '"borrow"',
+  '- borrow!',
+  '  to  borrow ...',
+  '“Borrow”,',
+  '1) borrow',
+  'borrow\u00a0',
+])
   assert.equal(check(typed, 'borrow'), 'right', typed);
 assert.equal(check(' wake   up. ', 'wake up'), 'right');
 assert.equal(check('...', 'borrow'), 'wrong');
@@ -46,7 +56,15 @@ assert.equal(run('Object.keys(STATUS).join()'), run('Object.keys(TEXT.en.stage).
 // new words: groups, the order of questions, answer options and letters
 const words = content.words;
 ctx.ids = (n) => Array.from({ length: n }, (_, i) => 'w' + i);
-for (const [n, sizes] of [[0, ''], [1, '1'], [3, '3'], [4, '2,2'], [5, '3,2'], [6, '3,3'], [7, '3,2,2']])
+for (const [n, sizes] of [
+  [0, ''],
+  [1, '1'],
+  [3, '3'],
+  [4, '2,2'],
+  [5, '3,2'],
+  [6, '3,3'],
+  [7, '3,2,2'],
+])
   assert.equal(run(`groupWords(ids(${n})).map((g) => g.length).join()`), sizes, `${n} words`);
 for (let i = 0; i < 200; i++) {
   assert.notEqual(run(`nextWord(['a', 'b', 'c'], () => 1, ['c', 'a'])`), 'a');
@@ -82,7 +100,8 @@ for (const block of fs.readFileSync(path.join(root, 'js', 'i18n.js'), 'utf8').sp
 }
 const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('');
 const texts = run('Object.keys(TEXT.en)');
-for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g)) assert(texts.includes(key), `js/i18n.js: no text "${key}"`);
+for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g))
+  assert(texts.includes(key), `js/i18n.js: no text "${key}"`);
 
 // forgetting twice in one day counts once, and three right days in a row end a difficult word
 ctx.p = null;
@@ -103,7 +122,11 @@ go(3, 12);
 assert(!run('isHard(p)'));
 
 // a speed round: as many questions as planned, no question twice
-for (const [n, size] of [[20, 30], [10, 20], [300, 30]]) {
+for (const [n, size] of [
+  [20, 30],
+  [10, 20],
+  [300, 30],
+]) {
   const plan = run(`speedPlan(ids(${n}))`);
   assert.equal(plan.length, size);
   assert.equal(new Set(plan.map((x) => x.id + x.back)).size, size);
@@ -150,8 +173,14 @@ const table = (text) => {
   ctx.text = text;
   return run('tableToWords(parseTable(text))');
 };
-const pairs = (text) => table(text).words.map((w) => w.word + '=' + w.russian).join('|');
-assert.equal(pairs('apple – яблоко\nto give up - бросать\nbig — большой, крупный'), 'apple=яблоко|to give up=бросать|big=большой, крупный');
+const pairs = (text) =>
+  table(text)
+    .words.map((w) => w.word + '=' + w.russian)
+    .join('|');
+assert.equal(
+  pairs('apple – яблоко\nto give up - бросать\nbig — большой, крупный'),
+  'apple=яблоко|to give up=бросать|big=большой, крупный',
+);
 assert.equal(pairs('яблоко\tapple\nгруша\tpear'), 'apple=яблоко|pear=груша');
 assert.equal(pairs('apple,яблоко\n"red, green",цвета'), 'apple=яблоко|red, green=цвета');
 assert.equal(pairs('Topic;Word;Перевод\nFood;apple;"яблоко; плод"'), 'apple=яблоко; плод');
@@ -175,7 +204,11 @@ ctx.raw = {
 };
 const cleaned = run('cleanCourse(raw)');
 assert.equal(cleaned.problems.length, 1);
-assert(!/[<>"]/.test(cleaned.course.id + cleaned.course.levels[0].id + cleaned.course.sets[0].icon + cleaned.course.words[0].picture));
+assert(
+  !/[<>"]/.test(
+    cleaned.course.id + cleaned.course.levels[0].id + cleaned.course.sets[0].icon + cleaned.course.words[0].picture,
+  ),
+);
 assert.equal(cleaned.course.words.map((w) => w.id).join(), 'x,x-2');
 assert.equal(cleaned.course.words[0].pos, 'v');
 assert.throws(() => run('cleanCourse({})'));
@@ -188,13 +221,52 @@ assert.equal([again.added, again.updated, again.same].join(), '1,1,0');
 assert.equal(again.course.words.find((w) => w.id === 'x').russian, 'бежать, бегать');
 assert.equal(again.course.sets.map((s) => s.name).join(), 'A,,New topic');
 assert.equal(run('addWords(c1, rows, false)').updated, 0);
-ctx.c2 = { ...again.course, words: again.course.words.filter((w) => w.word === 'swim') };
-assert.equal(run("newerCourse(c1, c2, (id) => id === 'x')").course.words.map((w) => w.word).join(), 'swim,run');
+// the original and the learner's changes
+ctx.c2 = again.course;
+const mask = run('makeMask(c1, c2)');
+assert.equal(Object.keys(mask).join(), 'edited,added,newSets');
+assert.equal(Object.keys(mask.edited.x).join(), 'russian,set'); // only the changed fields
+ctx.mask = mask;
+assert.equal(run('JSON.stringify(applyMask(c1, mask).words)'), JSON.stringify(ctx.c2.words));
+assert.equal(run('hasChanges(makeMask(c1, applyMask(c1, {})))'), false);
+ctx.mine = {
+  edited: { x: { russian: 'моё' } },
+  deleted: ['x-2'],
+  added: [{ id: 'own', set: 'a', word: 'own', russian: 'свой' }],
+};
+ctx.site = {
+  ...ctx.c1,
+  words: [
+    { ...ctx.c1.words[0], russian: 'новое', note: 'новая заметка' },
+    ctx.c1.words[1],
+    { id: 'new', set: 'a', word: 'new', russian: 'новый' },
+    { id: 'own', set: 'a', word: 'own', russian: 'собственный' },
+  ],
+};
+const newer = (site, started) => {
+  ctx.site2 = site;
+  return run(
+    `(() => { const r = newerBase({ base: c1, mask: mine }, site2, (id) => ${started}); return applyMask(r.base, r.mask); })()`,
+  );
+};
+const updated = newer(ctx.site, 'false').words;
+assert.equal(updated.map((w) => w.word).join(), 'run,new,own'); // deleted stays deleted, new arrives
+assert.equal(updated[0].russian + '|' + updated[0].note, 'моё|новая заметка'); // by field, mine wins
+assert.equal(updated[2].russian, 'свой');
+assert.equal(
+  newer({ ...ctx.site, words: ctx.site.words.slice(2) }, "id === 'x'")
+    .words.map((w) => w.word + w.russian)
+    .join(),
+  'newновый,ownсвой,runмоё',
+);
 
 // identical words of two courses share progress, different meanings and unlinked words don't
 ctx.k = (course, id, word, russian, pos = '') => ({ course, id: course + '/' + id, word, russian, pos });
-ctx.cards = run(`[k('a','1','right','правильный','adj'), k('a','2','right','право','n'), k('b','1','right','верный, правильный'), k('b','2','Right','направо'), k('c','1','to run','бежать'), k('a','3','run','бежать','v')]`);
-const links = (apart = '[]') => [...new Set(run(`[...linkCards(cards, ${apart}).values()]`))].map((x) => x.join('+')).join();
+ctx.cards = run(
+  `[k('a','1','right','правильный','adj'), k('a','2','right','право','n'), k('b','1','right','верный, правильный'), k('b','2','Right','направо'), k('c','1','to run','бежать'), k('a','3','run','бежать','v')]`,
+);
+const links = (apart = '[]') =>
+  [...new Set(run(`[...linkCards(cards, ${apart}).values()]`))].map((x) => x.join('+')).join();
 assert.equal(links(), 'a/1+b/1,c/1+a/3');
 assert.equal(links(`['a/1|b/1']`), 'c/1+a/3');
 assert.equal(run('inTurn([[1, 2, 3], ["a"], []]).join()'), '1,a,2,3');
@@ -203,22 +275,46 @@ assert.equal(run('inTurn([[1, 2, 3], ["a"], []]).join()'), '1,a,2,3');
 Object.assign(ctx, { File });
 vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx);
 (async () => {
-  const good = { app: 'english-words', kind: 'progress', format: 2, at: 5, user: { p: { 'english/weather': { n: 2 } } } };
+  const good = {
+    app: 'english-words',
+    kind: 'progress',
+    format: 3,
+    at: 5,
+    user: { p: { 'english/weather': { n: 2 } } },
+  };
   ctx.good = JSON.stringify(good);
   const open = (code) => run(`(async () => JSON.stringify(await readBackup(${code})))()`);
   assert.deepEqual(JSON.parse(await open(`new File([good], 'a.json')`)), good);
-  assert.equal(JSON.parse(await open(`new File(['{"app":"english-words","kind":"course"}'], 'a.json')`)).kind, 'course');
-  for (const bad of [`['{}'], 'a.json'`, `['PK broken'], 'a.zip'`, `['null'], 'a.json'`, `['{"app":"english-words","p":{}}'], 'a.json'`, `[''], 'a.json'`])
+  assert.equal(
+    JSON.parse(await open(`new File(['{"app":"english-words","kind":"course"}'], 'a.json')`)).kind,
+    'course',
+  );
+  for (const bad of [
+    `['{}'], 'a.json'`,
+    `['PK broken'], 'a.zip'`,
+    `['null'], 'a.json'`,
+    `['{"app":"english-words","p":{}}'], 'a.json'`,
+    `[''], 'a.json'`,
+  ])
     await assert.rejects(open(`new File(${bad})`), undefined, bad);
   await assert.rejects(open(`new File(['{"app":"english-words","format":9}'], 'a.json')`), /newer/);
 
   // Excel: a small file with shared texts, an empty cell and a second sheet
   const xlsx = path.join(root, 'tests', 'words.xlsx');
   const b = fs.readFileSync(xlsx);
-  Object.assign(ctx, { Blob, Response, DecompressionStream, TextDecoder, buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length) });
+  Object.assign(ctx, {
+    Blob,
+    Response,
+    DecompressionStream,
+    TextDecoder,
+    buffer: b.buffer.slice(b.byteOffset, b.byteOffset + b.length),
+  });
   ctx.rows = await run('readXlsx(buffer)');
   assert.equal(ctx.rows.length, 5);
-  assert.equal(run('tableToWords(rows).words.map((w) => w.word + "=" + w.russian).join("|")'), 'deadline=крайний срок|café=кафе & бар|borrow=брать взаймы');
+  assert.equal(
+    run('tableToWords(rows).words.map((w) => w.word + "=" + w.russian).join("|")'),
+    'deadline=крайний срок|café=кафе & бар|borrow=брать взаймы',
+  );
   console.log('backup and Excel tests passed');
 })();
 

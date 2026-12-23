@@ -1,6 +1,9 @@
 // The app itself: screens, sessions and buttons. Content comes from content.json (see README).
 {
-  let COURSES = [], // { id, name, levels, sets, words, own, exported }, the built-in one first
+  let ready = false, // true when everything is loaded and taps are accepted
+    STARTER = null, // the course from content.json, also when the learner has deleted it: Sounds and answer options use it
+    RESERVE = new Map(), // its cards
+    COURSES = [], // { id, name, levels, sets, words, base, mask, edited, exported, starter }, the starter one first
     SETS = [], // topics of all courses
     WORDS = [],
     SOUNDS = {},
@@ -42,6 +45,9 @@
     return h;
   };
   const spread = (id) => (mixd(id) % 11) / 11; // words learned together don't all come back on one day
+  const cardOf = (id) => BY.get(id) || RESERVE.get(id);
+  // Wrong answer options come from all words. With few words of their own, learners also get words of the starter course.
+  const pool = () => (WORDS.length < 60 ? [...WORDS, ...[...RESERVE.values()].filter((c) => !BY.has(c.id))] : WORDS);
   const setOf = (id) => SETS.find((s) => s.id === id),
     courseOf = (id) => COURSES.find((c) => c.id === id),
     nameOf = (x) => (typeof x.name === 'string' ? x.name : (x.name[language] ?? x.name.en)),
@@ -141,7 +147,7 @@
   // New words come from every ticked course in turn. Built-in course: easier levels first, topics mixed.
   // The learner's own courses: levels, then the order of the file.
   const inOrder = (a, b) =>
-    levelRank(a) - levelRank(b) || (courseOf(a.course).own ? a.n - b.n : mixd(a.id) - mixd(b.id));
+    levelRank(a) - levelRank(b) || (courseOf(a.course).starter ? mixd(a.id) - mixd(b.id) : a.n - b.n);
   function freshAll() {
     const all = waiting().filter((c) => !tooEarly(c)),
       lists = onCourses().map((k) => all.filter((c) => c.course === k.id).sort(inOrder));
@@ -176,11 +182,176 @@
   };
   const hardWords = () => learn().filter((c) => isHard(P[c.id]));
   let tt;
-  function toast(m) {
+  // back: the number of a deleted thing, for the Undo button
+  function toast(m, back) {
     $('toast').textContent = m;
+    if (back) $('toast').insertAdjacentHTML('beforeend', ` <button data-untrash="${back}">${tr('undo')}</button>`);
     $('toast').hidden = false;
     clearTimeout(tt);
-    tt = setTimeout(() => ($('toast').hidden = true), 4500);
+    tt = setTimeout(() => ($('toast').hidden = true), back ? 9000 : 4500);
+  }
+
+  // ---------- every answer, for the word pages and for better planning later. It never leaves the device by itself.
+  let lastAnswer = null;
+  function logAnswer(id, k, ok, chosen) {
+    lastAnswer = database
+      .run('answers', 'readwrite', (s) => s.add({ t: Date.now(), w: id, k, ok: +ok, ...(chosen && { x: chosen }) }))
+      .catch(() => null);
+  }
+  async function forgetAnswer() {
+    const key = await lastAnswer;
+    lastAnswer = null;
+    if (key) database.remove('answers', key).catch(() => {});
+  }
+
+  // ---------- recently deleted: js/database.js, kept for 30 days
+  // kinds: course { record, on }, words { course, words, sets }, entry (of the diary), version { record } of a course,
+  // progress { keys, answers }, part { p, begun, used } of some words
+  const KEEP_DAYS = 30,
+    KEEP_VERSIONS = 5;
+  async function bin(kind, name, data) {
+    try {
+      const key = await database.put('trash', { kind, name, data, at: Date.now() });
+      if (kind === 'version') {
+        const old = (await database.all('trash')).filter((x) => x.kind === kind && x.data.record.id === data.record.id);
+        for (const x of old.slice(0, -KEEP_VERSIONS)) await database.remove('trash', x.key);
+      }
+      return key;
+    } catch {
+      return null;
+    }
+  }
+  const snapshot = async () => ({
+    keys: Object.fromEntries(KEYS.map((k) => [k, get(k, null)])),
+    answers: await database.all('answers').catch(() => []),
+  });
+  async function restoreItem(key) {
+    const item = (await database.all('trash').catch(() => [])).find((x) => x.key === key);
+    if (!item) return;
+    const { kind, data } = item;
+    if (kind === 'course' || kind === 'version') {
+      const now = courseOf(data.record.id);
+      if (now) await bin('version', nameOf(now), { record: recordOf(now) });
+      if (!(await keepRecord(data.record))) return;
+      if (kind === 'course') setGoal(data.record.id, { on: data.on });
+    } else if (kind === 'words') {
+      const k = courseOf(data.course);
+      if (!k) return toast(tr('restoreCourseFirst', esc(namedBefore(data.course))));
+      const course = plainCourse(k),
+        words = data.words.filter((w) => !course.words.some((x) => x.id === w.id));
+      await keepCourse({
+        ...course,
+        words: [...course.words, ...words],
+        sets: [...course.sets, ...data.sets.filter((s) => !course.sets.some((x) => x.id === s.id))],
+      });
+    } else if (kind === 'entry') {
+      if (!diary.some((x) => x.id === data.id)) diary.push(data);
+      put('diary', diary);
+    } else if (kind === 'progress') {
+      for (const k of KEYS) put(k, data.keys[k]);
+      await database.fill('answers', data.answers).catch(() => {});
+    } else if (kind === 'part') {
+      for (const [name, store] of [
+        ['p', P],
+        ['begun', begun],
+        ['used', used],
+      ])
+        put(name, { ...store, ...data[name] });
+    }
+    await database.remove('trash', key).catch(() => {});
+    refresh();
+    toast('✅ ' + tr('isBack'));
+  }
+  // Reads everything again after a big change and draws the open page
+  function refresh() {
+    read();
+    setUp();
+    rememberNames();
+    applyLanguage();
+    applyLook();
+    build();
+    if (!exists(view)) view = 'today';
+    show();
+  }
+  const namedBefore = (id) => {
+    const n = names[id] || id;
+    return typeof n === 'string' ? n : (n[language] ?? n.en);
+  };
+
+  // ---------- starting again: some words, or everything
+  async function resetWords(ids, name) {
+    const all = [...new Set(ids.flatMap(linked))],
+      take = (store) => Object.fromEntries(all.filter((id) => store[id]).map((id) => [id, store[id]])),
+      data = { p: take(P), begun: take(begun), used: take(used) },
+      key = await bin('part', name, data);
+    for (const id of all) for (const store of [P, begun, used]) delete store[id];
+    put('p', P);
+    put('begun', begun);
+    put('used', used);
+    build();
+    redraw('#none');
+    toast(tr('isReset'), key);
+  }
+  function askResetCourse(id) {
+    const mine = wordsOf(id).filter((c) => P[c.id]),
+      shared = mine.filter((c) => linked(c.id).length > 1),
+      others = [...new Set(shared.flatMap((c) => linked(c.id)).map((x) => BY.get(x)?.course))].filter(
+        (k) => k && k !== id,
+      );
+    $('sheetbox').innerHTML =
+      `<h2>${tr('resetCourseAsk', esc(nameOf(courseOf(id))))}</h2><p>${tr('resetCourseText', mine.length)}</p>${shared.length ? `<p class="note small">${tr('alsoReset', shared.length, others.map((k) => esc(nameOf(courseOf(k)))).join(', '))}</p>` : ''}<div class="row"><button class="no" data-resetcourse="${esc(id)}">${tr('startAgain')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  function askStartOver() {
+    const tick = (id, on, name, note) =>
+      `<label class="pickrow"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${name}</b> <span class="mut small">${note}</span></span></label>`;
+    $('sheetbox').innerHTML =
+      `<h2>${tr('startOver')}</h2><p>${tr('startOverText')}</p><div class="stack">${tick('o-progress', true, tr('myProgress'), tr('progressNow', learn().length, Object.values(L).filter(counted).length))}${tick('o-diary', false, tr('diary'), tr('entries', diary.length))}${tick('o-settings', false, tr('settings'), tr('settingsNow'))}</div><div class="row"><button data-a="backup">${lab('saveBackup')}</button></div><div class="row"><button class="no" data-a="startOver">${tr('deleteChosen')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  async function startOver() {
+    const [progress, entries, settings] = ['o-progress', 'o-diary', 'o-settings'].map((id) => $(id).checked);
+    if (!progress && !entries && !settings) return;
+    $('sheetbox').close();
+    const key = await bin('progress', '', await snapshot());
+    if (progress) {
+      for (const k of KEYS) if (!['opt', 'diary'].includes(k)) put(k, null);
+      put('opt', { ...opt, speedBest: 0 });
+      await database.fill('answers', []).catch(() => {});
+    }
+    if (entries) put('diary', []);
+    if (settings) put('opt', { lang: language });
+    refresh();
+    go('today');
+    toast(tr('startedOver'), key);
+  }
+  async function trashPage() {
+    const page = $('pg');
+    page.innerHTML = `<section>${backLink('settings', tr('settings'))}<h2>${tr('trash')}</h2><p class="mut">${tr('trashText', KEEP_DAYS)}</p><div id="bin"></div></section>`;
+    const list = (await database.all('trash').catch(() => [])).reverse();
+    if (!$('bin')) return;
+    const name = (x) =>
+        ({
+          course: () => `📗 ${esc(nameOf({ name: x.name }))}`,
+          version: () => `🕓 ${tr('earlierVersion', esc(nameOf({ name: x.name })))}`,
+          words: () =>
+            `📝 ${x.data.words.length === 1 ? `<span lang="en">${esc(x.data.words[0].word)}</span>` : tr('cards', x.data.words.length)}`,
+          entry: () =>
+            `📔 <span lang="en">${esc(x.data.t.length > 60 ? x.data.t.slice(0, 60) + '…' : x.data.t)}</span>`,
+          progress: () => `📈 ${tr('wholeProgress', Object.keys(x.data.keys.p || {}).length)}`,
+          part: () => `📈 ${tr('partProgress', esc(x.name))}`,
+        })[x.kind](),
+      when = (x) =>
+        new Date(x.at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    $('bin').innerHTML = list.length
+      ? list
+          .map(
+            (x) =>
+              `<article class="entry"><p><b>${name(x)}</b></p><p class="mut small">${when(x)}</p><div class="row"><button class="quiet" data-untrash="${x.key}">${lab('bringBack')}</button><button class="quiet" data-forever="${x.key}">${lab('forever')}</button></div></article>`,
+          )
+          .join('') +
+        `<div class="row" style="margin-top:14px"><button data-a="emptyTrash">${lab('emptyTrash')}</button></div>`
+      : `<p class="note">${tr('trashEmpty')}</p>`;
   }
 
   // ---------- озвучка
@@ -281,6 +452,11 @@
     practiseAgain: '🔁',
     practice: '🎯',
     needIdeas: '💡',
+    bringBack: '↩️',
+    forever: '❌',
+    emptyTrash: '🗑️',
+    learnAgain: '🌱',
+    resetCourse: '🌱',
     importWords: '➕',
     importHere: '➕',
     chooseFile: '📂',
@@ -614,8 +790,8 @@
       c = BY.get(id),
       item = { id, k: lesson.steps[stepsDone(id)] };
     if (item.k === 'meaning')
-      item.options = meaningOptions(c, WORDS, (x) => !!P[x.id] || lesson.ids.includes(x.id), SYNONYMS);
-    if (item.k === 'hear') item.options = wordOptions(c, WORDS, SYNONYMS);
+      item.options = meaningOptions(c, pool(), (x) => !!P[x.id] || lesson.ids.includes(x.id), SYNONYMS);
+    if (item.k === 'hear') item.options = wordOptions(c, pool(), SYNONYMS);
     if (item.k === 'build') Object.assign(item, { tiles: letterTiles(c.word), used: [] });
     return item;
   }
@@ -653,6 +829,7 @@
     if (it.res) return;
     undo = null;
     it.res = { ok, ...info };
+    logAnswer(it.id, it.k, ok, !ok && info.chosen);
     if (!ok) {
       saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
       lesson.missed = it.id;
@@ -689,7 +866,7 @@
       .map((id) => {
         const right = it.res && id === it.id,
           wrong = it.res && !right && id === it.res.chosen;
-        return `<button class="${right ? 'yes' : wrong ? 'no' : ''}" data-choose="${esc(id)}" ${it.res ? 'disabled' : ''} lang="${lang}">${right ? '✅ ' : wrong ? '❌ ' : ''}${esc(label(BY.get(id)))}</button>`;
+        return `<button class="${right ? 'yes' : wrong ? 'no' : ''}" data-choose="${esc(id)}" ${it.res ? 'disabled' : ''} lang="${lang}">${right ? '✅ ' : wrong ? '❌ ' : ''}${esc(label(cardOf(id)))}</button>`;
       })
       .join('')}</div>`;
   const dontKnow = (it) => (it.res ? '' : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`);
@@ -726,7 +903,7 @@
       { res } = it;
     if (!res || (res.ok && !res.stay))
       return VIEWS[it.k](c, it) + (res ? `<p class="sr" role="status">${tr('right')}</p>` : '');
-    const chosen = res.chosen && BY.get(res.chosen),
+    const chosen = res.chosen && cardOf(res.chosen),
       note = chosen
         ? tr('youChose', `<span lang="en">${esc(chosen.word)}</span> – ${esc(chosen.russian)}`)
         : res.a
@@ -811,7 +988,7 @@
       const c = BY.get(it.id);
       speed.item = {
         ...it,
-        options: it.back ? wordOptions(c, WORDS, SYNONYMS) : meaningOptions(c, WORDS, (x) => !!P[x.id], SYNONYMS),
+        options: it.back ? wordOptions(c, pool(), SYNONYMS) : meaningOptions(c, pool(), (x) => !!P[x.id], SYNONYMS),
       };
     } else {
       speed.item = null;
@@ -832,6 +1009,7 @@
     const ok = chosen === it.id;
     it.res = { ok, chosen };
     speed.asked++;
+    logAnswer(it.id, it.back ? 'speed-word' : 'speed-meaning', ok, !ok && chosen);
     if (ok) speed.ok++;
     else {
       speed.lives--;
@@ -878,17 +1056,21 @@
     !learn().length &&
     !day().n &&
     !Object.keys(checked).length;
+  // All courses can be deleted, the starter one too
+  const noCourses = () =>
+    `<div class="pic" aria-hidden="true">📚</div><p class="ru">${tr('noCourses')}</p><p>${tr('noCoursesText')}</p><div class="end stack"><button class="pri" data-a="getStarter">${tr('getStarter')}</button><button data-go="import">${lab('importWords')}</button><button class="quiet" data-go="courses">${tr('manageCourses')}</button></div>`;
   function finish() {
+    if (!COURSES.length) return `<div class="card">${noCourses()}</div>`;
     const d = day();
     const start = !learn().length && !d.n && !Object.keys(checked).length;
-    if (meeting() && !goal(MAIN).levels)
+    if (meeting() && courseOf(MAIN) && !goal(MAIN).levels)
       setGoal(MAIN, {
         levels: courseOf(MAIN)
           .levels.filter((l) => l.choose && l.start)
           .map((l) => l.id),
       });
     if (meeting())
-      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label><div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
+      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${courseOf(MAIN) ? `<div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>` : ''}${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
     if (start && mode === 'home')
       return `<div class="card"><div class="pic" aria-hidden="true">🤔</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(50, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
     if (mode === 'check')
@@ -983,7 +1165,8 @@
   function grade(g) {
     const it = q[0],
       c = BY.get(it.id);
-    undo = JSON.stringify({ q, done, P, L, recent, sess });
+    undo = JSON.stringify({ q, done, P, L, recent, sess, logged: true });
+    logAnswer(it.id, it.k, g > 1);
     q.shift();
     const d = day();
     d.r++;
@@ -1078,12 +1261,14 @@
     editing = null;
     redraw(`[data-edit="${x.id}"]`);
   }
-  function askRemove(id) {
+  async function removeEntry(id) {
     const x = diary.find((e) => e.id === id);
     if (!x) return;
-    $('sheetbox').innerHTML =
-      `<h2>${tr('removeAsk')}</h2><p class="mut small">${entryDate(x)}</p><p lang="en">${esc(x.t.length > 120 ? x.t.slice(0, 120) + '…' : x.t)}</p><p>${tr('removeText')}</p><div class="row"><button class="no" data-gone="${id}">${lab('remove')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
-    $('sheetbox').showModal();
+    const key = await bin('entry', '', x);
+    diary = diary.filter((e) => e !== x);
+    put('diary', diary);
+    redraw('#none');
+    toast(tr('removed'), key);
   }
 
   // ---------- страницы
@@ -1104,6 +1289,7 @@
     `<span class="pbar" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 
   function words() {
+    if (!COURSES.length) return ($('pg').innerHTML = `<section>${noCourses()}</section>`);
     const k = courseOf(opt.look) || COURSES[0],
       mine = myTopics(k.id),
       sets = SETS.filter((s) => s.course === k.id);
@@ -1232,7 +1418,22 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p></div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+    pastAnswers(id).catch(() => {});
+  }
+
+  // The last answers to this word
+  async function pastAnswers(id) {
+    const all = (await Promise.all(linked(id).map((x) => database.answersTo(x)))).flat().sort((a, b) => a.t - b.t);
+    if (!all.length || parse(view).id !== id || !$('past')) return;
+    const date = (t) => new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+    $('past').innerHTML = `<p class="small past"><b>${tr('lastAnswers')}</b> ${all
+      .slice(-10)
+      .map(
+        (x) =>
+          `<span class="nb">${date(x.t)} <b class="${x.ok ? 'good' : 'bad'}" role="img" aria-label="${tr(x.ok ? 'right' : 'wrongPick')}">${x.ok ? '✓' : '✗'}</b></span>`,
+      )
+      .join(' ')}</p>`;
   }
 
   function cardsPage(id) {
@@ -1308,7 +1509,8 @@
       a = allSounds(),
       i = a.indexOf(x),
       box = $('sheetbox'),
-      mine = WORDS.filter((c) => c.course === MAIN && hasSound(c, x.sound))
+      mine = [...RESERVE.values()]
+        .filter((c) => hasSound(c, x.sound))
         .sort((m, n) => !!P[n.id] - !!P[m.id])
         .slice(0, 6);
     const step = (k, sign) =>
@@ -1358,8 +1560,9 @@
   };
   function questions(mode) {
     const { spelling, rhymes, hear, silent } = SOUNDS.practice,
-      single = WORDS.filter(
-        (c) => c.course === MAIN && /^[a-z]{4,}$/.test(c.word) && !siblings(c).length && !TWO_STRESSES.test(c.word),
+      twice = groupBy([...RESERVE.values()], (c) => c.word.toLowerCase()),
+      single = [...RESERVE.values()].filter(
+        (c) => /^[a-z]{4,}$/.test(c.word) && twice.get(c.word).length === 1 && !TWO_STRESSES.test(c.word),
       ),
       known = single.filter((c) => P[c.id]),
       bank = known.length >= 40 ? known : single.filter((c) => ['A1', 'A2'].includes(c.level)),
@@ -1714,34 +1917,34 @@
       wantCourses = $('r-courses')?.checked ?? false,
       replace = document.querySelector('[name=how]:checked')?.value === 'replace';
     $('sheetbox').close();
+    const key = await bin('progress', '', await snapshot());
     if (wantCourses)
       for (const raw of d.own) {
-        let course;
+        const starter = raw.id === MAIN,
+          old = courseOf(raw.id);
+        if (old && old.edited >= raw.edited) continue; // the later version stays
         try {
-          ({ course } = cleanCourse(raw));
-        } catch {
-          continue;
-        }
-        const old = courseOf(course.id);
-        if (course.id === MAIN || (old && old.edited >= course.edited)) continue; // the later version stays
-        if (old)
-          course = newerCourse(
-            plainCourse(old),
-            course,
-            (id) => P[`${course.id}/${id}`] || d.user.p[`${course.id}/${id}`],
-          ).course;
-        else course.name = freeName(nameOf(course));
-        if (!(await keepCourse(course, 0))) return;
+          const base = starter ? STARTER : cleanCourse(raw.base).course,
+            mine = { ...cleanCourse(applyMask(base, raw.mask)).course, id: base.id, edited: raw.edited };
+          if (old) await bin('version', old.name, { record: recordOf(old) });
+          else mine.name = freeName(nameOf(mine));
+          if (!(await keepCourse(mine, { base }))) return;
+        } catch {}
       }
-    if (wantUser) joinProgress(d.user, replace);
-    read();
-    setUp();
-    rememberNames();
-    applyLanguage();
-    applyLook();
-    build();
-    show();
-    toast('✅ ' + tr(wantUser ? 'restored' : 'imported'));
+    if (wantUser) {
+      joinProgress(d.user, replace);
+      const mine = replace ? [] : await database.all('answers').catch(() => []),
+        seen = new Set(mine.map((x) => x.t + x.w)),
+        theirs = (Array.isArray(d.answers) ? d.answers : []).filter((x) => x?.w && x.t && !seen.has(x.t + x.w));
+      await database
+        .fill(
+          'answers',
+          [...mine, ...theirs].sort((x, y) => x.t - y.t),
+        )
+        .catch(() => {});
+    }
+    refresh();
+    toast('✅ ' + tr(wantUser ? 'restored' : 'imported'), key);
   }
   function joinProgress(d, replace) {
     if (replace) {
@@ -1870,7 +2073,7 @@
   // On paper the progress and report pages become the designed report, however printing was started
   addEventListener('beforeprint', () => {
     const page = parse(view).page,
-      use = COURSES.length && (page === 'progress' || page === 'report');
+      use = ready && (page === 'progress' || page === 'report');
     document.body.classList.toggle('printing', !!use);
     $('print').hidden = !use;
     $('print').replaceChildren(...(use ? reportPages().map((page, i, all) => page(all.length > 6 ? 1.1 : 1.5)) : []));
@@ -1952,8 +2155,9 @@
   }
   // ---------- courses: a list, one course, and importing
   const wordsOf = (k) => WORDS.filter((c) => c.course === k),
-    ownCourses = () => COURSES.filter((k) => k.own),
-    changed = (k) => k.own && k.edited > (k.exported || 0);
+    // what exists only on this device: own courses, and the starter one if it was changed
+    ownCourses = () => COURSES.filter((k) => !k.starter || hasChanges(k.mask)),
+    changed = (k) => k.edited > (k.exported || 0) && (!k.starter || hasChanges(k.mask));
   // Progress whose course is not on this device: [{ id, name, n }]
   function lostCourses() {
     const count = {};
@@ -1967,25 +2171,21 @@
     const row = (k) => {
       const all = wordsOf(k.id),
         n = all.filter((c) => P[c.id]).length;
-      return `<button class="lrow topic" data-go="course/${esc(encodeURIComponent(k.id))}"><span class="tic" aria-hidden="true">${k.own ? '📗' : '📘'}</span><span><b>${esc(nameOf(k))}</b><span class="mut small">${tr('cards', all.length)} · ${tr('started', n, all.length)}</span>${changed(k) ? `<span class="small warn">${tr('notExported')}</span>` : ''}</span></button>`;
+      return `<button class="lrow topic" data-go="course/${esc(encodeURIComponent(k.id))}"><span class="tic" aria-hidden="true">${k.starter ? '📘' : '📗'}</span><span><b>${esc(nameOf(k))}</b><span class="mut small">${tr('cards', all.length)} · ${tr('started', n, all.length)}</span>${changed(k) ? `<span class="small warn">${tr('notExported')}</span>` : ''}</span></button>`;
     };
     const lost = lostCourses();
     $('pg').innerHTML =
-      `<section>${backLink('goals', tr('goalsPage'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(typeof x.name === 'string' ? x.name : x.name.en), x.n)}</p>`).join('')}</section>
+      `<section>${backLink('goals', tr('goalsPage'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
   <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
-  <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>`;
+  <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${courseOf(MAIN) ? '' : `<section><h2>${esc(nameOf(STARTER))}</h2><p class="mut">${tr('starterGone')}</p><div class="row" style="margin-top:12px"><button data-a="getStarter">${tr('getStarter')}</button></div></section>`}`;
   }
   function coursePage(id) {
     const k = courseOf(id),
       all = wordsOf(id),
       n = all.filter((c) => P[c.id]).length;
     $('pg').innerHTML =
-      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.own ? 'ownCourse' : 'mainCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button>${k.own ? `<button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button>` : ''}</div></section>
-  <section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${
-    k.own
-      ? `<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form><div class="row" style="margin-top:22px"><button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`
-      : ''
-  }`;
+      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div></section>
+  <section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr('startAgain')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
   }
   // Puts all courses together: cards, topics and links between identical words
   function setUp() {
@@ -2011,23 +2211,46 @@
     names = { ...names, ...Object.fromEntries(COURSES.map((k) => [k.id, k.name])) };
     put('names', names);
   }
-  // Saves one of the learner's own courses and shows it everywhere. Returns false if the device has no room.
-  async function keepCourse(course, exported) {
-    const old = courseOf(course.id),
-      record = { id: course.id, course, exported: exported ?? old?.exported ?? 0 };
+  const recordOf = ({ id, base, mask, edited, exported, starter, known }) => ({
+    id,
+    mask,
+    edited,
+    exported,
+    ...(starter ? { known } : { base }),
+  });
+  function unpack(record) {
+    const starter = record.id === MAIN,
+      base = starter ? STARTER : record.base;
+    return { ...applyMask(base, record.mask), ...record, base, starter, own: !starter };
+  }
+  // Saves a course and shows it everywhere. Returns false if the device has no room.
+  async function keepRecord(record) {
     try {
-      await courseStore.put(record);
+      await database.put('courses', record);
     } catch {
       toast(tr('courseNotSaved'));
       return false;
     }
-    const mine = { ...course, own: true, exported: record.exported };
-    if (old) COURSES[COURSES.indexOf(old)] = mine;
-    else COURSES.push(mine);
+    const k = unpack(record),
+      old = COURSES.findIndex((x) => x.id === k.id);
+    if (old >= 0) COURSES[old] = k;
+    else if (k.starter) COURSES.unshift(k);
+    else COURSES.push(k);
     setUp();
     rememberNames();
     return true;
   }
+  // course: how it should look now. What differs from the original goes to the mask.
+  const keepCourse = (course, { base = courseOf(course.id)?.base ?? course, exported } = {}) => {
+    const old = courseOf(course.id);
+    return keepRecord({
+      id: course.id,
+      ...(course.id === MAIN ? { known: old?.known ?? STARTER.words.map((w) => w.id) } : { base }),
+      mask: makeMask(base, course),
+      edited: exported ? (old?.edited ?? course.edited) : Date.now(),
+      exported: exported ?? old?.exported ?? 0,
+    });
+  };
   function freeName(name, except) {
     const taken = COURSES.filter((k) => k.id !== except).map((k) => nameOf(k));
     if (!taken.includes(name)) return name;
@@ -2067,7 +2290,7 @@
           .trim() || 'course',
       file = new File([JSON.stringify(courseFile(k), null, 1)], `${name} course.json`, { type: 'application/json' });
     if (!(await saveFile(file))) return;
-    if (k.own) await keepCourse(plainCourse(k), Math.max(Date.now(), k.edited));
+    await keepCourse(plainCourse(k), { exported: Date.now() });
     redraw('[data-export]');
     toast(tr('checkFile'));
   }
@@ -2075,22 +2298,31 @@
     const k = courseOf(id),
       n = wordsOf(id).filter((c) => P[c.id]).length;
     $('sheetbox').innerHTML =
-      `<h2>${tr('dropAsk', esc(nameOf(k)))}</h2><p>${tr('dropText', n)}</p>${changed(k) ? `<p class="warn">${tr('notExported')}</p>` : ''}<div class="row"><button class="no" data-dropped="${esc(id)}">${lab('dropCourse')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+      `<h2>${tr('dropAsk', esc(nameOf(k)))}</h2><p>${tr('dropText', n)} ${tr('keptFor', KEEP_DAYS)}</p><div class="row"><button class="no" data-dropped="${esc(id)}">${lab('dropCourse')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
     $('sheetbox').showModal();
   }
   async function dropCourse(id) {
     $('sheetbox').close();
+    const k = courseOf(id),
+      record = recordOf(k),
+      key = await bin('course', k.name, { record, on: isOn(id) });
     try {
-      await courseStore.remove(id);
+      if (k.starter) await database.put('courses', { ...record, mask: {}, dropped: true });
+      else await database.remove('courses', id);
     } catch {
       return toast(tr('courseNotSaved'));
     }
-    COURSES = COURSES.filter((k) => k.id !== id);
-    if (!onCourses().length) setGoal(MAIN, { on: true });
+    COURSES = COURSES.filter((x) => x !== k);
+    if (COURSES.length && !onCourses().length) setGoal(COURSES[0].id, { on: true });
     build();
     setUp();
     go('courses', true);
-    toast(tr('dropped'));
+    toast(tr('dropped'), key);
+  }
+  async function getStarter() {
+    if (await keepRecord({ id: MAIN, mask: {}, edited: 0, exported: 0, known: STARTER.words.map((w) => w.id) }))
+      setGoal(MAIN, { on: true });
+    go('course/' + MAIN, true);
   }
 
   // ---------- importing: first a file or pasted text, then a page that shows what will happen
@@ -2174,31 +2406,34 @@
         same = sameElsewhere(course.words, course.id),
         fresh = old ? course.words.filter((w) => !old.words.some((x) => x.id === w.id)).length : 0;
       $('pg').innerHTML =
-        `<section>${back}<h2>${esc(nameOf(course))}</h2><ul class="facts">${line('📗', 1, `${tr('cards', course.words.length)}, ${tr('topicsCount', course.sets.length)}`)}${old ? line('ℹ️', 1, tr(old.own ? 'courseHere' : 'mainHere')) : ''}${old?.own ? line('✨', fresh, tr('addedWords', fresh)) : ''}${old && !old.own ? '' : line('🔗', same, tr('linkedWords', same))}</ul>${bad}${sample(course.words)}<div class="row" style="margin-top:16px">${old?.own ? `<button class="pri" data-a="updateCourse">${tr('updateCourse')}</button><button data-a="importCopy">${tr('importCopy')}</button>` : `<button class="pri" data-a="${old ? 'importCopy' : 'importCourse'}">${tr(old ? 'importCopy' : 'importCourse')}</button>`}<button class="quiet" data-a="stopImport">${tr('cancel')}</button></div></section>`;
+        `<section>${back}<h2>${esc(nameOf(course))}</h2><ul class="facts">${line('📗', 1, `${tr('cards', course.words.length)}, ${tr('topicsCount', course.sets.length)}`)}${old ? line('ℹ️', 1, tr('courseHere')) + line('✨', fresh, tr('addedWords', fresh)) : ''}${line('🔗', same, tr('linkedWords', same))}</ul>${bad}${sample(course.words)}<div class="row" style="margin-top:16px">${old ? `<button class="pri" data-a="updateCourse">${tr('updateCourse')}</button><button data-a="importCopy">${tr('importCopy')}</button>` : `<button class="pri" data-a="importCourse">${tr('importCourse')}</button>`}<button class="quiet" data-a="stopImport">${tr('cancel')}</button></div></section>`;
       return;
     }
     const { words, repeats, update } = pending,
-      to = courseOf(pending.to ?? id)?.own ? (pending.to ?? id) : '',
+      to = courseOf(pending.to ?? id) ? (pending.to ?? id) : '',
       target = to ? courseOf(to) : emptyCourse(''),
       { added, updated, same } = addWords(plainCourse(target), words, update),
       shared = sameElsewhere(words, to);
     $('pg').innerHTML =
       `<section>${back}<h2>${tr('checkImport')}</h2><ul class="facts">${line('✨', 1, tr('addedWords', added))}${line('✏️', updated, tr('updatedWords', updated))}${line('✅', same, tr('sameWords', same))}${line('🔁', repeats, tr('repeatedWords', repeats))}${line('🔗', shared, tr('linkedWords', shared))}</ul>${bad}${sample(words)}</section>
   <section><h2>${tr('whereTo')}</h2><form id="doimport" class="stack">${
-    ownCourses().length
-      ? `<label>${tr('course')}<select id="target"><option value="">➕ ${tr('newCourse')}</option>${ownCourses()
-          .map((k) => `<option value="${esc(k.id)}" ${k.id === to ? 'selected' : ''}>${esc(nameOf(k))}</option>`)
-          .join('')}</select></label>`
+    COURSES.length
+      ? `<label>${tr('course')}<select id="target"><option value="">➕ ${tr('newCourse')}</option>${COURSES.map(
+          (k) => `<option value="${esc(k.id)}" ${k.id === to ? 'selected' : ''}>${esc(nameOf(k))}</option>`,
+        ).join('')}</select></label>`
       : ''
   }${to ? `<button type="button" class="pickrow" role="checkbox" aria-checked="${update}" data-a="updateWords">${box(update)}<span><b>${tr('updateWords')}</b> <span class="mut small">${tr('updateWordsText')}</span></span></button>` : `<label>${tr('courseName')}<input id="coursename" maxlength="60" required value="${esc(pending.name || tr('myWords'))}"></label>`}<div class="row"><button class="pri" ${words.length ? '' : 'disabled'}>${tr('importNow')}</button><button type="button" class="quiet" data-a="stopImport">${tr('cancel')}</button></div></form></section>`;
   }
   // After importing: the course is ticked, so its words come in the next lessons
-  async function finishImport(course, isNew) {
-    if (!(await keepCourse(course))) return;
+  // The version before the import goes to «recently deleted», so a wrong file can be taken back.
+  async function finishImport(course, isNew, base, exported) {
+    const old = courseOf(course.id),
+      key = old && (await bin('version', old.name, { record: recordOf(old) }));
+    if (!(await keepCourse(course, { ...(base && { base }), exported }))) return;
     pending = null;
     if (isNew) setGoal(course.id, { on: true });
     go('course/' + encodeURIComponent(course.id), true);
-    toast('✅ ' + tr(isNew ? 'importedNew' : 'imported'));
+    toast('✅ ' + tr(isNew ? 'importedNew' : 'imported'), key);
   }
   function doImport() {
     const to = $('target')?.value || '',
@@ -2221,6 +2456,8 @@
     scrollTo(0, y);
     document.querySelector(focus)?.focus({ preventScroll: true });
   }
+  // The last technical errors, so that a learner can send them. js/app.js adds them at the end of the file.
+  const problemsSeen = () => load('errors', null) || [];
   function settings() {
     $('pg').innerHTML =
       `<section><h2><span aria-hidden="true">👤</span> ${tr('yourName')}</h2><form id="nameform" class="row" style="flex-wrap:nowrap"><input id="name" maxlength="30" autocomplete="given-name" aria-label="${tr('yourName')}" value="${esc(opt.name || '')}"><button class="pri">${tr('save')}</button></form><p class="mut small" style="margin-top:8px">${tr('nameNote')}</p></section>
@@ -2233,7 +2470,8 @@
     .join('')}</ul></section>
   <section><h2><span aria-hidden="true">🌐</span> ${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
-    .join('')}</div></section>`;
+    .join('')}</div></section>
+  <section><h2><span aria-hidden="true">🗄️</span> ${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash"><span class="tic" aria-hidden="true">🗑️</span><span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askStartOver"><span class="tic" aria-hidden="true">🌱</span><span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
   }
   function help() {
     $('pg').innerHTML =
@@ -2273,6 +2511,7 @@
     courses: coursesPage,
     course: coursePage,
     import: importPage,
+    trash: trashPage,
     help,
   };
   const scrolls = new Map();
@@ -2290,7 +2529,7 @@
     if (page === 'cards') return id === 'all' || !!setOf(id);
     if (page === 'word') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
-    if (page === 'import') return !id || !!courseOf(id)?.own;
+    if (page === 'import') return !id || !!courseOf(id);
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
     return page === 'today' || page in PAGE;
   }
@@ -2300,7 +2539,7 @@
         ? 'words'
         : page === 'report'
           ? 'progress'
-          : ['goals', 'courses', 'course', 'import'].includes(page)
+          : ['goals', 'courses', 'course', 'import', 'trash'].includes(page)
             ? 'settings'
             : page;
     document
@@ -2326,7 +2565,7 @@
   }
   addEventListener('popstate', () => {
     if ($('sheetbox').open) $('sheetbox').close();
-    if (!COURSES.length) return;
+    if (!ready) return;
     scrolls.set(view, scrollY);
     const route = location.hash.slice(1) || 'today';
     view = exists(route) ? route : 'today';
@@ -2354,12 +2593,12 @@
     return true;
   }
   function setLanguage(value) {
-    if (!COURSES.length) opt = load('opt', {});
+    if (!ready) opt = load('opt', {});
     opt.lang = value;
     drill = null;
     put('opt', opt);
     applyLanguage();
-    if (!COURSES.length) return;
+    if (!ready) return;
     show();
   }
   function setPerDay(n) {
@@ -2441,6 +2680,7 @@
       const u = JSON.parse(undo);
       clearTimeout(lessonTimer);
       ({ q, done, P, L, recent, sess, lesson = null, begun = begun } = u);
+      if (u.logged) forgetAnswer();
       put('begun', begun);
       undo = null;
       shown = null;
@@ -2593,18 +2833,37 @@
     },
     importCourse() {
       const { course } = pending;
-      finishImport({ ...course, name: freeName(nameOf(course)), edited: course.edited || Date.now() }, true);
+      const fresh = { ...course, name: freeName(nameOf(course)), edited: course.edited || Date.now() };
+      finishImport(fresh, true, fresh, Date.now()); // there is a copy already: the file
     },
     importCopy() {
       finishImport(copyOf(pending.course), true);
     },
     updateCourse() {
-      const { course } = newerCourse(
-        plainCourse(courseOf(pending.course.id)),
-        pending.course,
-        (id) => P[`${pending.course.id}/${id}`],
-      );
-      finishImport({ ...course, edited: Date.now() }, false);
+      const { course } = pending,
+        now = courseOf(course.id),
+        started = (id) => P[`${course.id}/${id}`];
+      if (now.starter) {
+        // a changed starter course from another device: only the changes are taken
+        const kept = now.words.filter((w) => started(w.id) && !course.words.some((x) => x.id === w.id));
+        return finishImport({ ...course, words: [...course.words, ...kept] }, false);
+      }
+      const { base, mask } = newerBase(now, course, started);
+      finishImport(applyMask(base, mask), false, base);
+    },
+    getStarter,
+    askStartOver,
+    startOver,
+    async emptyTrash() {
+      await database.fill('trash', []).catch(() => {});
+      redraw('#none');
+    },
+    async copyErrors() {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(problemsSeen(), null, 1));
+        put('errors', null);
+        toast(tr('errorsCopied'));
+      } catch {}
     },
     async pdf() {
       const wait = setTimeout(() => toast(tr('preparing')), 300);
@@ -2629,15 +2888,16 @@
           format: BACKUP_FORMAT,
           at: Date.now(),
           user: Object.fromEntries(KEYS.map((k) => [k, get(k, null)])),
+          answers: await database.all('answers').catch(() => []),
           uses: COURSES.map((k) => ({ id: k.id, name: k.name, words: started(k) })).filter((k) => k.words),
         },
         own = opt.backupCourses ? ownCourses() : [];
-      if (own.length) d.own = own.map(plainCourse);
+      if (own.length) d.own = own.map((k) => ({ ...recordOf(k), name: k.name }));
       const name = 'my-progress-' + new Date().toLocaleDateString('sv') + '.json';
       if (await saveFile(new File([JSON.stringify(d)], name, { type: 'application/json' }))) {
         put('backup', Date.now());
-        for (const k of own) await keepCourse(plainCourse(k), Math.max(Date.now(), k.edited));
-        redraw('[data-a="backup"]');
+        for (const k of own) await keepCourse(plainCourse(k), { exported: Date.now() });
+        if (!$('sheetbox').open) redraw('[data-a="backup"]');
         toast(tr('checkFile'));
       }
     },
@@ -2657,7 +2917,7 @@
       if (card && !e.target.closest('a,input,textarea') && !String(getSelection())) act[card.dataset.tap]();
       return;
     }
-    if (!COURSES.length && !['reload', 'lang'].includes(b.dataset.a)) return;
+    if (!ready && !['reload', 'lang'].includes(b.dataset.a)) return;
     const d = b.dataset;
     if (d.say) speak(d.say, d.slow || (slow && view.startsWith('sounds')) ? 0.55 : 0.95);
     else if (d.do) begin(d.do);
@@ -2703,14 +2963,29 @@
     } else if (d.edit) {
       editing = +d.edit;
       redraw('#changed');
-    } else if (d.remove) askRemove(+d.remove);
-    else if (d.gone) {
-      diary = diary.filter((x) => x.id !== +d.gone);
-      put('diary', diary);
+    } else if (d.remove) removeEntry(+d.remove);
+    else if (d.untrash) {
+      $('toast').hidden = true;
+      restoreItem(+d.untrash);
+    } else if (d.forever)
+      database
+        .remove('trash', +d.forever)
+        .catch(() => {})
+        .then(() => redraw('#none'));
+    else if (d.reset) resetWords([d.reset], BY.get(d.reset).word);
+    else if (d.askreset) askResetCourse(d.askreset);
+    else if (d.resetcourse) {
       $('sheetbox').close();
-      redraw('#none');
-      toast(tr('removed'));
-    } else if (d.quick !== undefined) quick(d.quick);
+      resetWords(
+        wordsOf(d.resetcourse).map((c) => c.id),
+        nameOf(courseOf(d.resetcourse)),
+      );
+    } else if (d.forget)
+      resetWords(
+        Object.keys(P).filter((id) => id.startsWith(d.forget + '/')),
+        namedBefore(d.forget),
+      );
+    else if (d.quick !== undefined) quick(d.quick);
     else if (d.level) {
       toggleLevel(d.course, d.level);
       redraw(`[data-level="${CSS.escape(d.level)}"][data-course="${CSS.escape(d.course)}"]`);
@@ -2865,7 +3140,7 @@
   });
   let opened = T();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && COURSES.length && opened !== T()) {
+    if (!document.hidden && ready && opened !== T()) {
       opened = T();
       build();
       show();
@@ -2885,30 +3160,48 @@
           `<div class="wait" role="status"><i aria-hidden="true"></i><p>${esc(tr('greeting', new Date().getHours(), opt.name))}</p><p class="small">${tr('loading')}</p></div>`),
       600,
     );
-    let main;
     try {
       const res = await fetch('content.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status);
       const content = await res.json();
       SOUNDS = content.sounds;
       SYNONYMS = content.synonyms;
-      main = { id: MAIN, name: MAIN_NAME, levels: content.levels, sets: content.sets, words: content.words };
+      STARTER = {
+        id: MAIN,
+        name: MAIN_NAME,
+        language: 'en',
+        levels: content.levels,
+        sets: content.sets,
+        words: content.words,
+      };
+      RESERVE = new Map(placed(STARTER).words.map((c) => [c.id, c]));
     } catch {
       clearTimeout(slowly);
       $('st').innerHTML =
         `<div class="card"><p class="ru">${tr('notLoaded')}</p><p>${tr('notLoadedText')}</p><div class="end"><button class="pri" data-a="reload">${tr('tryAgain')}</button></div></div>`;
       return;
     }
-    // A private window or a full device can refuse; the built-in course still works
-    const own = [];
+    // A private window or a full device can refuse; the starter course still works
+    let records = [],
+      arrived = 0;
     try {
-      for (const { course, exported } of await courseStore.all()) own.push({ ...course, own: true, exported });
+      records = await database.all('courses');
+      for (const x of await database.all('trash'))
+        if (Date.now() - x.at > KEEP_DAYS * 864e5) await database.remove('trash', x.key);
     } catch {}
-    COURSES = [main, ...own]; // from here on taps are accepted
+    const ids = STARTER.words.map((w) => w.id);
+    let first = records.find((x) => x.id === MAIN);
+    if (!first) first = { id: MAIN, mask: {}, edited: 0, exported: 0, known: ids };
+    else if (!first.dropped) arrived = ids.filter((id) => !first.known.includes(id)).length;
+    if (!records.includes(first) || arrived) database.put('courses', { ...first, known: ids }).catch(() => {});
+    COURSES = [...(first.dropped ? [] : [first]), ...records.filter((x) => x !== first && x.base)].map(unpack);
     clearTimeout(slowly);
     read();
     setUp();
     rememberNames();
+    ready = true;
+    if (arrived) toast('✨ ' + tr('newInStarter', arrived));
+    if (learn().length) navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clean this data away
     build();
     history.scrollRestoration = 'manual';
     const route = location.hash.slice(1) || 'today';
@@ -2916,5 +3209,15 @@
     history.replaceState({ n: 0 }, '', location.hash);
     show();
   }
+  function keepError(e) {
+    const x = e.error || e.reason || e,
+      list = [
+        ...problemsSeen(),
+        { at: new Date().toISOString(), page: view, text: String(x?.stack || x?.message || x).slice(0, 500) },
+      ];
+    save('errors', list.slice(-10));
+  }
+  addEventListener('error', keepError);
+  addEventListener('unhandledrejection', keepError);
   start();
 }

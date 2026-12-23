@@ -23,7 +23,7 @@ const HELP = {
     ],
     [
       'Courses and your own words',
-      '<p>The words are in courses. One is built in, and you can add your own: open <b>Words</b> and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>Your own courses are only on this device. Export them after big changes.</p>',
+      '<p>The words are in courses. You begin with the starter course, and you can add your own: open <b>Words</b> and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>Your own courses are only on this device. Export them after big changes.</p>',
     ],
     [
       'Sounds and pronunciation',
@@ -39,7 +39,15 @@ const HELP = {
     ],
     [
       'Keep your progress safe',
-      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save my progress”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore my progress” and choose the latest file. You see what is inside before anything changes.</li></ol><p>This file is about you: progress, diary and settings. Tick “Also include my courses” to add the words of your own courses. Don’t share it, because your diary is inside.</p>',
+      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save my progress”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore my progress” and choose the latest file. You see what is inside before anything changes.</li></ol><p>This file is about you: progress, every answer, diary and settings. Tick “Also include my courses” to add the words of your own courses. Don’t share it, because your diary is inside.</p>',
+    ],
+    [
+      'Bring things back or start again',
+      '<p>Deleted something by mistake? Tap <b>Undo</b> at once, or open ⚙️ <b>Settings</b>, then <b>Recently deleted</b>. Courses, words and diary entries stay there for 30 days. The app also keeps a copy before you import words or restore a backup.</p><p>You can learn again from the beginning:</p><ul><li><b>one word</b>: on its page</li><li><b>one course</b>: Settings, Learning goals, Manage courses</li><li><b>everything</b>: Start over at the end of Settings. Your courses stay.</li></ul>',
+    ],
+    [
+      'What the app remembers',
+      '<p>Everything stays on this device:</p><ul><li>your words and when to review each of them</li><li>every answer: the date, the kind of question and if it was right. The last ten are on the page of each word.</li><li>your study days, goals and practice results</li><li>your diary and settings</li><li>your courses and your changes in them</li><li>what you deleted in the last 30 days</li><li>the last technical problems, to help fix them</li></ul>',
     ],
     [
       'The report',
@@ -69,7 +77,7 @@ const HELP = {
     ],
     [
       'Курсы и свои слова',
-      '<p>Все слова собраны в курсах. Один курс встроенный, другие можно добавить: откройте «Слова» и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Ваши курсы хранятся только на этом устройстве. Экспортируйте их после больших изменений.</p>',
+      '<p>Все слова собраны в курсах. Начинаете вы с начального курса, а другие можно добавить: откройте «Слова» и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Ваши курсы хранятся только на этом устройстве. Экспортируйте их после больших изменений.</p>',
     ],
     [
       'Звуки и произношение',
@@ -85,7 +93,15 @@ const HELP = {
     ],
     [
       'Как не потерять прогресс',
-      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить мой прогресс».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить мой прогресс» и выберите последний файл. Сначала вы увидите, что внутри.</li></ol><p>В этом файле всё о вас: прогресс, дневник и настройки. Чтобы добавить слова своих курсов, отметьте «Добавить мои курсы». Не делитесь этим файлом: внутри ваш дневник.</p>',
+      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить мой прогресс».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить мой прогресс» и выберите последний файл. Сначала вы увидите, что внутри.</li></ol><p>В этом файле всё о вас: прогресс, все ответы, дневник и настройки. Чтобы добавить слова своих курсов, отметьте «Добавить мои курсы». Не делитесь этим файлом: внутри ваш дневник.</p>',
+    ],
+    [
+      'Вернуть удалённое или начать заново',
+      '<p>Удалили что-то случайно? Сразу нажмите «Отменить» или откройте настройки ⚙️, раздел «Недавно удалённое». Курсы, слова и записи дневника хранятся там 30 дней. Ещё приложение сохраняет копию перед импортом слов и перед восстановлением прогресса.</p><p>Начать заново можно:</p><ul><li><b>одно слово</b>: на его странице</li><li><b>один курс</b>: Настройки, Цели обучения, Управление курсами</li><li><b>всё</b>: «Начать всё сначала» внизу настроек. Курсы останутся.</li></ul>',
+    ],
+    [
+      'Что запоминает приложение',
+      '<p>Всё хранится только на этом устройстве:</p><ul><li>ваши слова и дни, когда их повторять</li><li>каждый ответ: дата, вид задания, верно или нет. Последние десять видны на странице слова.</li><li>дни занятий, цели и результаты практики</li><li>дневник и настройки</li><li>курсы и ваши изменения в них</li><li>всё удалённое за последние 30 дней</li><li>последние технические ошибки, чтобы их было легче исправить</li></ul>',
     ],
     [
       'Отчёт',

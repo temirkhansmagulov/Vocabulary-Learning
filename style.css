@@ -1812,3 +1812,26 @@ fieldset {
 form.row > button {
   flex: none;
 }
+
+#toast button {
+  margin-left: 10px;
+  padding: 6px 12px;
+  min-height: 0;
+  background: none;
+  border: 1px solid currentColor;
+  box-shadow: none;
+  color: inherit;
+}
+.past {
+  margin: 8px 0;
+  line-height: 1.8;
+}
+.past .good {
+  color: var(--ok);
+}
+.past .bad {
+  color: var(--bad);
+}
+#bin {
+  margin-top: 16px;
+}
