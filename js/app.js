@@ -1366,10 +1366,10 @@
     clearTimeout(speedTimer);
     if (!speed.ready)
       $('st').innerHTML =
-        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>${icon('trophy')} ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
+        `<div class="card short">${kind('red', 'speed', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>${icon('trophy')} ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
     else if (speed.over)
       $('st').innerHTML =
-        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `${icon('trophy')} <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
+        `<div class="card short">${kind('red', 'speed', tr('speedRound'))}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `${icon('trophy')} <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
     else {
       const c = BY.get(it.id),
         n = asked + (it.res ? 0 : 1);

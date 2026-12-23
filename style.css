@@ -1689,8 +1689,8 @@ main.wrap {
 
 /* extra modes */
 .k-hard {
-  --c: var(--bad);
-  --t: light-dark(#ffe9e6, color-mix(in srgb, var(--bad) 16%, #1c2433));
+  --c: light-dark(#a86a00, #ffd766);
+  --t: light-dark(#fff0c2, color-mix(in srgb, #ffd766 20%, #1c2433));
 }
 .lives {
   display: inline-flex;
@@ -2698,4 +2698,11 @@ main.wrap {
 /* in pairs of tiles the notes are right under the names */
 .pairs .tile .mut {
   margin-top: 0;
+}
+
+/* the speed review: against the clock */
+.hue-red,
+.k-red {
+  --c: light-dark(#d42a2a, #ff8f8a);
+  --t: light-dark(#ffe4e2, color-mix(in srgb, #ff6b66 24%, #1c2433));
 }
