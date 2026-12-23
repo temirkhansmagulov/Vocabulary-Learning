@@ -1493,6 +1493,7 @@ main.wrap {
 /* what is in a backup */
 .cmpt {
   border-collapse: collapse;
+  table-layout: fixed;
   width: 100%;
 }
 .cmpt th,
@@ -1500,7 +1501,7 @@ main.wrap {
   text-align: start;
   padding: 8px 8px 8px 0;
   border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .cmpt th::first-letter {
@@ -1834,4 +1835,63 @@ form.row > button {
 }
 #bin {
   margin-top: 16px;
+}
+
+/* choosing words in a list */
+.wr.pick {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  font-weight: 400;
+}
+.wr.pick[aria-checked="true"] {
+  background: var(--soft);
+}
+.wr.pick .mut {
+  text-align: end;
+  max-width: 40vw;
+}
+.pickbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px -4px 0;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 -4px 18px #0002;
+}
+.pickbar b {
+  width: 100%;
+}
+#wordform textarea,
+#wordform input,
+#wordform select {
+  width: 100%;
+}
+.wt > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cmpt tr > :first-child {
+  width: 38%;
+  font-size: 15px;
+}
+@media (max-width: 719px) {
+  .pickbar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
 }

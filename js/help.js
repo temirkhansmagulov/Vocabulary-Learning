@@ -11,7 +11,7 @@ const HELP = {
     ],
     [
       'Buttons on the cards',
-      "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>Slower</b>: says the word slowly.</li><li><b>Undo</b>: goes back to your last answer.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p>",
+      "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>Slower</b>: says the word slowly.</li><li><b>Undo</b>: goes back to your last answer.</li><li><b>My answer was right</b>: counts your typed answer. You can tick a box to accept it from now on.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p>",
     ],
     [
       'Topics and word lists',
@@ -23,7 +23,7 @@ const HELP = {
     ],
     [
       'Courses and your own words',
-      '<p>The words are in courses. You begin with the starter course, and you can add your own: open <b>Words</b> and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>Your own courses are only on this device. Export them after big changes.</p>',
+      '<p>The words are in courses. You begin with the starter course, and you can add your own: open <b>Words</b> and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>You can change any course:</p><ul><li><b>Add a word</b> is in Words and on the page of a course.</li><li><b>Edit</b> and <b>Delete</b> are on the page of each word. An edited word has a button that shows the original.</li><li><b>Select</b> in a list lets you move or delete many words.</li><li><b>Edit the topic</b> is on the page of a topic.</li></ul><p>The original course is always kept, so you can go back to it. Your changes are only on this device. Export the course after big ones.</p>',
     ],
     [
       'Sounds and pronunciation',
@@ -65,7 +65,7 @@ const HELP = {
     ],
     [
       'Кнопки на карточках',
-      '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Помедленнее</b>: слово прозвучит медленно.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p>',
+      '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Помедленнее</b>: слово прозвучит медленно.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li><li><b>Мой ответ правильный</b>: засчитывает то, что вы написали. Можно отметить, чтобы этот ответ принимался всегда.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p>',
     ],
     [
       'Темы и списки слов',
@@ -77,7 +77,7 @@ const HELP = {
     ],
     [
       'Курсы и свои слова',
-      '<p>Все слова собраны в курсах. Начинаете вы с начального курса, а другие можно добавить: откройте «Слова» и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Ваши курсы хранятся только на этом устройстве. Экспортируйте их после больших изменений.</p>',
+      '<p>Все слова собраны в курсах. Начинаете вы с начального курса, а другие можно добавить: откройте «Слова» и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Любой курс можно менять:</p><ul><li><b>Добавить слово</b> можно в разделе «Слова» и на странице курса.</li><li><b>Изменить</b> и <b>Удалить</b> есть на странице каждого слова. У изменённого слова можно посмотреть и вернуть оригинал.</li><li><b>Выбрать</b> в списке позволяет перенести или удалить сразу много слов.</li><li><b>Изменить тему</b> можно на её странице.</li></ul><p>Исходный курс всегда сохраняется, к нему можно вернуться. Ваши изменения хранятся только на этом устройстве, поэтому после больших правок экспортируйте курс.</p>',
     ],
     [
       'Звуки и произношение',

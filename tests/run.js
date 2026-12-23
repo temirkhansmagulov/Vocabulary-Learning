@@ -260,6 +260,18 @@ assert.equal(
   'newновый,ownсвой,runмоё',
 );
 
+// a deleted topic comes back with its original name, other right answers can be added and removed
+ctx.c3 = {
+  ...ctx.c1,
+  words: ctx.c1.words.map((w) => ({ ...w, alsoAccept: ['jog'], set: 'new' })),
+  sets: [{ id: 'new', name: 'New', icon: '' }],
+};
+ctx.m3 = run('makeMask(c1, c3)');
+const c3 = run('applyMask(c1, m3)');
+assert.equal(c3.sets.map((s) => s.name).join(), 'New');
+assert.ok(c3.words.every((w) => w.alsoAccept[0] === 'jog'));
+assert.equal(run('hasChanges(makeMask(c1, { ...applyMask(c1, m3), ...c1 }))'), false);
+
 // identical words of two courses share progress, different meanings and unlinked words don't
 ctx.k = (course, id, word, russian, pos = '') => ({ course, id: course + '/' + id, word, russian, pos });
 ctx.cards = run(

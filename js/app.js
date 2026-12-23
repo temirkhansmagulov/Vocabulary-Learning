@@ -205,7 +205,7 @@
   }
 
   // ---------- recently deleted: js/database.js, kept for 30 days
-  // kinds: course { record, on }, words { course, words, sets }, entry (of the diary), version { record } of a course,
+  // kinds: course { record, on }, words { groups: [{ course, words, sets }] }, entry (of the diary), version { record } of a course,
   // progress { keys, answers }, part { p, begun, used } of some words
   const KEEP_DAYS = 30,
     KEEP_VERSIONS = 5;
@@ -235,15 +235,13 @@
       if (!(await keepRecord(data.record))) return;
       if (kind === 'course') setGoal(data.record.id, { on: data.on });
     } else if (kind === 'words') {
-      const k = courseOf(data.course);
-      if (!k) return toast(tr('restoreCourseFirst', esc(namedBefore(data.course))));
-      const course = plainCourse(k),
-        words = data.words.filter((w) => !course.words.some((x) => x.id === w.id));
-      await keepCourse({
-        ...course,
-        words: [...course.words, ...words],
-        sets: [...course.sets, ...data.sets.filter((s) => !course.sets.some((x) => x.id === s.id))],
-      });
+      const gone = data.groups.find((g) => !courseOf(g.course));
+      if (gone) return toast(tr('restoreCourseFirst', namedBefore(gone.course)));
+      for (const g of data.groups)
+        await changeCourse(g.course, (course) => {
+          course.words.push(...g.words.filter((w) => !course.words.some((x) => x.id === w.id)));
+          course.sets.push(...g.sets.filter((s) => !course.sets.some((x) => x.id === s.id)));
+        });
     } else if (kind === 'entry') {
       if (!diary.some((x) => x.id === data.id)) diary.push(data);
       put('diary', diary);
@@ -334,8 +332,10 @@
         ({
           course: () => `📗 ${esc(nameOf({ name: x.name }))}`,
           version: () => `🕓 ${tr('earlierVersion', esc(nameOf({ name: x.name })))}`,
-          words: () =>
-            `📝 ${x.data.words.length === 1 ? `<span lang="en">${esc(x.data.words[0].word)}</span>` : tr('cards', x.data.words.length)}`,
+          words: () => {
+            const words = x.data.groups.flatMap((g) => g.words);
+            return `📝 ${words.length === 1 ? `<span lang="en">${esc(words[0].word)}</span>` : tr('cards', words.length)}`;
+          },
           entry: () =>
             `📔 <span lang="en">${esc(x.data.t.length > 60 ? x.data.t.slice(0, 60) + '…' : x.data.t)}</span>`,
           progress: () => `📈 ${tr('wholeProgress', Object.keys(x.data.keys.p || {}).length)}`,
@@ -452,6 +452,12 @@
     practiseAgain: '🔁',
     practice: '🎯',
     needIdeas: '💡',
+    addWord: '✍️',
+    select: '☑️',
+    move: '📁',
+    editTopic: '✏️',
+    deleteTopic: '🗑️',
+    wasRight: '🙋',
     bringBack: '↩️',
     forever: '❌',
     emptyTrash: '🗑️',
@@ -744,11 +750,18 @@
         : `${kind('active', '🧠', tr('recall'))}${en(c)}<p class="sent" lang="en">${cz(c, 1)}</p><div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button><button data-say="${esc(c.word)}">${lab('listen')}</button></div>`;
     else if (!shown) h = typeCard(c);
     else
-      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
+      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${snd(c)}${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
     credit();
     if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
   }
+  // Under a typed answer that was not accepted, and after it was accepted by hand
+  const myAnswer = (res) =>
+    res.mine
+      ? `<button class="pickrow" role="checkbox" aria-checked="${!!res.accept}" data-a="acceptIt">${box(!!res.accept)}<span><b>${tr('acceptIt')}</b> <span class="mut small" lang="en">${esc(res.a)}</span></span></button>`
+      : res.a && !res.ok && res.g < 3
+        ? `<button class="quiet" data-a="wasRight">${lab('wasRight')}</button>`
+        : '';
   function typeCard(c) {
     return `${kind('blue', '✍️', tr('writeIt'))}${pic(c)}<p class="ru">${esc(c.russian)} ${c.pos ? `<span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span>` : ''}</p><div><p class="sent" lang="en">${cz(c)}</p><p class="mut">${esc(c.exampleRu)}</p></div><form id="try" class="end" style="display:grid;gap:10px"><input id="ans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><p id="hint" class="mut" lang="en" hidden></p><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" data-a="hint">${lab('hint')}</button><button type="button" class="quiet" data-a="give">${lab('giveUp')}</button></div></form>`;
   }
@@ -828,7 +841,7 @@
       was = (lesson.hard || begun)[it.id];
     if (it.res) return;
     undo = null;
-    it.res = { ok, ...info };
+    it.res = { ok, was: { ...was }, ...info };
     logAnswer(it.id, it.k, ok, !ok && info.chosen);
     if (!ok) {
       saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
@@ -909,7 +922,7 @@
         : res.a
           ? tr('youWrote', esc(res.a))
           : '';
-    return `<p class="verdict v${res.ok ? 2 : 1}" role="status"><b>${res.ok ? `🟡 ${tr('almost')} ${res.t}` : `❌ ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
+    return `<p class="verdict v${res.mine ? 3 : res.ok ? 2 : 1}" role="status"><b>${res.mine ? `✅ ${tr('right')}` : res.ok ? `🟡 ${tr('almost')} ${res.t}` : `❌ ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack">${it.k === 'type' ? myAnswer(res) : ''}<button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
   }
   // The word grows with every finished step. A mistake doesn't take anything back.
   function growth(it) {
@@ -1302,7 +1315,7 @@
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()}</span></span></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="import"><span class="tic" aria-hidden="true">➕</span><span><b>${tr('importWords')}</b><span class="mut small">${tr('importShort')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
+      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()}</span></span></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="add"><span class="tic" aria-hidden="true">✍️</span><span><b>${tr('addWord')}</b><span class="mut small">${tr('addWordShort')}</span></span></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="import"><span class="tic" aria-hidden="true">➕</span><span><b>${tr('importWords')}</b><span class="mut small">${tr('importShort')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
         mine
           ? group(
               '📌 ' + tr('myTopics'),
@@ -1316,8 +1329,17 @@
       }`;
   }
 
+  // Choosing many words in a list, to move or delete them. null: not choosing
+  let chosen = null;
   const wordRow = (c) =>
-    `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
+    chosen
+      ? `<button class="wr pick" role="checkbox" aria-checked="${chosen.has(c.id)}" data-mark="${esc(c.id)}">${box(chosen.has(c.id))}<span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b></span><span class="mut small">${esc(c.russian)}</span></button>`
+      : `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${SPEAKER}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
+  const selectButton = () => `<button data-a="select" aria-pressed="${!!chosen}">${lab('select')}</button>`,
+    pickBar = () =>
+      chosen
+        ? `<div class="pickbar"><b id="chosen" role="status">${tr('chosen', chosen.size)}</b><button class="quiet" data-a="markAll">${tr('markAll')}</button><button data-a="askMove">${lab('move')}</button><button class="no" data-a="killMarked">${lab('remove')}</button><button class="quiet" data-a="select" aria-label="${tr('cancel')}">✕</button></div>`
+        : '';
   const hideButton = () =>
     `<button data-a="hideRu" aria-pressed="${hideRu}">${hideRu ? lab('showAll') : lab('hideAll')}</button>`;
 
@@ -1336,7 +1358,7 @@
         .map((x) => `${chip(x)}<b>${a.filter((c) => stage(c) === x).length}</b>`)
         .join(
           '',
-        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}${courseOf(k).sets.length > 1 ? `<button data-topic="${id}" data-course="${esc(k)}" aria-pressed="${!!mine}">${mine ? '✅ ' + tr('inMyTopics') : `<span class="em" aria-hidden="true">📌</span> ${tr(myTopics(k) ? 'addTopic' : 'onlyTopic')}`}</button>` : ''}</div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2>${hideButton()}</div>${tip(tr('tapWord'))}${a.map(wordRow).join('')}</section>`;
+        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}${courseOf(k).sets.length > 1 ? `<button data-topic="${id}" data-course="${esc(k)}" aria-pressed="${!!mine}">${mine ? '✅ ' + tr('inMyTopics') : `<span class="em" aria-hidden="true">📌</span> ${tr(myTopics(k) ? 'addTopic' : 'onlyTopic')}`}</button>` : ''}<button data-settopic="${esc(id)}">${lab('editTopic')}</button></div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2><div class="row">${chosen ? '' : hideButton()}${selectButton()}</div></div>${chosen ? '' : tip(tr('tapWord'))}${a.map(wordRow).join('')}${pickBar()}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -1391,7 +1413,7 @@
       changed = Object.keys(NO_FILTERS).some((k) => k !== 'sort' && filters[k]);
     neighbors = a.map((c) => c.id);
     $('list').innerHTML =
-      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${tr('cards', a.length)}</b>${changed ? `<button class="quiet" data-a="clear">${tr('clear')}</button>` : ''}${a.length ? `<button data-go="cards/all">${lab('cardsShort')}</button>${hideButton()}` : ''}</div>${a.slice(0, shownRows).map(wordRow).join('') || `<p class="mut" style="padding:16px 0">${tr('nothing')}</p>`}${a.length > shownRows ? `<p style="padding-top:14px"><button data-a="wide">${tr('showMore')} <span aria-hidden="true">↓</span></button></p>` : ''}`;
+      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${tr('cards', a.length)}</b>${changed ? `<button class="quiet" data-a="clear">${tr('clear')}</button>` : ''}${a.length ? `${chosen ? '' : `<button data-go="cards/all">${lab('cardsShort')}</button>${hideButton()}`}${selectButton()}` : ''}</div>${a.slice(0, shownRows).map(wordRow).join('') || `<p class="mut" style="padding:16px 0">${tr('nothing')}</p>`}${a.length > shownRows ? `<p style="padding-top:14px"><button data-a="wide">${tr('showMore')} <span aria-hidden="true">↓</span></button></p>` : ''}${pickBar()}`;
   }
 
   const dictionaryLink = (c) =>
@@ -1418,7 +1440,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}${snd(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -2184,7 +2206,7 @@
       all = wordsOf(id),
       n = all.filter((c) => P[c.id]).length;
     $('pg').innerHTML =
-      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div></section>
+      `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
   <section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr('startAgain')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
   }
   // Puts all courses together: cards, topics and links between identical words
@@ -2323,6 +2345,234 @@
     if (await keepRecord({ id: MAIN, mask: {}, edited: 0, exported: 0, known: STARTER.words.map((w) => w.id) }))
       setGoal(MAIN, { on: true });
     go('course/' + MAIN, true);
+  }
+
+  // ---------- editing words and topics. Every change goes through keepCourse, so the original always stays.
+  // change gets a copy of the course and edits it
+  async function changeCourse(id, change) {
+    const course = structuredClone(plainCourse(courseOf(id)));
+    change(course);
+    return keepCourse(complete(course));
+  }
+  const inner = (id) => id.slice(id.indexOf('/') + 1), // english/weather -> weather, as it is written in the course
+    maskOf = (c) => courseOf(c.course).mask.edited?.[inner(c.id)];
+  // The form for a new word or an old one. What is typed stays here while the page is drawn again.
+  let form = null; // { id: card or '', course, values }
+  const FORM_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  function formPage(id) {
+    const { page } = parse(view),
+      card = page === 'edit' ? BY.get(id) : null;
+    if (!COURSES.length) return ($('pg').innerHTML = `<section>${noCourses()}</section>`);
+    if (!form || form.id !== (card?.id || ''))
+      form = {
+        id: card?.id || '',
+        course: card?.course || (courseOf(id) || courseOf(opt.look) || COURSES[0]).id,
+        values: card ? { ...card, set: inner(card.set), alsoAccept: (card.alsoAccept || []).join(', ') } : {},
+      };
+    const k = courseOf(form.course),
+      v = form.values,
+      value = (name) => esc(v[name] || ''),
+      input = (name, label, more = '', note = '') =>
+        `<label>${label}<input name="${name}" value="${value(name)}" autocomplete="off" ${more}>${note ? `<span class="mut small">${note}</span>` : ''}</label>`,
+      area = (name, label, lang, note = '') =>
+        `<label>${label}<textarea name="${name}" rows="2" lang="${lang}">${value(name)}</textarea>${note ? `<span class="mut small">${note}</span>` : ''}</label>`,
+      select = (name, label, options) =>
+        `<label>${label}<select name="${name}">${options.map(([x, t]) => `<option value="${esc(x)}" ${x === (v[name] || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`,
+      levels = [...new Set([...k.levels.map((l) => l.id), ...FORM_LEVELS])].sort(),
+      topics = k.sets.map((s) => [s.id, nameOf(s) || nameOf(k)]),
+      english = 'lang="en" autocapitalize="off" spellcheck="false"';
+    $('pg').innerHTML =
+      `<section>${backLink(card ? wordRoute(card) : 'words', tr('back'))}<h2>${tr(card ? 'editWord' : 'addWord')}</h2><form id="wordform" class="stack">${
+        !card && COURSES.length > 1
+          ? `<label>${tr('course')}<select id="formcourse">${COURSES.map((x) => `<option value="${esc(x.id)}" ${x === k ? 'selected' : ''}>${esc(nameOf(x))}</option>`).join('')}</select></label>`
+          : ''
+      }${input('word', tr('fieldWord'), `required maxlength="80" ${english}`)}<div id="fill">${fillButtons()}</div>${input('russian', tr('fieldRussian'), 'required maxlength="200" lang="ru"')}${area('example', tr('fieldExample'), 'en', tr('exampleNote'))}${area('exampleRu', tr('fieldExampleRu'), 'ru')}${area('definition', tr('fieldDefinition'), 'en')}${select('pos', tr('partOfSpeech'), [['', '–'], ...Object.entries(tr('pos'))])}<details class="info" ${form.more ? 'open' : ''} data-more><summary>${tr('moreFields')}</summary><div class="stack">${select('set', tr('topic'), [...(v.set ? [] : [['', '–']]), ...topics, ['+', '➕ ' + tr('newTopic')]])}${v.set === '+' ? input('newSet', tr('topicName'), 'maxlength="60"') : ''}${select('level', tr('level'), [['', '–'], ...levels.map((l) => [l, l])])}${input('ipa', tr('fieldIpa'), 'maxlength="80" spellcheck="false" autocapitalize="off"', tr('ipaNote'))}${input('picture', tr('fieldPicture'), 'maxlength="16"', tr('pictureNote'))}${area('note', tr('fieldNote'), 'ru')}${input('alsoAccept', tr('fieldAccept'), `maxlength="300" ${english}`, tr('acceptNote'))}</div></details><div class="row"><button class="pri">${tr('save')}</button><button type="button" class="quiet" data-a="up" data-parent="${card ? esc(wordRoute(card)) : 'words'}">${tr('cancel')}</button></div></form></section>`;
+  }
+  // The starter course may know the word that is being typed: its fields can be taken from there
+  let starterWords = null;
+  const FILLED = ['russian', 'example', 'exampleRu', 'definition', 'pos', 'level', 'ipa', 'picture', 'note'];
+  function knownInStarter(word) {
+    starterWords ??= groupBy(STARTER.words, (w) => sameWord(w.word));
+    return starterWords.get(sameWord(word || '')) || [];
+  }
+  const fillButtons = () =>
+    knownInStarter(form.values.word)
+      .filter((w) => FILLED.some((x) => w[x] && !form.values[x]))
+      .map((w) => `<button type="button" data-fill="${esc(w.id)}">✨ ${tr('fillIn')}: ${esc(w.russian)}</button>`)
+      .join(' ');
+  function fillForm(id) {
+    const w = STARTER.words.find((x) => x.id === id);
+    for (const x of FILLED) if (w[x] && !form.values[x]) form.values[x] = w[x];
+    redraw('#wordform .pri');
+  }
+  async function saveWord() {
+    const { id, course, values: v } = form,
+      w = cleanWord({ ...v, alsoAccept: (v.alsoAccept || '').split(',') });
+    if (w.problem) return toast(tr('problems')[w.problem]);
+    const topic = v.set === '+' ? tidy(v.newSet, 60) : v.set || '';
+    if (id) {
+      const saved = await changeCourse(course, (k) => {
+        const old = k.words.find((x) => x.id === inner(id));
+        if (v.set === '+' && topic) {
+          old.set = freeId(slug(topic, 'topic'), new Set(k.sets.map((s) => s.id)));
+          k.sets.push({ id: old.set, name: topic, icon: '' });
+        } else if (v.set !== '+') old.set = topic;
+        delete old.alsoAccept;
+        Object.assign(old, w);
+      });
+      if (!saved) return;
+      act.up({ dataset: { parent: 'word/' + encodeURIComponent(id) } });
+      return toast('✅ ' + tr('wordSaved'));
+    }
+    const result = addWords(plainCourse(courseOf(course)), [{ ...w, set: topic }], false);
+    if (!result.added) return toast(tr('wordHere'));
+    if (!(await keepCourse(result.course))) return;
+    const made = result.course.words.at(-1);
+    // the same form again, for the next word of the same topic
+    form = { id: '', course, more: form.more, values: { set: made.set, level: w.level } };
+    redraw('#wordform [name=word]');
+    scrollTo(0, 0);
+    toast('✅ ' + tr('wordAdded', w.word));
+  }
+  // Deletes cards, also of several courses at once
+  async function removeWords(ids) {
+    const byCourse = groupBy(
+        ids.map((id) => BY.get(id)),
+        (c) => c.course,
+      ),
+      groups = [...byCourse].map(([course, cards]) => {
+        const gone = new Set(cards.map((c) => inner(c.id))),
+          words = courseOf(course).words.filter((w) => gone.has(w.id));
+        return { course, words, sets: courseOf(course).sets.filter((s) => words.some((w) => w.set === s.id)) };
+      }),
+      key = await bin('words', '', { groups });
+    for (const g of groups)
+      if (
+        !(await changeCourse(g.course, (k) => (k.words = k.words.filter((w) => !g.words.some((x) => x.id === w.id)))))
+      )
+        return;
+    chosen = null;
+    build();
+    if (exists(view)) redraw('#none');
+    else act.up({ dataset: { parent: 'words' } });
+    toast(tr('wordsRemoved', ids.length), key);
+  }
+  // What the word was before the learner changed it
+  function askOriginal(id) {
+    const c = BY.get(id),
+      k = courseOf(c.course),
+      old = k.base.words.find((w) => w.id === inner(id)),
+      names = {
+        word: 'fieldWord',
+        russian: 'fieldRussian',
+        example: 'fieldExample',
+        exampleRu: 'fieldExampleRu',
+        definition: 'fieldDefinition',
+        pos: 'partOfSpeech',
+        set: 'topic',
+        level: 'level',
+        ipa: 'fieldIpa',
+        picture: 'fieldPicture',
+        note: 'fieldNote',
+        alsoAccept: 'fieldAccept',
+      },
+      show = (x, v) => {
+        const topic = x === 'set' && [...k.sets, ...k.base.sets].find((s) => s.id === v);
+        return esc(topic ? nameOf(topic) || nameOf(k) : x === 'pos' ? tr('pos')[v] || '–' : String(v ?? '') || '–');
+      };
+    $('sheetbox').innerHTML =
+      `<h2 lang="en">${esc(old.word)}</h2><table class="cmpt"><tr><td></td><th scope="col">${tr('wasBefore')}</th><th scope="col">${tr('isNow')}</th></tr>${Object.entries(
+        maskOf(c),
+      )
+        .map(
+          ([x, v]) => `<tr><th scope="row">${tr(names[x])}</th><td>${show(x, old[x])}</td><td>${show(x, v)}</td></tr>`,
+        )
+        .join(
+          '',
+        )}</table><div class="row"><button class="pri" data-toold="${esc(id)}">${tr('restoreWord')}</button><button data-a="closeSound">${tr('close')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  async function restoreWord(id) {
+    const c = BY.get(id),
+      old = courseOf(c.course).base.words.find((w) => w.id === inner(id));
+    $('sheetbox').close();
+    await changeCourse(c.course, (k) => (k.words = k.words.map((w) => (w.id === old.id ? { ...old } : w))));
+    redraw('#none');
+    toast('✅ ' + tr('isBack'));
+  }
+  async function courseToOriginal(id) {
+    const k = courseOf(id),
+      key = await bin('version', k.name, { record: recordOf(k) });
+    if (!(await keepCourse(k.base))) return;
+    build();
+    redraw('#none');
+    toast('✅ ' + tr('isBack'), key);
+  }
+  // Topics: the options for moving words, renaming, deleting
+  const topicOptions = (course, except) =>
+    [
+      ...courseOf(course)
+        .sets.filter((s) => s.id !== except)
+        .map((s) => `<option value="${esc(s.id)}">${esc(nameOf(s) || nameOf(courseOf(course)))}</option>`),
+      `<option value="+">➕ ${tr('newTopic')}</option>`,
+    ].join('');
+  const whereTo = (course, except) =>
+    `<label>${tr('topic')}<select id="movetopic">${topicOptions(course, except)}</select></label><label id="movenew" ${courseOf(course).sets.some((s) => s.id !== except) ? 'hidden' : ''}>${tr('topicName')}<input id="movename" maxlength="60"></label>`;
+  // Moves words of one course. The version before goes to «recently deleted» for Undo.
+  async function moveWords(course, words) {
+    const to = $('movetopic').value,
+      name = tidy($('movename').value, 60);
+    if (to === '+' && !name) return $('movename').focus();
+    const k = courseOf(course),
+      key = await bin('version', k.name, { record: recordOf(k) });
+    $('sheetbox').close();
+    let target = to;
+    const done = await changeCourse(course, (k) => {
+      if (to === '+') {
+        target = freeId(slug(name, 'topic'), new Set(k.sets.map((s) => s.id)));
+        k.sets.push({ id: target, name, icon: '' });
+      }
+      for (const w of k.words) if (words.has(w.id)) w.set = target;
+    });
+    if (!done) return;
+    chosen = null;
+    if (exists(view)) redraw('#none');
+    else go(`set/${course}/${target}`, true);
+    toast('✅ ' + tr('moved', words.size), key);
+  }
+  function askMove() {
+    if (!chosen.size) return toast(tr('chooseFirst'));
+    const courses = [...new Set([...chosen].map((id) => BY.get(id).course))];
+    if (courses.length > 1) return toast(tr('oneCourseMove'));
+    $('sheetbox').innerHTML =
+      `<h2>${tr('moveTitle', chosen.size)}</h2><form id="moveform" data-course="${esc(courses[0])}" class="stack">${whereTo(courses[0])}<div class="row"><button class="pri">${lab('move')}</button><button type="button" data-a="closeSound">${tr('cancel')}</button></div></form>`;
+    $('sheetbox').showModal();
+  }
+  function editTopic(id) {
+    const s = setOf(id);
+    $('sheetbox').innerHTML =
+      `<h2>${tr('editTopic')}</h2><form id="topicform" data-set="${esc(id)}" class="stack"><label>${tr('topicName')}<input id="topicname" maxlength="60" required value="${esc(topicName(s))}"></label><label>${tr('fieldPicture')}<input id="topicicon" maxlength="16" value="${esc(s.icon || '')}"><span class="mut small">${tr('pictureNote')}</span></label><div class="row"><button class="pri">${tr('save')}</button><button type="button" class="no" data-asktopic="${esc(id)}">${lab('deleteTopic')}</button><button type="button" data-a="closeSound">${tr('cancel')}</button></div></form>`;
+    $('sheetbox').showModal();
+  }
+  async function saveTopic(id) {
+    const name = tidy($('topicname').value, 60),
+      typed = $('topicicon').value.trim(),
+      icon = cleanWord({ word: 'a', russian: 'a', picture: typed }).picture;
+    if (typed && !icon) return toast(tr('oneEmoji'));
+    if (!name) return;
+    $('sheetbox').close();
+    await changeCourse(setOf(id).course, (k) => {
+      const s = k.sets.find((x) => x.id === inner(id));
+      // the starter course has names in both languages, only the one on the screen changes
+      s.name = typeof s.name === 'string' ? name : { ...s.name, [language]: name };
+      s.icon = icon;
+    });
+    redraw('[data-settopic]');
+  }
+  function askDeleteTopic(id) {
+    const s = setOf(id);
+    $('sheetbox').innerHTML =
+      `<h2>${tr('deleteTopicAsk', esc(topicName(s)))}</h2><p>${tr('deleteTopicText', inSet(id).length)}</p><form id="topicgone" data-set="${esc(id)}" class="stack"><label class="pickrow"><input type="radio" name="fate" value="move" checked><b>${tr('moveThem')}</b></label>${whereTo(s.course, inner(id))}<label class="pickrow"><input type="radio" name="fate" value="delete"><b>${tr('deleteThem')}</b></label><div class="row"><button class="no">${lab('deleteTopic')}</button><button type="button" data-a="closeSound">${tr('cancel')}</button></div></form>`;
   }
 
   // ---------- importing: first a file or pasted text, then a page that shows what will happen
@@ -2512,6 +2762,8 @@
     course: coursePage,
     import: importPage,
     trash: trashPage,
+    edit: formPage,
+    add: formPage,
     help,
   };
   const scrolls = new Map();
@@ -2527,7 +2779,7 @@
     const { page, id } = parse(route);
     if (page === 'set') return !!setOf(id);
     if (page === 'cards') return id === 'all' || !!setOf(id);
-    if (page === 'word') return BY.has(id);
+    if (page === 'word' || page === 'edit') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
     if (page === 'import') return !id || !!courseOf(id);
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
@@ -2535,7 +2787,7 @@
   }
   function show() {
     const { page, id } = parse(view),
-      tab = ['all', 'set', 'cards', 'word'].includes(page)
+      tab = ['all', 'set', 'cards', 'word', 'edit', 'add'].includes(page)
         ? 'words'
         : page === 'report'
           ? 'progress'
@@ -2551,6 +2803,8 @@
     $('pg').hidden = page === 'today';
     if (page !== 'today') clearTimeout(speedTimer);
     if (page !== 'import') pending = null;
+    if (page !== 'edit' && page !== 'add') form = null;
+    if (page !== 'set' && page !== 'all') chosen = null;
     page === 'today' ? today() : PAGE[page](id);
     wide();
   }
@@ -2559,6 +2813,7 @@
     scrolls.set(view, scrollY);
     const n = history.state?.n || 0;
     if (route !== view) history[replace ? 'replaceState' : 'pushState']({ n: replace ? n : n + 1 }, '', '#' + route);
+    if (route !== view) chosen = null;
     view = route;
     show();
     scrollTo(0, 0);
@@ -2851,6 +3106,48 @@
       const { base, mask } = newerBase(now, course, started);
       finishImport(applyMask(base, mask), false, base);
     },
+    select() {
+      chosen = chosen ? null : new Set();
+      $('toast').hidden = true; // it would cover the bar
+      redraw('[data-a="select"]');
+    },
+    markAll() {
+      const all = neighbors.every((id) => chosen.has(id));
+      chosen = new Set(all ? [] : neighbors);
+      redraw('[data-a="markAll"]');
+    },
+    askMove,
+    killMarked() {
+      if (chosen.size) removeWords([...chosen]);
+      else toast(tr('chooseFirst'));
+    },
+    // «My answer was right»: the answer counts, and can be accepted from now on
+    wasRight() {
+      if (!lesson) {
+        shown = { g: 3, t: '', a: shown.a, mine: true };
+        return today();
+      }
+      const it = lesson.item,
+        { a, was } = it.res;
+      saveSteps(it.id, was);
+      lesson.missed = null;
+      delete it.res;
+      forgetAnswer();
+      settle(true, { g: 3, a, stay: true, mine: true });
+    },
+    async acceptIt() {
+      const it = lesson?.item || q[0],
+        now = lesson ? it.res : shown,
+        c = BY.get(it.id);
+      now.accept = !now.accept;
+      await changeCourse(c.course, (k) => {
+        const w = k.words.find((x) => x.id === inner(c.id)),
+          also = (w.alsoAccept || []).filter((x) => x !== now.a);
+        w.alsoAccept = now.accept ? [...also, now.a] : also;
+      });
+      today();
+      document.querySelector('[data-a="acceptIt"]')?.focus({ preventScroll: true });
+    },
     getStarter,
     askStartOver,
     startOver,
@@ -2972,6 +3269,19 @@
         .remove('trash', +d.forever)
         .catch(() => {})
         .then(() => redraw('#none'));
+    else if (d.mark) {
+      const on = !chosen.delete(d.mark);
+      if (on) chosen.add(d.mark);
+      b.setAttribute('aria-checked', on);
+      b.firstElementChild.outerHTML = box(on);
+      $('chosen').textContent = tr('chosen', chosen.size);
+    } else if (d.kill) removeWords([d.kill]);
+    else if (d.original) askOriginal(d.original);
+    else if (d.toold) restoreWord(d.toold);
+    else if (d.toorigin) courseToOriginal(d.toorigin);
+    else if (d.fill) fillForm(d.fill);
+    else if (d.settopic) editTopic(d.settopic);
+    else if (d.asktopic) askDeleteTopic(d.asktopic);
     else if (d.reset) resetWords([d.reset], BY.get(d.reset).word);
     else if (d.askreset) askResetCourse(d.askreset);
     else if (d.resetcourse) {
@@ -3032,6 +3342,7 @@
   document.addEventListener(
     'toggle',
     (e) => {
+      if (form && e.target.dataset?.more !== undefined) form.more = e.target.open;
       const k = e.target.dataset?.topics;
       if (k) openTopics[e.target.open ? 'add' : 'delete'](k);
     },
@@ -3073,7 +3384,18 @@
     else if (e.target.id === 'change') changeEntry();
     else if (e.target.id === 'paste') readPasted($('pasted').value);
     else if (e.target.id === 'doimport') doImport();
-    else if (e.target.id === 'newcourse')
+    else if (e.target.id === 'wordform') saveWord();
+    else if (e.target.id === 'moveform') moveWords(e.target.dataset.course, new Set([...chosen].map(inner)));
+    else if (e.target.id === 'topicform') saveTopic(e.target.dataset.set);
+    else if (e.target.id === 'topicgone') {
+      const id = e.target.dataset.set,
+        cards = inSet(id);
+      if (e.target.fate.value === 'move') moveWords(setOf(id).course, new Set(cards.map((c) => inner(c.id))));
+      else {
+        $('sheetbox').close();
+        removeWords(cards.map((c) => c.id));
+      }
+    } else if (e.target.id === 'newcourse')
       finishImport(emptyCourse($('coursename').value.trim() || tr('myWords')), true);
     else if (e.target.id === 'rename') {
       const k = courseOf(e.target.dataset.course),
@@ -3091,6 +3413,10 @@
   });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'txt') save('draft', e.target.value);
+    if (e.target.form?.id === 'wordform' && e.target.name) {
+      form.values[e.target.name] = e.target.value;
+      if (e.target.name === 'word') $('fill').innerHTML = fillButtons();
+    }
     if (e.target.id === 'f-q') {
       filters.q = e.target.value;
       shownRows = 60;
@@ -3116,6 +3442,15 @@
       t.value = '';
     } else if (t.id === 'perday') {
       setPerDay(+t.value);
+    } else if (t.id === 'formcourse') {
+      form.course = t.value;
+      delete form.values.set;
+      redraw('#formcourse');
+    } else if (t.name === 'set' && form) {
+      form.values.set = t.value;
+      redraw(t.value === '+' ? '[name=newSet]' : '[name=set]');
+    } else if (t.id === 'movetopic') {
+      $('movenew').hidden = t.value !== '+';
     } else if (t.id === 'target') {
       pending.to = t.value;
       redraw('#target');
