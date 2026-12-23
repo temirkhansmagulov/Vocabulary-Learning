@@ -1653,41 +1653,23 @@ main.wrap {
   }
 }
 
-/* the app's own drawings, js/icons.js */
-.draw {
-  width: 1.25em;
-  height: 1.25em;
-  vertical-align: -0.25em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.draw .f {
-  fill: currentColor;
-  stroke: none;
-}
-.draw .hole {
-  fill: var(--bg);
-  stroke: none;
-}
+/* the plant in the lesson */
 .inlesson .card:has(> .growth) {
   position: relative;
 }
 .card:has(> .growth) > :first-child {
   margin-right: 52px;
 }
-.growth {
+.ic.growth {
   position: absolute;
-  top: 12px;
-  right: 14px;
-  width: 54px;
-  height: 54px;
+  top: 14px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
   color: var(--link);
-  stroke-width: 2.2;
+  stroke-width: 1.6;
 }
-.growth.up {
+.ic.growth.up {
   color: var(--ok);
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1714,6 +1696,9 @@ main.wrap {
   display: inline-flex;
   gap: 3px;
   color: #ee4b46;
+}
+.lives .ic {
+  fill: currentColor;
 }
 .lives .gone {
   opacity: 0.25;
@@ -2342,7 +2327,8 @@ header .icon {
 
 /* verb forms */
 .verbrow {
-  margin-top: 14px;
+  width: 100%;
+  margin-top: 12px;
 }
 .forms p {
   font-size: 18px;
@@ -2570,10 +2556,9 @@ main.wrap {
 /* my words: the plant of every word */
 .plant {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   color: var(--learned);
-  stroke-width: 2.4;
 }
 .plant.seed {
   color: var(--new);
@@ -2593,14 +2578,12 @@ main.wrap {
   vertical-align: middle;
 }
 .bigplant .plant {
-  width: 84px;
-  height: 84px;
+  width: 72px;
+  height: 72px;
+  stroke-width: 1.4;
 }
 .minerow {
   width: 100%;
-}
-.minerow + .findadd {
-  margin-top: 12px;
 }
 .plants {
   display: grid;

@@ -248,10 +248,22 @@
     return !p ? 'new' : used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
   };
   const hardWords = () => learn().filter((c) => isHard(P[c.id]));
+  const SIGNS = {
+    '✅': 'check',
+    '🔇': 'mute',
+    '🎉': 'trophy',
+    '🏆': 'trophy',
+    '💾': 'save',
+    '✨': 'new',
+    '👋': 'smile',
+  };
   let tt;
   // back: the number of a deleted thing, for the Undo button
   function toast(m, back) {
-    $('toast').textContent = m;
+    // a message begins with one of these signs, and is shown with the icon
+    const sign = Object.keys(SIGNS).find((x) => m.startsWith(x + ' '));
+    $('toast').textContent = sign ? m.slice(sign.length + 1) : m;
+    if (sign) $('toast').insertAdjacentHTML('afterbegin', icon(SIGNS[sign]) + ' ');
     if (back) $('toast').insertAdjacentHTML('beforeend', ` <button data-untrash="${back}">${tr('undo')}</button>`);
     $('toast').hidden = false;
     clearTimeout(tt);
@@ -643,7 +655,7 @@
   const locale = () => (language === 'en' ? 'en-US' : language);
   const lab = (key, ...a) => `${BUTTONS[key] ? icon(BUTTONS[key]) + ' ' : ''}${tr(key, ...a)}`,
     ARROW = ' <span class="arr" aria-hidden="true">→</span>',
-    chip = (k) => `<span class="chip s-${k}">${drawing(STATUS[k])} ${tr('stage')[k]}</span>`,
+    chip = (k) => `<span class="chip s-${k}">${icon(STATUS[k])} ${tr('stage')[k]}</span>`,
     kind = (color, name, text) => `<p class="kind k-${color}">${icon(name)} ${text}</p>`,
     tip = (text) => `<p class="tip">${icon('tap')} ${text}</p>`;
 
@@ -767,7 +779,7 @@
       }
     }
   }
-  const praise = () => news.map((n) => `<div class="mile"><b>🏆 ${n[0]}</b>${n[1]}</div>`).join('');
+  const praise = () => news.map((n) => `<div class="mile"><b>${icon('trophy')} ${n[0]}</b>${n[1]}</div>`).join('');
   // Count the day and the milestones after every change on the Today page
   function credit() {
     if (!learn().length || mode === 'check') return;
@@ -783,14 +795,14 @@
     const icons = ['review', 'new'];
     const row = ([y, l], i) =>
       y
-        ? `<li class="y"><i aria-hidden="true">✓</i><span>${l}<span class="sr">, ${tr('done')}</span></span></li>`
+        ? `<li class="y"><i aria-hidden="true">${icon('check')}</i><span>${l}<span class="sr">, ${tr('done')}</span></span></li>`
         : `<li><button data-do="${['rev', 'new'][i]}"><i aria-hidden="true"></i><span>${icon(icons[i])} ${l}</span><span class="arr" aria-hidden="true">›</span></button></li>`;
     const dot = (d, i) => {
       const y = counted(L[mon + i]);
-      return `<span class="${y ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i>${y ? '✓' : ''}</i>${d}</span>`;
+      return `<span class="${y ? 'y' : ''} ${mon + i === t ? 'now' : ''}"><i>${y ? icon('check') : ''}</i>${d}</span>`;
     };
-    return `<section><h2>${tr('tasks')}</h2><ul class="tasks">${list.map(row).join('')}</ul>${list.every(([y]) => y) ? `<p class="note good" style="margin-top:14px"><span aria-hidden="true">🎉</span> <b>${tr('allDone')}</b></p>` : `<p style="margin-top:14px"><button class="pri" data-go="today">${tr('toToday')}${ARROW}</button></p>`}</section>
-  <section><h2>${tr('thisWeek')}</h2><div class="wk" role="img" aria-label="${tr('weekLabel', w, weekGoal())}">${tr('days').map(dot).join('')}</div><p style="margin-top:12px">${w >= weekGoal() ? '🏆 ' + tr('weekDone') : tr('weekDays', w, weekGoal())}</p></section>`;
+    return `<section><h2>${tr('tasks')}</h2><ul class="tasks">${list.map(row).join('')}</ul>${list.every(([y]) => y) ? `<p class="note good" style="margin-top:14px">${icon('trophy')} <b>${tr('allDone')}</b></p>` : `<p style="margin-top:14px"><button class="pri" data-go="today">${tr('toToday')}${ARROW}</button></p>`}</section>
+  <section><h2>${tr('thisWeek')}</h2><div class="wk" role="img" aria-label="${tr('weekLabel', w, weekGoal())}">${tr('days').map(dot).join('')}</div><p style="margin-top:12px">${w >= weekGoal() ? icon('trophy') + ' ' + tr('weekDone') : tr('weekDays', w, weekGoal())}</p></section>`;
   }
 
   // ---------- план на день
@@ -951,7 +963,7 @@
     else if (!shown && it.k === 'listen') h = listenCard(c, it);
     else if (!shown) h = typeCard(c);
     else
-      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}${shown.chosen && shown.g < 3 ? ` <span class="mut">${chose(shown.chosen)}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
+      h = `<p class="verdict v${shown.g}"><b>${icon(shown.g > 1 ? 'check' : 'close')} ${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}${shown.chosen && shown.g < 3 ? ` <span class="mut">${chose(shown.chosen)}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
     scene(`${it.id} ${done} ${q.length}`, $('st').querySelector('.card'));
     if (it.k === 'flip' && shown && moving()) $('st').querySelector('.card').classList.add('turned');
@@ -1144,13 +1156,13 @@
       return VIEWS[it.k](c, it) + (res ? `<p class="sr" role="status">${tr('right')}</p>` : '');
     const chosen = res.chosen && cardOf(res.chosen),
       note = chosen ? chose(res.chosen) : res.a ? tr('youWrote', esc(res.a)) : '';
-    return `<p class="verdict v${res.mine ? 3 : res.ok ? 2 : 1}" role="status"><b>${res.mine ? `✅ ${tr('right')}` : res.ok ? `🟡 ${tr('almost')} ${res.t}` : `❌ ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack">${it.k === 'type' ? myAnswer(res) : ''}<button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
+    return `<p class="verdict v${res.mine ? 3 : res.ok ? 2 : 1}" role="status"><b>${res.mine ? `${icon('check')} ${tr('right')}` : res.ok ? `${icon('check')} ${tr('almost')} ${res.t}` : `${icon('close')} ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack">${it.k === 'type' ? myAnswer(res) : ''}<button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
   }
   // The word grows with every finished step. A mistake doesn't take anything back.
   function growth(it) {
     const { steps } = lesson,
       n = Math.max(1, stepsDone(it.id));
-    return drawing(
+    return icon(
       lesson.hard
         ? GROWTH[plant(P[it.id])]
         : SPROUTING[Math.round(((n - 1) / (steps.length - 1)) * (SPROUTING.length - 1))],
@@ -1314,17 +1326,17 @@
     clearTimeout(speedTimer);
     if (!speed.ready)
       $('st').innerHTML =
-        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>🏆 ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
+        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>${icon('trophy')} ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
     else if (speed.over)
       $('st').innerHTML =
-        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `🏆 <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
+        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `${icon('trophy')} <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
     else {
       const c = BY.get(it.id),
         n = asked + (it.res ? 0 : 1);
       // after an answer the clock stops where it is
       if (speed.timed && !it.res) Object.assign(it, { from: Date.now(), limit: speedTime(ok) });
       $('st').innerHTML =
-        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${goBack(undos.length)}${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i style="animation-duration:${it.limit}s${it.res ? `;animation-delay:-${it.res.after}s;animation-play-state:paused` : ''}"></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}</div></div>`;
+        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => icon('heart', x > lives ? 'gone' : '')).join('')}</span>${goBack(undos.length)}${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i style="animation-duration:${it.limit}s${it.res ? `;animation-delay:-${it.res.after}s;animation-play-state:paused` : ''}"></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}${it.res && !it.res.chosen ? `<p class="bad" role="status">${icon('clock')} ${tr('timeOver')}</p>` : ''}</div></div>`;
       if (it.res) speedTimer = setTimeout(nextSpeed, it.res.ok ? 450 : 1900);
       else if (speed.timed && view === 'today' && !document.hidden)
         speedTimer = setTimeout(speedAnswer, speedTime(ok) * 1000);
@@ -1361,17 +1373,17 @@
           .map((l) => l.id),
       });
     if (meeting())
-      return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${courseOf(MAIN) ? `<div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>` : ''}${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
+      return `<div class="card"><div class="bigbadge">${badge('smile')}</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${courseOf(MAIN) ? `<div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>` : ''}${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
     if (start && mode === 'home')
       return `<div class="card"><div class="bigbadge">${badge('think')}</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(50, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
     if (mode === 'check') {
       const known = learn().filter((c) => P[c.id].known).length;
       if (known) markHint('known');
-      return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
+      return `<div class="card"><div class="bigbadge">${badge('trophy')}</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     }
     const top =
       mode === 'study'
-        ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
+        ? `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
         : praise();
     return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}`;
   }
@@ -1425,7 +1437,7 @@
         hard < HARD_NEEDS ? tr('hardNeeds', hard, HARD_NEEDS) : tr('hardNote', hard),
         hard < HARD_NEEDS ? 'off' : '',
       );
-    return `<div class="picks">${rev}${fresh}${speedy}${tough}</div><button class="goalline" data-go="goals">${icon('goal')} ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
+    return `<div class="picks">${fresh}${speedy}${rev}${tough}</div><button class="goalline" data-go="goals">${icon('goal')} ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
   }
   // The big button at the bottom of Today: what is best to do now. After the daily plan it offers the extra
   // modes in turn, so the same one doesn't come twice in a row.
@@ -1601,7 +1613,7 @@
     const words = (x.w || []).map((id) => BY.get(id)).filter(Boolean);
     const button = (what, name) =>
       `<button class="quiet" data-${what}="${x.id}" aria-label="${tr(name)}" title="${tr(name)}">${icon(name)}</button>`;
-    return `<article class="notecard"><div class="notetop"><p class="mut small">${entryDate(x)}</p>${button('edit', 'edit')}${button('remove', 'remove')}</div>${x.q ? `<p class="small mut asked">${icon(PROMPT_ICONS[x.q.k] || 'hint')} <span lang="en">${esc(x.q.t)}</span></p>` : ''}<p class="said ${openNotes.has(x.id) ? '' : 'clip'}" lang="en">${esc(x.t)}</p><button class="quiet" data-unfold="${x.id}" hidden>${tr('showMore')}</button>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}</article>`;
+    return `<article class="notecard"><div class="notetop"><p class="mut small">${entryDate(x)}</p>${button('edit', 'edit')}${button('remove', 'remove')}</div>${x.q ? `<p class="small mut asked">${icon(PROMPT_ICONS[x.q.k] || 'hint')} <span lang="en">${esc(x.q.t)}</span></p>` : ''}<p class="said ${openNotes.has(x.id) ? '' : 'clip'}" lang="en">${esc(x.t)}</p><button class="quiet" data-unfold="${x.id}" hidden>${tr('showMore')}</button>${words.length ? `<p class="small mut">${icon(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}</article>`;
   }
   const newestFirst = () => [...diary].sort((a, b) => b.id - a.id);
   function diaryPage() {
@@ -1684,12 +1696,12 @@
         n = a.filter((c) => P[c.id]).length,
         fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
       const level = levelIn(s.id);
-      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${esc(s.id)}">${level ? `<span class="tic hue-${LEVEL_HUES[level[1]] || 'grey'}"><b>${esc(level[1])}</b></span>` : topicBadge(s)}<b>${esc(level ? text(s.text || level[1]) : topicName(s))}</b>${fresh ? `<span class="current">${tr(level ? 'newCount' : 'newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
+      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${esc(s.id)}">${level ? `<span class="tic hue-${LEVEL_HUES[level[1]] || 'grey'}"><b>${esc(level[1])}</b></span>` : topicBadge(s)}<b>${esc(level ? text(s.text || level[1]) : topicName(s))}</b>${fresh ? `<span class="current">${tr(level ? 'newCount' : 'newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? icon('check') + ' ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
     };
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><button class="lrow topic minerow" data-go="mine">${plantBadge('flower')}<span><b>${tr('myWords')}</b><span class="mut small">${mineSum()}</span></span></button><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div>${k.levels.length ? `<div class="seg" style="margin-top:12px">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : ''}<button class="lrow topic verbrow" data-go="verbs">${badge('verbs')}<span><b>${tr('verbsTitle')}</b><span class="mut small">${tr('verbsNote')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
+      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div><button class="lrow topic verbrow" data-go="verbs">${badge('verbs')}<span><b>${tr('verbsTitle')}</b><span class="mut small">${tr('verbsNote')}</span></span></button></section><section>${COURSES.length > 1 ? `<h2>${tr('courses')}</h2><div class="row" style="margin-bottom:14px">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div>` : ''}${k.levels.length ? `<div class="seg">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : `<h2>${tr('topicsTitle')}</h2>`}${mine && !byLevel ? '</section>' : `<div class="tiles" style="margin-top:14px">${sets.map(tile).join('')}</div></section>`}${
         mine && !byLevel
           ? group(
               icon('pin') + ' ' + tr('myTopics'),
@@ -1699,7 +1711,7 @@
               tr('otherTopics'),
               sets.filter((s) => !mine.includes(s.id)),
             )
-          : group(byLevel ? tr('levels') : tr('topicsTitle'), sets)
+          : ''
       }`;
   }
 
@@ -1765,7 +1777,7 @@
     $('pg').innerHTML =
       `<section><div class="meter" style="color:inherit"><span>${tr('of', i + 1, items.length)}</span>${progressBar(i + (res ? 1 : 0), items.length)}${goBack(test.before, 'verbBack')}${leave}</div><div class="card vtest">${
         res
-          ? `<p class="verdict v${res.ok ? 3 : 1}" role="status"><b>${res.ok ? `✅ ${tr('right')}` : `❌ ${tr('wrongPick')}`}</b>${res.ok || !hasLetters(res.a) ? '' : ` <span class="mut">${tr(it.write ? 'youWrote' : 'youChose', esc(res.a))}</span>`}</p><div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div>`
+          ? `<p class="verdict v${res.ok ? 3 : 1}" role="status"><b>${res.ok ? `${icon('check')} ${tr('right')}` : `${icon('close')} ${tr('wrongPick')}`}</b>${res.ok || !hasLetters(res.a) ? '' : ` <span class="mut">${tr(it.write ? 'youWrote' : 'youChose', esc(res.a))}</span>`}</p><div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div>`
           : kind('blue', it.write ? 'write' : 'think', tr(it.write ? 'writeForm' : 'chooseForm')) +
             `<p><b class="base" lang="en">${esc(it.verb)}</b> <span class="mut">${c ? esc(c.russian) : ''}</span></p>`
       }<div class="heard">${res ? player(say, 'mini') : ''}<p class="sent" lang="en">${gap}</p></div><p class="mut ${res ? 'under' : ''}">${esc(it.translation)}</p>${
@@ -1841,7 +1853,7 @@
   }
 
   // ---------- my words: everything the learner has started, with the plant that shows how well it is remembered
-  const PLANTS = ['seed', 'sprout', 'stem', 'bud', 'flower', 'known'];
+  const PLANTS = [...GROWTH, 'known'];
   let mineStage = '',
     mineSort = 'due';
   const plantOf = (c) => {
@@ -1851,8 +1863,7 @@
     plantPic = (k, label = '') =>
       k === 'known'
         ? `<span class="plant known" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${icon('check')}</span>`
-        : drawing(GROWTH[PLANTS.indexOf(k)], `plant ${k}`, label),
-    plantBadge = (k) => `<span class="tic hue-pink">${drawing(GROWTH[PLANTS.indexOf(k)])}</span>`;
+        : icon(k, `plant ${k}`, label);
   // Words of an unfinished lesson are seeds
   const mine = once(() => WORDS.filter((c) => (P[c.id] || stepOf(c.id)) && leads(c)));
   function mineSum() {
@@ -1889,7 +1900,7 @@
     neighbors = a.map((c) => c.id);
     if (!all.length)
       return ($('pg').innerHTML =
-        `<section>${backLink('words', tr('words'))}<h2>${tr('myWords')}</h2><div class="bigplant">${plantPic('seed')}</div><p>${tr('mineEmpty')}</p><p style="margin-top:14px"><button class="pri" data-go="today">${tr('toToday')}${ARROW}</button></p></section>`);
+        `<section>${backLink('progress', tr('progress'))}<h2>${tr('myWords')}</h2><div class="bigplant">${plantPic('seed')}</div><p>${tr('mineEmpty')}</p><p style="margin-top:14px"><button class="pri" data-go="today">${tr('toToday')}${ARROW}</button></p></section>`);
     const tab = (k) => {
       const n = all.filter((c) => plantOf(c) === k).length;
       return `<button data-plant="${k}" aria-pressed="${mineStage === k}" ${n || mineStage === k ? '' : 'disabled'}>${plantPic(k)}<b>${n}</b><span>${tr('plants')[k]}</span></button>`;
@@ -1903,7 +1914,7 @@
     const row = (c) =>
       `<div class="wr my"><button class="wm" data-go="${esc(wordRoute(c))}">${plantPic(plantOf(c), tr('plants')[plantOf(c)])}<span><b lang="en">${esc(c.word)}</b><span>${esc(c.russian)}</span><span class="mut small">${when(c)}</span></span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button></div>`;
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${mineStage === 'known' ? `${tr('plantNotes').known} ${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button>` : tr('plantNotes')[mineStage || 'all']}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
+      `<section>${backLink('progress', tr('progress'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${mineStage === 'known' ? `${tr('plantNotes').known} ${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button>` : tr('plantNotes')[mineStage || 'all']}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -1983,7 +1994,7 @@
         .map((x) => BY.get(x.split('|').find((id) => id !== c.id)))
         .filter(Boolean),
       list = (cards) => cards.map((x) => `<b>${esc(nameOf(courseOf(x.course)))}</b>`).join(', ');
-    return `${same.length ? `<div class="other small"><p>🔗 ${tr('alsoIn')} ${list(same)}. ${tr('sharedProgress')}</p><button class="quiet" data-apart="${esc(c.id)}">${tr('unlink')}</button></div>` : ''}${cut.length ? `<div class="other small"><p>${tr('unlinkedFrom')} ${list(cut)}.</p><button class="quiet" data-together="${esc(c.id)}">${tr('linkAgain')}</button></div>` : ''}`;
+    return `${same.length ? `<div class="other small"><p>${icon('link')} ${tr('alsoIn')} ${list(same)}. ${tr('sharedProgress')}</p><button class="quiet" data-apart="${esc(c.id)}">${tr('unlink')}</button></div>` : ''}${cut.length ? `<div class="other small"><p>${tr('unlinkedFrom')} ${list(cut)}.</p><button class="quiet" data-together="${esc(c.id)}">${tr('linkAgain')}</button></div>` : ''}`;
   }
   function wordPage(id) {
     const c = BY.get(id),
@@ -2008,7 +2019,7 @@
       .slice(-10)
       .map(
         (x) =>
-          `<span class="nb">${date(x.t)} <b class="${x.ok ? 'good' : 'bad'}" role="img" aria-label="${tr(x.ok ? 'right' : 'wrongPick')}">${x.ok ? '✓' : '✗'}</b></span>`,
+          `<span class="nb">${date(x.t)} <b class="${x.ok ? 'good' : 'bad'}" role="img" aria-label="${tr(x.ok ? 'right' : 'wrongPick')}">${icon(x.ok ? 'check' : 'close')}</b></span>`,
       )
       .join(' ')}</p>`;
   }
@@ -2298,7 +2309,7 @@
       total = items.length;
     if (i >= total) {
       const missed = items.filter((x) => x.miss);
-      return `<div class="pic" aria-hidden="true">${ok / total >= 0.8 ? '🎉' : '💪'}</div><p class="big">${tr('of', ok, total)}</p><p>${tr(ok / total >= 0.8 ? 'drillGood' : 'drillAgain')}</p>${missed.length ? `<h3 class="ch">${tr('listenAgain')}</h3><div class="row">${missed.map((x) => wordButton(x.write ? x.say : x.letters ? x.also : x.options[x.right])).join('')}</div>` : ''}<div class="row" style="margin-top:18px"><button class="pri" data-drill="${drill.mode}">${lab('practiseAgain')}</button><button data-a="endDrill">${tr('otherPractice')}</button></div>`;
+      return `<div class="bigbadge">${badge(ok / total >= 0.8 ? 'trophy' : 'dumbbell')}</div><p class="big">${tr('of', ok, total)}</p><p>${tr(ok / total >= 0.8 ? 'drillGood' : 'drillAgain')}</p>${missed.length ? `<h3 class="ch">${tr('listenAgain')}</h3><div class="row">${missed.map((x) => wordButton(x.write ? x.say : x.letters ? x.also : x.options[x.right])).join('')}</div>` : ''}<div class="row" style="margin-top:18px"><button class="pri" data-drill="${drill.mode}">${lab('practiseAgain')}</button><button data-a="endDrill">${tr('otherPractice')}</button></div>`;
     }
     const x = items[i],
       done = picked !== null,
@@ -2320,7 +2331,7 @@
         : '';
     return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}${goBack(drill.before, 'drillBack')}<button class="quiet" data-a="endDrill" aria-label="${tr('leave')}">${icon('close')} ${tr('endPractice')}</button></div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
       done
-        ? `<div class="said"><div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}${fixBox(x)}</div><div class="row last"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>`
+        ? `<div class="said"><div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? icon('check') + ' ' + tr('right') : icon('close') + ' ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}${fixBox(x)}</div><div class="row last"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>`
         : `<p class="tip last">${x.say ? '' : tr('sayFirst')}</p>`
     }</div>`;
   }
@@ -2564,7 +2575,7 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
+      `${tasksSection()}<section><button class="lrow topic minerow" data-go="mine"><span class="tic hue-pink">${icon('flower')}</span><span><b>${tr('myWords')}</b><span class="mut small">${mineSum()}</span></span></button></section><section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('stages')}</h2>${STAGES.slice(1)
     .map(
@@ -2573,12 +2584,12 @@
     )
     .join(
       '',
-    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${mine().length ? `<button class="lrow topic minerow" style="margin-top:14px" data-go="mine">${plantBadge('flower')}<span><b>${tr('myWords')}</b><span class="mut small">${mineSum()}</span></span></button>` : ''}${s.hard.length ? `<p style="margin-top:12px">${drawing(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
+    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${s.hard.length ? `<p style="margin-top:12px">${icon(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
   <section><h2>${tr('goals')}</h2>${GOALS.map(([k, ls, f, txt]) => {
     const v = f(),
       nx = ls.find((n) => n > v),
       got = ls.filter((n) => n <= v).at(-1);
-    return `<div style="margin-bottom:16px"><b>${{ s: drawing(STATUS.learned), u: drawing(STATUS.active), w: icon('trophy') }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
+    return `<div style="margin-bottom:16px"><b>${{ s: icon(STATUS.learned), u: icon(STATUS.active), w: icon('trophy') }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
   <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p>${ownCourses().length ? `<button class="pickrow" style="margin-top:12px" role="checkbox" aria-checked="${!!opt.backupCourses}" data-a="backupCourses">${box(!!opt.backupCourses)}<span><b>${tr('withCourses')}</b> <span class="mut small">${tr('withCoursesText')}</span></span></button>` : ''}<div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
     countMemory().then(() => {
@@ -2892,7 +2903,7 @@
     if (on.length !== 1) return esc(tr('coursesCount', on.length));
     return esc([COURSES.length > 1 ? nameOf(on[0]) : '', goalText(on[0].id)].filter(Boolean).join(' · '));
   }
-  const box = (on) => `<i class="tick ${on ? 'y' : ''}" aria-hidden="true">${on ? '✓' : ''}</i>`;
+  const box = (on) => `<i class="tick ${on ? 'y' : ''}" aria-hidden="true">${on ? icon('check') : ''}</i>`;
   const levelPicker = (k) =>
     `<div class="lrows">${courseOf(k)
       .levels.filter((l) => l.choose)
@@ -3197,7 +3208,7 @@
       v = form.values,
       topics = k.sets.map((s) => [s.id, nameOf(s) || nameOf(k)]),
       f = fields(v),
-      topic = `${f.select('set', tr('topic'), [...(v.set ? [] : [['', '–']]), ...topics, ['+', '➕ ' + tr('newTopic')]])}${v.set === '+' ? f.input('newSet', tr('topicName'), 'maxlength="60"') : ''}`;
+      topic = `${f.select('set', tr('topic'), [...(v.set ? [] : [['', '–']]), ...topics, ['+', '+ ' + tr('newTopic')]])}${v.set === '+' ? f.input('newSet', tr('topicName'), 'maxlength="60"') : ''}`;
     $('pg').innerHTML =
       `<section>${backLink(card ? wordRoute(card) : 'words', tr('back'))}<h2>${tr(card ? 'editWord' : 'addWord')}</h2><form id="wordform" class="stack">${
         !card && COURSES.length > 1
@@ -3334,7 +3345,7 @@
       ...courseOf(course)
         .sets.filter((s) => s.id !== except)
         .map((s) => `<option value="${esc(s.id)}">${esc(nameOf(s) || nameOf(courseOf(course)))}</option>`),
-      `<option value="+">➕ ${tr('newTopic')}</option>`,
+      `<option value="+">+ ${tr('newTopic')}</option>`,
     ].join('');
   const whereTo = (course, except) =>
     `<label>${tr('topic')}<select id="movetopic">${topicOptions(course, except)}</select></label><label id="movenew" ${courseOf(course).sets.some((s) => s.id !== except) ? 'hidden' : ''}>${tr('topicName')}<input id="movename" maxlength="60"></label>`;
@@ -3459,7 +3470,7 @@
     }
     const { problems } = pending,
       bad = problems.length
-        ? `<details class="note small" style="margin-top:12px"><summary>⚠️ ${tr('badLines', problems.length)}</summary>${problems
+        ? `<details class="note small" style="margin-top:12px"><summary>${icon('hard')} ${tr('badLines', problems.length)}</summary>${problems
             .slice(0, 30)
             .map(
               (x) =>
@@ -3477,14 +3488,14 @@
           .join(
             '',
           )}</div>${words.length > (pending.shown || 20) ? `<p><button data-a="morePreviews">${tr('showMore')} (${words.length - (pending.shown || 20)})</button></p>` : ''}`,
-      line = (icon, n, text) => (n ? `<li>${icon} ${text}</li>` : '');
+      line = (sign, n, text) => (n ? `<li>${icon(sign)} ${text}</li>` : '');
     if (pending.kind === 'course') {
       const { course } = pending,
         old = courseOf(course.id),
         same = sameElsewhere(course.words, course.id),
         fresh = old ? course.words.filter((w) => !old.words.some((x) => x.id === w.id)).length : 0;
       $('pg').innerHTML =
-        `<section>${back}<h2>${esc(nameOf(course))}</h2><ul class="facts">${line('📗', 1, `${tr('cards', course.words.length)}, ${tr('topicsCount', course.sets.length)}`)}${old ? line('ℹ️', 1, tr('courseHere')) + line('✨', fresh, tr('addedWords', fresh)) : ''}${line('🔗', same, tr('linkedWords', same))}</ul>${bad}${sample(course.words)}<div class="row" style="margin-top:16px">${old ? `<button class="pri" data-a="updateCourse">${tr('updateCourse')}</button><button data-a="importCopy">${tr('importCopy')}</button>` : `<button class="pri" data-a="importCourse">${tr('importCourse')}</button>`}<button class="quiet" data-a="stopImport">${tr('cancel')}</button></div></section>`;
+        `<section>${back}<h2>${esc(nameOf(course))}</h2><ul class="facts">${line('book', 1, `${tr('cards', course.words.length)}, ${tr('topicsCount', course.sets.length)}`)}${old ? line('help', 1, tr('courseHere')) + line('new', fresh, tr('addedWords', fresh)) : ''}${line('link', same, tr('linkedWords', same))}</ul>${bad}${sample(course.words)}<div class="row" style="margin-top:16px">${old ? `<button class="pri" data-a="updateCourse">${tr('updateCourse')}</button><button data-a="importCopy">${tr('importCopy')}</button>` : `<button class="pri" data-a="importCourse">${tr('importCourse')}</button>`}<button class="quiet" data-a="stopImport">${tr('cancel')}</button></div></section>`;
       return;
     }
     const { words, repeats, update } = pending,
@@ -3494,10 +3505,10 @@
       shared = sameElsewhere(words, to),
       known = fillFrom(structuredClone(words), STARTER.words);
     $('pg').innerHTML =
-      `<section>${back}<h2>${tr('checkImport')}</h2><ul class="facts">${line('✨', 1, tr('addedWords', added))}${line('✏️', updated, tr('updatedWords', updated))}${line('✅', same, tr('sameWords', same))}${line('🔁', repeats, tr('repeatedWords', repeats))}${line('🔗', shared, tr('linkedWords', shared))}</ul>${bad}${known ? `<p style="margin-top:12px"><button data-a="fillPending">${icon('new')} ${tr('fillKnown', known)}</button></p>` : ''}${sample(words)}</section>
+      `<section>${back}<h2>${tr('checkImport')}</h2><ul class="facts">${line('new', 1, tr('addedWords', added))}${line('edit', updated, tr('updatedWords', updated))}${line('check', same, tr('sameWords', same))}${line('again', repeats, tr('repeatedWords', repeats))}${line('link', shared, tr('linkedWords', shared))}</ul>${bad}${known ? `<p style="margin-top:12px"><button data-a="fillPending">${icon('new')} ${tr('fillKnown', known)}</button></p>` : ''}${sample(words)}</section>
   <section><h2>${tr('whereTo')}</h2><form id="doimport" class="stack">${
     COURSES.length
-      ? `<label>${tr('course')}<select id="target"><option value="">➕ ${tr('newCourse')}</option>${COURSES.map(
+      ? `<label>${tr('course')}<select id="target"><option value="">+ ${tr('newCourse')}</option>${COURSES.map(
           (k) => `<option value="${esc(k.id)}" ${k.id === to ? 'selected' : ''}>${esc(nameOf(k))}</option>`,
         ).join('')}</select></label>`
       : ''
@@ -3680,9 +3691,9 @@
   }
   const show = drawn(() => {
     const { page, id } = parse(view),
-      tab = ['all', 'mine', 'set', 'cards', 'word', 'edit', 'add', 'verbs', 'print'].includes(page)
+      tab = ['all', 'set', 'cards', 'word', 'edit', 'add', 'verbs', 'print'].includes(page)
         ? 'words'
-        : page === 'report'
+        : ['report', 'mine'].includes(page)
           ? 'progress'
           : ['goals', 'courses', 'course', 'import', 'trash'].includes(page)
             ? 'settings'

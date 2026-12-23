@@ -71,6 +71,7 @@ assert.equal(run('plant(step({ s: 60, d: 5, last: 40, n: 6, l: 0, row: 6, at: 1 
 assert.equal(run('plant(step(step({ s: 60, d: 5, last: 40, n: 6, l: 0, at: 1 }, 1, 100, 0.5), 1, 100, 0.5))'), 2);
 assert.equal(run('plant(step(step({ s: 60, d: 5, last: 40, n: 6, l: 0, at: 1 }, 1, 100, 0.5), 1, 101, 0.5))'), 1);
 assert.equal(run('GROWTH.length'), 5);
+assert(run('[...GROWTH, ...SPROUTING, ...Object.values(STATUS)].every((x) => ICONS[x])'));
 
 // words known before: checked once, always or never, a few a day
 ctx.many = Array.from({ length: 12 }, (_, i) => [
