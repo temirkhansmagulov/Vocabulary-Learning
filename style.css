@@ -1,3 +1,13 @@
+/* The iPhone's own bars. Some Android phones report such space too, although nothing is there, and it left an empty strip
+   under the menu, so index.html marks iPhones and only they get it. */
+:root {
+  --above: 0px;
+  --below: 0px;
+}
+[data-iphone] {
+  --above: env(safe-area-inset-top);
+  --below: env(safe-area-inset-bottom);
+}
 :root {
   color-scheme: light dark;
   --bg: light-dark(#fff, #10161b);
@@ -853,17 +863,17 @@ nav button {
 }
 @media (max-width: 719px) {
   body {
-    padding-bottom: calc(67px + env(safe-area-inset-bottom));
+    padding-bottom: calc(67px + var(--below));
   }
   header {
-    padding: calc(10px + env(safe-area-inset-top)) 0 10px;
+    padding: calc(10px + var(--above)) 0 10px;
   }
   nav {
     position: fixed;
     inset: auto 0 0;
     z-index: 4;
     margin: 0;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 4px calc(6px + var(--below));
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     background: var(--bg);
@@ -895,7 +905,7 @@ nav button {
     outline-color: var(--link);
   }
   #toast {
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(84px + var(--below));
   }
 }
 
@@ -1184,14 +1194,15 @@ main.wrap {
 }
 .picks {
   display: grid;
-  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 .pickme {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 8px;
   text-align: start;
-  padding: 16px;
+  padding: 16px 14px;
   border-radius: 18px;
   background: var(--bg);
   color: var(--ink);
@@ -1199,18 +1210,15 @@ main.wrap {
 }
 .pickme b {
   display: block;
-  font-size: 19px;
+  font-size: 17px;
+  line-height: 1.25;
 }
-.pickme span span,
 .pickme b + span {
-  font-size: 15px;
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.35;
   color: var(--mut);
-}
-.pickme .arr {
-  margin-left: auto;
-  font-size: 26px;
-  line-height: 1;
-  color: var(--link);
 }
 .pickme.go {
   box-shadow: 0 0 0 4px #ffffff70;
@@ -1467,7 +1475,7 @@ main.wrap {
 }
 @media (max-width: 719px) {
   #goalsum {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(76px + var(--below));
   }
 }
 .goalline {
@@ -1476,8 +1484,9 @@ main.wrap {
   box-shadow: none;
   color: #fff;
   font-weight: 400;
-  padding: 0 6px 6px;
-  min-height: 36px;
+  padding: 0 4px;
+  margin-top: 14px;
+  min-height: 40px;
   text-align: start;
 }
 .lvl {
@@ -1593,7 +1602,7 @@ main.wrap {
   position: sticky;
   bottom: 0;
   background: var(--bg);
-  padding: 8px 0 calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 0 calc(12px + var(--below));
   margin-bottom: -14px;
 }
 .inlesson .pic {
@@ -1601,13 +1610,13 @@ main.wrap {
 }
 @media (max-width: 719px) {
   body.inlesson {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--below);
   }
   .inlesson nav {
     display: none;
   }
   .inlesson #toast {
-    top: calc(74px + env(safe-area-inset-top));
+    top: calc(74px + var(--above));
     bottom: auto;
   }
 }
@@ -1668,9 +1677,6 @@ main.wrap {
 .k-hard {
   --c: var(--bad);
 }
-.pickme.small {
-  padding: 12px 16px;
-}
 .lives {
   display: inline-flex;
   gap: 3px;
@@ -1706,25 +1712,6 @@ main.wrap {
 }
 
 /* Today: two big modes and two small ones */
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.pair .pickme {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px;
-}
-.pair .pickme b {
-  font-size: 17px;
-  line-height: 1.25;
-}
-.pair .pickme b + span {
-  font-size: 14px;
-}
-
 /* the diary */
 .entry {
   display: grid;
@@ -1892,7 +1879,7 @@ form.row > button {
 }
 @media (max-width: 719px) {
   .pickbar {
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(76px + var(--below));
   }
 }
 
@@ -1918,4 +1905,14 @@ form.row > button {
 #fixform select,
 #askai textarea {
   width: 100%;
+}
+
+.findadd {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+.addone {
+  width: 64px;
+  font-size: 22px;
 }

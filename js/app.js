@@ -1113,12 +1113,12 @@
     const newNote = !free
       ? noNewText()
       : left <= 0
-        ? tr(x.n ? 'newDone' : 'newExtra', x.n)
+        ? tr(x.n ? 'newDone' : 'newExtra')
         : paused()
           ? tr('reviseFirst')
           : started
             ? tr('newContinue', started)
-            : tr('newLeft', left);
+            : tr('newLeft', x.n, x.n + left);
     const rev = card(
         'rev',
         '🔁',
@@ -1142,16 +1142,16 @@
           : opt.speedBest
             ? tr('speedBest', opt.speedBest)
             : tr('speedNote', SPEED),
-        known < SPEED.needs ? 'small off' : 'small',
+        known < SPEED.needs ? 'off' : '',
       ),
       tough = card(
         'hard',
         drawing(STATUS.hard),
         tr('hardTitle'),
         hard < HARD_NEEDS ? tr('hardNeeds', hard, HARD_NEEDS) : tr('hardNote', hard),
-        hard < HARD_NEEDS ? 'small off' : 'small',
+        hard < HARD_NEEDS ? 'off' : '',
       );
-    return `<div class="picks">${rev}${fresh}<button class="goalline" data-go="goals"><span aria-hidden="true">🎯</span> ${goalsText()} <u>${tr('change')}</u></button><div class="pair">${speedy}${tough}</div></div>`;
+    return `<div class="picks">${rev}${fresh}${speedy}${tough}</div><button class="goalline" data-go="goals"><span aria-hidden="true">🎯</span> ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
   }
   const sayWord = (c) =>
     `<button class="sw" data-say="${esc(c.word)}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk" aria-hidden="true">🔊</span></button>`;
@@ -1318,7 +1318,7 @@
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()}</span></span></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="add"><span class="tic" aria-hidden="true">✍️</span><span><b>${tr('addWord')}</b><span class="mut small">${tr('addWordShort')}</span></span></button><button class="lrow topic" style="width:100%;margin-top:10px" data-go="import"><span class="tic" aria-hidden="true">➕</span><span><b>${tr('importWords')}</b><span class="mut small">${tr('importShort')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
+      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}"><span aria-hidden="true">➕</span></button></div></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
         mine
           ? group(
               '📌 ' + tr('myTopics'),
@@ -2174,7 +2174,7 @@
     };
     $('pg').innerHTML =
       `<section>${backLink('settings', tr('settings'))}<h2>${tr('goalsPage')}</h2><p class="mut">${tr('goalsPageText')}</p></section>
-  <section><h2>${tr('courses')}</h2><div class="lrows">${COURSES.map(block).join('')}</div><button class="lrow topic" style="width:100%;margin-top:12px" data-go="courses"><span class="tic" aria-hidden="true">🗂️</span><span><b>${tr('manageCourses')}</b><span class="mut small">${tr('manageShort')}</span></span></button></section>
+  <section><h2>${tr('courses')}</h2><div class="lrows">${COURSES.map(block).join('')}</div></section>
   ${toCheck() ? `<section><h2>${tr('quickCheck')}</h2><p class="mut">${tr('quickCheckText')}</p><div class="row" style="margin-top:12px"><button data-quick="">${lab('startCheck')}</button></div></section>` : ''}
   <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
   }
@@ -2200,7 +2200,7 @@
     };
     const lost = lostCourses();
     $('pg').innerHTML =
-      `<section>${backLink('goals', tr('goalsPage'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
+      `<section>${backLink('settings', tr('settings'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
   <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
   <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${courseOf(MAIN) ? '' : `<section><h2>${esc(nameOf(STARTER))}</h2><p class="mut">${tr('starterGone')}</p><div class="row" style="margin-top:12px"><button data-a="getStarter">${tr('getStarter')}</button></div></section>`}`;
   }
@@ -2819,7 +2819,7 @@
   function settings() {
     $('pg').innerHTML =
       `<section><h2><span aria-hidden="true">👤</span> ${tr('yourName')}</h2><form id="nameform" class="row" style="flex-wrap:nowrap"><input id="name" maxlength="30" autocomplete="given-name" aria-label="${tr('yourName')}" value="${esc(opt.name || '')}"><button class="pri">${tr('save')}</button></form><p class="mut small" style="margin-top:8px">${tr('nameNote')}</p></section>
-  <section><button class="lrow topic" style="width:100%" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()} · ${tr('perDayShort', opt.day)}</span></span></button></section>
+  <section><div class="lrows"><button class="lrow topic" data-go="goals"><span class="tic" aria-hidden="true">🎯</span><span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()} · ${tr('perDayShort', opt.day)}</span></span></button><button class="lrow topic" data-go="courses"><span class="tic" aria-hidden="true">🗂️</span><span><b>${tr('manageCourses')}</b><span class="mut small">${tr('manageShort')}</span></span></button></div></section>
   <section><h2><span aria-hidden="true">🎨</span> ${tr('appearance')}</h2>${colourPicker()}<div class="seg" style="margin-top:16px">${['auto', 'light', 'dark'].map((x) => choice('mode', x, `<span aria-hidden="true">${{ auto: '📱', light: '☀️', dark: '🌙' }[x]}</span> ${tr('modes')[x]}`, (opt.mode || 'auto') === x)).join('')}</div></section>
   <section id="soundcheck"><h2><span aria-hidden="true">🔊</span> ${tr('soundCheck')}</h2><button data-say="Hello! Can you hear me?">${lab('listen')}</button><p style="margin:12px 0 0;font-weight:600">${tr('noSound')}</p><ul>${tr(
     'soundSteps',

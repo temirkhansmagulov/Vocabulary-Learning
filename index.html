@@ -9,9 +9,11 @@
     <meta name="theme-color" content="#124e78" />
     <title>English words</title>
     <script>
-      // Only iPhones need the whole screen: on Android it leaves an empty strip under the menu
-      if (/iPhone|iPad|iPod/.test(navigator.userAgent))
+      // Only iPhones need the whole screen and space for their bars, see --below in style.css
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
         document.querySelector("meta[name=viewport]").content += ",viewport-fit=cover";
+        document.documentElement.dataset.iphone = "";
+      }
       // Set the chosen colors before the page is drawn
       try {
         const o = JSON.parse(localStorage.words_opt || "{}");
@@ -19,7 +21,7 @@
         document.documentElement.dataset.mode = o.mode || "auto";
       } catch {}
     </script>
-    <link rel="stylesheet" href="style.css?v=15e10fd8" />
+    <link rel="stylesheet" href="style.css?v=7b28f35a" />
   </head>
   <body>
     <header>
@@ -62,16 +64,16 @@
     <div id="toast" role="status" hidden></div>
     <script src="js/memory.js?v=bc929750"></script>
     <script src="js/storage.js?v=9c4931e5"></script>
-    <script src="js/i18n.js?v=db9214c8"></script>
+    <script src="js/i18n.js?v=cfa4da46"></script>
     <script src="js/answers.js?v=9680f261"></script>
     <script src="js/icons.js?v=ea8b1e67"></script>
     <script src="js/lesson.js?v=2b6940c6"></script>
     <script src="js/database.js?v=eb3abaeb"></script>
     <script src="js/courses.js?v=d6add548"></script>
     <script src="js/tables.js?v=699597ef"></script>
-    <script src="js/help.js?v=d402a8cb"></script>
+    <script src="js/help.js?v=fc1b88f9"></script>
     <script src="js/report.js?v=33d66a9e"></script>
     <script src="js/backup.js?v=1dde667f"></script>
-    <script src="js/app.js?v=ec164388"></script>
+    <script src="js/app.js?v=e687e28d"></script>
   </body>
 </html>
