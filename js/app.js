@@ -182,7 +182,7 @@
     speed = null, // the speed round
     muted = false, // no listening questions until the lesson ends
     cheered = false, // the end of this lesson was celebrated
-    undo = null,
+    undos = [], // what was before the last answers, for the Back button, see keep()
     deck = null,
     drills = [],
     fixes = {}, // corrected questions of the sound practice
@@ -264,9 +264,10 @@
     lastAnswer = database
       .run('answers', 'readwrite', (s) => s.add({ t: Date.now(), w: id, k, ok: +ok, ...(chosen && { x: chosen }) }))
       .catch(() => null);
+    return lastAnswer;
   }
-  async function forgetAnswer() {
-    const key = await lastAnswer;
+  async function forgetAnswer(answer = lastAnswer) {
+    const key = await answer;
     lastAnswer = null;
     if (key) database.remove('answers', key).catch(() => {});
   }
@@ -738,7 +739,7 @@
     done = 0;
     sess = [];
     shown = null;
-    undo = null;
+    undos = [];
     mode = 'home';
     clearTimeout(lessonTimer);
     clearTimeout(speedTimer);
@@ -814,6 +815,32 @@
   }
   const toCheck = () => freshAll().filter((c) => !checked['w:' + c.id]).length;
 
+  // The Back button: a few steps in lessons and reviews, one in the other exercises. what: the action
+  const STEPS_BACK = 10;
+  const goBack = (can, what = 'undo') =>
+    can
+      ? `<button class="goback" data-a="${what}" aria-label="${tr('back')}" title="${tr('backText')}">${icon('left')}<span>${tr('back')}</span></button>`
+      : '';
+  // Remembers everything an answer can change. JSON, because the cards themselves are changed later.
+  function keep(more = {}) {
+    undos.push({
+      was: JSON.stringify({
+        q,
+        done,
+        P,
+        L,
+        recent,
+        sess,
+        begun,
+        checked,
+        lesson,
+        taught,
+        hard: !!taught.hard,
+        ...more,
+      }),
+    });
+    undos = undos.slice(-STEPS_BACK);
+  }
   function today() {
     wide();
     bar();
@@ -824,7 +851,7 @@
       total = done + q.length,
       name = tr(mode === 'check' ? 'check' : 'session');
     const m = total
-      ? `<div class="meter"><span>${tr('counter', name, done, total)}</span><i><b style="width:${(done / total) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button></div>`
+      ? `<div class="meter"><span>${tr('counter', name, done, total)}</span><i><b style="width:${(done / total) * 100}%"></b></i>${goBack(undos.length || (shown && it?.k !== 'flip'))}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button></div>`
       : '';
     // A greeting before the first card and after the last one, so it doesn't distract during the lesson
     const hi =
@@ -960,9 +987,9 @@
     const it = lesson.item,
       was = (lesson.hard || begun)[it.id];
     if (it.res) return;
-    undo = null;
+    keep();
     it.res = { ok, was: { ...was }, at: Date.now(), ...info };
-    logAnswer(it.id, it.k, ok, !ok && info.chosen);
+    undos.at(-1).answer = logAnswer(it.id, it.k, ok, !ok && info.chosen);
     cue(ok ? 'right' : 'wrong');
     if (!ok) {
       saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
@@ -1071,7 +1098,7 @@
       steps = ids.reduce((n, id) => n + stepsDone(id), 0),
       tiles = document.activeElement?.closest?.('.tiles2');
     $('st').innerHTML =
-      `<div class="meter"><span>${tr('counter', tr(lesson.hard ? 'practiceName' : 'session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / lesson.steps.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
+      `<div class="meter"><span>${tr('counter', tr(lesson.hard ? 'practiceName' : 'session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / lesson.steps.length) * 100}%"></b></i>${goBack(undos.length)}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
     scene(`${item.id} ${item.k} ${lesson.asked.length}`, $('st').querySelector('.card'));
     credit();
     const waits = item.res && (!item.res.ok || item.res.stay);
@@ -1123,6 +1150,11 @@
     b.click();
   });
   document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && !e.target.matches('input,textarea,select')) {
+      const b = [...document.querySelectorAll('.goback')].find((x) => x.checkVisibility?.() ?? x.offsetParent);
+      if (b) e.preventDefault();
+      return b?.click();
+    }
     const card = view === 'today' && $('st').querySelector('[data-tap]');
     if (card && [' ', 'Enter'].includes(e.key) && plainKey(e) && !e.target.closest('button,a,summary')) {
       e.preventDefault();
@@ -1195,10 +1227,12 @@
     const it = speed?.item;
     if (!it || it.res) return;
     const ok = chosen === it.id;
+    if (!speed.timed) keep({ speed });
     it.res = { ok, chosen };
     speed.asked++;
     cue(ok ? 'right' : 'wrong');
-    logAnswer(it.id, it.back ? 'speed-word' : 'speed-meaning', ok, !ok && chosen);
+    const logged = logAnswer(it.id, it.back ? 'speed-word' : 'speed-meaning', ok, !ok && chosen);
+    if (!speed.timed) undos.at(-1).answer = logged;
     if (ok) speed.ok++;
     else {
       speed.lives--;
@@ -1222,7 +1256,7 @@
       const c = BY.get(it.id),
         n = asked + (it.res ? 0 : 1);
       $('st').innerHTML =
-        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${speedTime(ok)}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div></div>`;
+        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${goBack(undos.length)}${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${speedTime(ok)}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div></div>`;
       if (it.res) speedTimer = setTimeout(nextSpeed, it.res.ok ? 450 : 1900);
       else if (speed.timed && view === 'today' && !document.hidden)
         speedTimer = setTimeout(speedAnswer, speedTime(ok) * 1000);
@@ -1391,8 +1425,8 @@
   function grade(g) {
     const it = q[0],
       c = BY.get(it.id);
-    undo = JSON.stringify({ q, done, P, L, recent, sess, logged: true });
-    logAnswer(it.id, it.k, g > 1, g === 1 && shown?.chosen);
+    keep();
+    undos.at(-1).answer = logAnswer(it.id, it.k, g > 1, g === 1 && shown?.chosen);
     q.shift();
     const d = day();
     d.r++;
@@ -1656,7 +1690,7 @@
       res ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
     );
     $('pg').innerHTML =
-      `<section><div class="meter" style="color:inherit"><span>${tr('of', i + 1, items.length)}</span>${progressBar(i + (res ? 1 : 0), items.length)}${leave}</div><div class="card vtest">${
+      `<section><div class="meter" style="color:inherit"><span>${tr('of', i + 1, items.length)}</span>${progressBar(i + (res ? 1 : 0), items.length)}${goBack(test.before, 'verbBack')}${leave}</div><div class="card vtest">${
         res
           ? `<p class="verdict v${res.ok ? 3 : 1}" role="status"><b>${res.ok ? `✅ ${tr('right')}` : `❌ ${tr('wrongPick')}`}</b>${res.ok || !hasLetters(res.a) ? '' : ` <span class="mut">${tr(it.write ? 'youWrote' : 'youChose', esc(res.a))}</span>`}</p><div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div>`
           : kind('blue', it.write ? 'write' : 'think', tr(it.write ? 'writeForm' : 'chooseForm')) +
@@ -1678,6 +1712,7 @@
     if (!it || it.res) return;
     const ok = it.accepted.includes(cleanTyped(typed)),
       v = VERBS.find((x) => x.verb === it.verb);
+    test.before = { was: JSON.stringify({ ...test, before: null, verbState, L }) };
     it.res = { ok, a: typed };
     cue(ok ? 'right' : 'wrong');
     if (ok) test.ok++;
@@ -1686,7 +1721,7 @@
     put('verbs', verbState);
     const c = cardOfVerb(v),
       d = day();
-    if (c && P[c.id]) logAnswer(c.id, it.form ? 'verb-participle' : 'verb-past', ok);
+    if (c && P[c.id]) test.before.answer = logAnswer(c.id, it.form ? 'verb-participle' : 'verb-past', ok);
     d.v = (d.v || 0) + 1;
     put('log', L);
     mark();
@@ -2140,7 +2175,7 @@
       x.write && !done
         ? `<form id="dict" class="row" style="flex-wrap:nowrap"><input id="heard" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="pri" style="flex:none">${tr('checkAnswer')}</button></form>`
         : '';
-    return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}<button class="quiet" data-a="endDrill" aria-label="${tr('leave')}">${icon('close')} ${tr('endPractice')}</button></div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
+    return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}${goBack(drill.before, 'drillBack')}<button class="quiet" data-a="endDrill" aria-label="${tr('leave')}">${icon('close')} ${tr('endPractice')}</button></div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
       done
         ? `<div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}<div class="row"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>${fixBox(x)}`
         : x.say
@@ -2210,6 +2245,7 @@
   function pick(answer) {
     if (!drill || drill.picked !== null) return;
     const x = drill.items[drill.i];
+    drill.before = JSON.stringify({ ...drill, before: null, fixing: false });
     drill.picked = answer;
     cue(answer === (x.write ? 'right' : x.right) ? 'right' : 'wrong');
     if (answer === (x.write ? 'right' : x.right)) drill.ok++;
@@ -3598,13 +3634,13 @@
       today();
     },
     met() {
+      keep();
       saveSteps(lesson.item.id, { k: 1 });
-      undo = null;
       nextQuestion();
     },
     // A known word gives its place in the lesson to another one
     knew() {
-      undo = JSON.stringify({ q, done, P, L, recent, sess, lesson, begun });
+      keep();
       const { ids, groups, item } = lesson;
       remember(item.id, 4, true);
       const other = freshAll().find((c) => !ids.includes(c.id));
@@ -3624,7 +3660,7 @@
       today();
     },
     no() {
-      undo = JSON.stringify({ q, done, P, L, recent, sess });
+      keep();
       checked['w:' + q[0].id] = 1; // not asked again in the next check
       put('checked', checked);
       q.shift();
@@ -3633,7 +3669,7 @@
       today();
     },
     yes() {
-      undo = JSON.stringify({ q, done, P, L, recent, sess, begun });
+      keep();
       const id = q.shift().id;
       remember(id, 4, true);
       done++;
@@ -3652,18 +3688,45 @@
       if (lesson) settle(false);
       else answer('');
     },
+    // Back to the question before, as if it was never answered
     undo() {
-      const u = JSON.parse(undo);
       clearTimeout(lessonTimer);
-      ({ q, done, P, L, recent, sess, lesson = null, begun = begun } = u);
-      if (u.logged) forgetAnswer();
-      put('begun', begun);
-      undo = null;
+      clearTimeout(speedTimer);
+      if (!lesson && !speed && shown && q[0]?.k !== 'flip') {
+        shown = null; // the answer is on the screen, but not counted yet
+        return today();
+      }
+      const u = undos.pop();
+      if (!u) return;
+      const x = JSON.parse(u.was);
+      ({ q, done, P, L, recent, sess, begun, checked, lesson, taught, speed = null } = x);
+      taught.hard = x.hard;
+      if (lesson?.item?.k === 'build') lesson.item.used.pop(); // without the last letter there is no answer yet
+      if (u.answer) forgetAnswer(u.answer);
       shown = null;
-      put('p', P);
-      put('log', L);
-      put('recent', recent);
+      Object.entries({ p: P, log: L, recent, begun, checked }).forEach(([k, v]) => put(k, v));
+      hush();
       today();
+      scrollTo(0, 0);
+    },
+    verbBack() {
+      const u = test.before;
+      test = { ...JSON.parse(u.was), before: null };
+      ({ verbState, L } = test);
+      delete test.verbState;
+      delete test.L;
+      put('verbs', verbState);
+      put('log', L);
+      if (u.answer) forgetAnswer(u.answer);
+      hush();
+      drawTest();
+      scrollTo(0, 0);
+    },
+    drillBack() {
+      const u = drill.before;
+      drill = { ...JSON.parse(u), before: null };
+      hush();
+      drawDrill('.play, #heard');
     },
     nextVerb() {
       if (test.i >= test.items.length) startTest();
@@ -3927,6 +3990,7 @@
       lesson.missed = null;
       delete it.res;
       forgetAnswer();
+      undos.pop(); // settle() remembers the same question again
       settle(true, { g: 3, a, stay: true, mine: true });
     },
     async acceptIt() {

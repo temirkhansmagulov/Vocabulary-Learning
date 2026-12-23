@@ -575,6 +575,7 @@ const TEXT = {
     showMore: 'Show more',
     nothing: 'Nothing found. Change your search or clear the filters.',
     back: 'Back',
+    backText: 'Back to the question before (Ctrl+Z)',
     previousWord: 'Previous',
     nextWord: 'Next',
     wordStatus: (stage, n, l, days) =>
@@ -1275,6 +1276,7 @@ Difficult words: ${r.hard || 'none'}`,
     showMore: 'Показать ещё',
     nothing: 'Ничего не нашлось. Измените запрос или сбросьте фильтры.',
     back: 'Назад',
+    backText: 'К предыдущему вопросу (Ctrl+Z)',
     previousWord: 'Предыдущее',
     nextWord: 'Следующее',
     wordStatus: (stage, n, l, days) =>
