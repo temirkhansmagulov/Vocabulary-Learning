@@ -2056,3 +2056,106 @@ header .icon {
 #st button:disabled {
   pointer-events: none;
 }
+
+/* two columns; the last one of an odd number takes the whole row */
+.tiles.pairs {
+  grid-template-columns: 1fr 1fr;
+}
+.tiles.pairs > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.tile .tic b {
+  font-size: 17px;
+}
+/* entries of the diary look like separate notes */
+.notes {
+  display: grid;
+  gap: 12px;
+}
+.notecard {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.notetop {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  margin-right: -8px;
+}
+.notetop button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--mut);
+}
+.notecard > button {
+  justify-self: start;
+  padding-left: 0;
+}
+.said.clip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+
+/* What is below the screen is not drawn until it is near, so pages open faster */
+.wr,
+.notecard,
+.preview {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 86px;
+}
+@media screen {
+  .hist,
+  .cal {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 230px;
+  }
+}
+
+#update {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 24px #0005;
+  font-weight: 600;
+}
+#update button {
+  flex: none;
+}
+#update [data-a="update"] {
+  background: var(--g);
+  color: #fff;
+}
+#update [data-a="later"] {
+  background: none;
+  box-shadow: none;
+  padding: 0 8px;
+}
+@media (max-width: 719px) {
+  #update {
+    bottom: calc(80px + var(--below));
+  }
+}
+@media print {
+  #update {
+    display: none !important;
+  }
+}

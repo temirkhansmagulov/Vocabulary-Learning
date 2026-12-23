@@ -40,9 +40,14 @@
     drills = get('drills', []);
     fixes = get('fixes', {});
   }
+  const mixes = new Map(); // sorting asks for the same words again and again
   const mixd = (w) => {
-    let h = 7;
-    for (const k of w) h = (h * 31 + k.charCodeAt(0)) % 9973;
+    let h = mixes.get(w);
+    if (h === undefined) {
+      h = 7;
+      for (const k of w) h = (h * 31 + k.charCodeAt(0)) % 9973;
+      mixes.set(w, h);
+    }
     return h;
   };
   const spread = (id) => (mixd(id) % 11) / 11; // words learned together don't all come back on one day
@@ -999,8 +1004,10 @@
     }
   });
   // In a lesson the bottom menu is hidden, so the card has more room
-  const wide = () =>
+  const wide = () => {
     document.body.classList.toggle('inlesson', view === 'today' && (!!lesson || !!speed?.item || q.length > 0));
+    offerUpdate();
+  };
 
   // ---------- the speed round: a game with started words
   // A right answer changes nothing in the plan. After a mistake the word is revised tomorrow, but not counted as forgotten.
@@ -1258,17 +1265,23 @@
       hour: 'numeric',
       minute: '2-digit',
     });
+  const openNotes = new Set(); // long entries that are shown whole
   function entryView(x) {
     if (editing === x.id)
-      return `<article class="entry"><p class="mut small">${entryDate(x)}</p><form id="change" class="stack">${writing('changed', x.t)}<div class="row"><button class="pri">${tr('save')}</button><button type="button" data-a="stopEditing">${tr('cancel')}</button></div></form></article>`;
+      return `<article class="notecard"><p class="mut small">${entryDate(x)}</p><form id="change" class="stack">${writing('changed', x.t)}<div class="row"><button class="pri">${tr('save')}</button><button type="button" data-a="stopEditing">${tr('cancel')}</button></div></form></article>`;
     const words = (x.w || []).map((id) => BY.get(id)).filter(Boolean);
-    return `<article class="entry"><p class="mut small">${entryDate(x)}</p><p class="said" lang="en">${esc(x.t)}</p>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}<div class="row"><button class="quiet" data-edit="${x.id}">${lab('edit')}</button><button class="quiet" data-remove="${x.id}">${lab('remove')}</button></div></article>`;
+    const button = (what, name) =>
+      `<button class="quiet" data-${what}="${x.id}" aria-label="${tr(name)}" title="${tr(name)}">${icon(name)}</button>`;
+    return `<article class="notecard"><div class="notetop"><p class="mut small">${entryDate(x)}</p>${button('edit', 'edit')}${button('remove', 'remove')}</div><p class="said ${openNotes.has(x.id) ? '' : 'clip'}" lang="en">${esc(x.t)}</p><button class="quiet" data-unfold="${x.id}" hidden>${tr('showMore')}</button>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}</article>`;
   }
   const newestFirst = () => [...diary].sort((a, b) => b.id - a.id);
   function diaryPage() {
     const list = newestFirst();
     $('pg').innerHTML =
-      `<section><h2>${tr('diary')}</h2><p class="mut">${tr('diaryNote')}</p><form id="own" class="stack" style="margin-top:14px">${writing('txt', get('draft', ''))}<div class="row between"><button class="pri">${tr('save')}</button></div></form><div id="ideas">${ideasBox()}</div></section><section>${list.length ? list.slice(0, shownEntries).map(entryView).join('') : `<p class="mut">${tr('diaryEmpty')}</p>`}${list.length > shownEntries ? `<button data-a="moreEntries">${tr('showMore')}</button>` : ''}</section>`;
+      `<section><h2>${tr('diary')}</h2><p class="mut">${tr('diaryNote')}</p><form id="own" class="stack" style="margin-top:14px">${writing('txt', get('draft', ''))}<div class="row between"><button class="pri">${tr('save')}</button></div></form><div id="ideas">${ideasBox()}</div></section><section class="notes">${list.length ? list.slice(0, shownEntries).map(entryView).join('') : `<p class="mut">${tr('diaryEmpty')}</p>`}${list.length > shownEntries ? `<button data-a="moreEntries">${tr('showMore')}</button>` : ''}</section>`;
+    // «Show more» only where the text is longer than the card
+    for (const p of document.querySelectorAll('.said.clip'))
+      p.nextElementSibling.hidden = p.scrollHeight <= p.clientHeight + 2;
   }
   function own() {
     const t = $('txt').value.trim();
@@ -1314,28 +1327,39 @@
     shownRows = 60,
     neighbors = []; // ids of the last list, for «previous / next» on a word page
   const decks = new Map(); // where the learner stopped in each deck
-  const inSet = (id) => WORDS.filter((c) => c.set === id);
+  // The words of a topic, 'english/food', or of a level, 'level:english/B1'
+  const levelIn = (id) => (id.startsWith('level:') ? id.slice(6).split('/') : null);
+  const inSet = (id) => {
+    const of = levelIn(id);
+    return WORDS.filter((c) => (of ? c.course === of[0] && c.level === of[1] : c.set === id));
+  };
+  const listName = (id) => levelIn(id)?.[1] || topicName(setOf(id));
   const wordRoute = (c) => 'word/' + encodeURIComponent(c.id);
   const backLink = (parent, text) => `<button class="quiet up" data-a="up" data-parent="${parent}">‹ ${text}</button>`;
   const progressBar = (n, of) =>
     `<span class="pbar" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 
+  const LEVEL_HUES = { A1: 'teal', A2: 'blue', B1: 'violet', B2: 'pink', C1: 'orange', C2: 'coral' };
   function words() {
     if (!COURSES.length) return ($('pg').innerHTML = `<section>${noCourses()}</section>`);
     const k = courseOf(opt.look) || COURSES[0],
       mine = myTopics(k.id),
-      sets = SETS.filter((s) => s.course === k.id);
+      byLevel = opt.wordsBy === 'level' && k.levels.length > 0,
+      sets = byLevel
+        ? k.levels.map((l) => ({ id: `level:${k.id}/${l.id}`, text: l.text }))
+        : SETS.filter((s) => s.course === k.id);
     const tile = (s) => {
       const a = inSet(s.id),
         n = a.filter((c) => P[c.id]).length,
         fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
-      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${s.id}">${topicBadge(s)}<b>${esc(topicName(s))}</b>${fresh ? `<span class="current">${tr('newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
+      const level = levelIn(s.id);
+      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${esc(s.id)}">${level ? `<span class="tic hue-${LEVEL_HUES[level[1]] || 'grey'}"><b>${esc(level[1])}</b></span>` : topicBadge(s)}<b>${esc(level ? text(s.text || level[1]) : topicName(s))}</b>${fresh ? `<span class="current">${tr(level ? 'newCount' : 'newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? '✅ ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
     };
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
-        mine
+      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div>${k.levels.length ? `<div class="seg" style="margin-top:12px">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : ''}</section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
+        mine && !byLevel
           ? group(
               icon('pin') + ' ' + tr('myTopics'),
               sets.filter((s) => mine.includes(s.id)),
@@ -1344,7 +1368,7 @@
               tr('otherTopics'),
               sets.filter((s) => !mine.includes(s.id)),
             )
-          : group(tr('topicsTitle'), sets)
+          : group(byLevel ? tr('levels') : tr('topicsTitle'), sets)
       }`;
   }
 
@@ -1354,6 +1378,8 @@
     chosen
       ? `<button class="wr pick" role="checkbox" aria-checked="${chosen.has(c.id)}" data-mark="${esc(c.id)}">${box(chosen.has(c.id))}<span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b></span><span class="mut small">${esc(c.russian)}</span></button>`
       : `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
+  const rows = (a) =>
+    `${a.slice(0, shownRows).map(wordRow).join('')}${a.length > shownRows ? `<p style="padding-top:14px"><button data-a="wide">${tr('showMore')} (${a.length - shownRows})</button></p>` : ''}`;
   const selectButton = () => `<button data-a="select" aria-pressed="${!!chosen}">${lab('select')}</button>`,
     pickBar = () =>
       chosen
@@ -1363,7 +1389,8 @@
     `<button data-a="hideRu" aria-pressed="${hideRu}">${hideRu ? lab('showAll') : lab('hideAll')}</button>`;
 
   function setPage(id) {
-    const s = setOf(id),
+    const level = levelIn(id),
+      s = setOf(id) || { course: level[0] },
       a = inSet(id),
       n = a.filter((c) => P[c.id]).length,
       k = s.course,
@@ -1371,13 +1398,13 @@
       fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
     neighbors = a.map((c) => c.id);
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<h2 class="withbadge">${topicBadge(s)} ${esc(topicName(s))}</h2><div class="row chips">${STAGES.slice(
+      `<section>${backLink('words', tr('words'))}<h2 class="withbadge">${level ? '' : topicBadge(s)} ${esc(listName(id))}</h2><div class="row chips">${STAGES.slice(
         1,
       )
         .map((x) => `${chip(x)}<b>${a.filter((c) => stage(c) === x).length}</b>`)
         .join(
           '',
-        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}${courseOf(k).sets.length > 1 ? `<button data-topic="${id}" data-course="${esc(k)}" aria-pressed="${!!mine}">${mine ? icon('check') + ' ' + tr('inMyTopics') : `${icon('pin')} ${tr(myTopics(k) ? 'addTopic' : 'onlyTopic')}`}</button>` : ''}<button data-settopic="${esc(id)}">${lab('editTopic')}</button></div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2><div class="row">${chosen ? '' : hideButton()}${selectButton()}</div></div>${chosen ? '' : tip(tr('tapWord'))}${a.map(wordRow).join('')}${pickBar()}</section>`;
+        )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}${!level && courseOf(k).sets.length > 1 ? `<button data-topic="${id}" data-course="${esc(k)}" aria-pressed="${!!mine}">${mine ? icon('check') + ' ' + tr('inMyTopics') : `${icon('pin')} ${tr(myTopics(k) ? 'addTopic' : 'onlyTopic')}`}</button>` : ''}${level ? '' : `<button data-settopic="${esc(id)}">${lab('editTopic')}</button>`}</div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2><div class="row">${chosen ? '' : hideButton()}${selectButton()}</div></div>${chosen ? '' : tip(tr('tapWord'))}${rows(a)}${pickBar()}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -1432,7 +1459,7 @@
       changed = Object.keys(NO_FILTERS).some((k) => k !== 'sort' && filters[k]);
     neighbors = a.map((c) => c.id);
     $('list').innerHTML =
-      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${tr('cards', a.length)}</b>${changed ? `<button class="quiet" data-a="clear">${tr('clear')}</button>` : ''}${a.length ? `${chosen ? '' : `<button data-go="cards/all">${lab('cardsShort')}</button>${hideButton()}`}${selectButton()}` : ''}</div>${a.slice(0, shownRows).map(wordRow).join('') || `<p class="mut" style="padding:16px 0">${tr('nothing')}</p>`}${a.length > shownRows ? `<p style="padding-top:14px"><button data-a="wide">${tr('showMore')} <span aria-hidden="true">↓</span></button></p>` : ''}${pickBar()}`;
+      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${tr('cards', a.length)}</b>${changed ? `<button class="quiet" data-a="clear">${tr('clear')}</button>` : ''}${a.length ? `${chosen ? '' : `<button data-go="cards/all">${lab('cardsShort')}</button>${hideButton()}`}${selectButton()}` : ''}</div>${rows(a) || `<p class="mut" style="padding:16px 0">${tr('nothing')}</p>`}${pickBar()}`;
   }
 
   const dictionaryLink = (c) =>
@@ -1492,7 +1519,7 @@
       russian = deck.rev !== deck.turn,
       parent = deck.id === 'all' ? 'all' : 'set/' + deck.id;
     $('pg').innerHTML =
-      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(topicName(setOf(deck.id))))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end" style="display:grid;gap:8px">${tip(tr('swipeCard'))}<button class="pri" data-a="over">${russian ? lab('showEnglish') : lab('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${icon('flip')} ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
+      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(listName(deck.id)))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end" style="display:grid;gap:8px">${tip(tr('swipeCard'))}<button class="pri" data-a="over">${russian ? lab('showEnglish') : lab('showTranslation')}</button><div class="g" style="grid-template-columns:1fr 1fr"><button data-a="prev" ${deck.i ? '' : 'disabled'}>‹ ${tr('previousWord')}</button><button data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('nextWord')} ›</button></div></div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${icon('flip')} ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
   }
 
   // ---------- pronunciation: reference pages and mixed practice
@@ -1527,9 +1554,9 @@
     if (id === 'chart') return chartPage();
     if (id) return rulesPage(soundPage(id));
     const row = (route, sign, name, note) =>
-      `<button class="lrow topic" data-go="sounds/${route}">${badge(sign)}<span><b>${esc(name)}</b><span class="mut small">${esc(note)}</span></span></button>`;
+      `<button class="tile" data-go="sounds/${route}">${badge(sign)}<b>${esc(name)}</b><span class="mut small">${esc(note)}</span></button>`;
     $('pg').innerHTML =
-      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><button class="pri wide" style="margin-top:16px" data-go="sounds/practice">${lab('practice')}${ARROW}<small>${tr('practiceNote')}</small></button></section><section><h2>${tr('rules')}</h2><div class="lrows">${row('alphabet', 'alphabet', tr('alphabet'), tr('alphabetNote'))}${row('chart', 'chart', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div><p style="margin-top:14px"><button class="quiet" data-a="soundHelp">${icon('mute')} ${tr('noSound')}</button></p></section>`;
+      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><button class="pri wide" style="margin-top:16px" data-go="sounds/practice">${lab('practice')}${ARROW}<small>${tr('practiceNote')}</small></button></section><section><h2>${tr('rules')}</h2><div class="tiles pairs">${row('alphabet', 'alphabet', tr('alphabet'), tr('alphabetNote'))}${row('chart', 'chart', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div><p style="margin-top:14px"><button class="quiet" data-a="soundHelp">${icon('mute')} ${tr('noSound')}</button></p></section>`;
   }
   function alphabetPage() {
     const { letters, confused } = SOUNDS.alphabet;
@@ -1744,12 +1771,12 @@
   }
   function drillView() {
     if (!drill)
-      return `<h2>${tr('practice')}</h2><p class="mut" style="margin-bottom:14px">${tr('practiceText')}</p><div class="lrows">${Object.entries(
+      return `<h2>${tr('practice')}</h2><p class="mut" style="margin-bottom:14px">${tr('practiceText')}</p><div class="tiles pairs">${Object.entries(
         MODES,
       )
         .map(
           ([k, sign]) =>
-            `<button class="lrow topic" data-drill="${k}">${badge(sign)}<span><b>${tr('modeNames')[k]}</b><span class="mut small">${tr('modeNotes')[k]}</span></span></button>`,
+            `<button class="tile" data-drill="${k}">${badge(sign)}<b>${tr('modeNames')[k]}</b><span class="mut small">${tr('modeNotes')[k]}</span></button>`,
         )
         .join(
           '',
@@ -1898,8 +1925,15 @@
   // ---------- history and calendar, shared by the Progress page and the report
   let period = 'week',
     calendarBack = 0;
+  // Making a date format is slow, and the calendar needs the same few hundreds of times
+  const formats = new Map();
+  function dateFormat(o) {
+    const key = locale() + JSON.stringify(o);
+    if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }));
+    return formats.get(key);
+  }
   const dateOf = (t) => new Date(t * 864e5), // day numbers are dates in UTC
-    say = (t, o) => dateOf(t).toLocaleDateString(locale(), { ...o, timeZone: 'UTC' }),
+    say = (t, o) => dateFormat(o).format(dateOf(t)),
     monday = (t) => t - ((t + 3) % 7),
     answersOn = (t) => (L[t] ? L[t].n + L[t].r : 0),
     levelOf = (n) => (!n ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 : 4);
@@ -2985,13 +3019,23 @@
   }
   function exists(route) {
     const { page, id } = parse(route);
-    if (page === 'set') return !!setOf(id);
-    if (page === 'cards') return id === 'all' || !!setOf(id);
+    if (page === 'set') return !!setOf(id) || (!!levelIn(id) && inSet(id).length > 0);
+    if (page === 'cards') return id === 'all' || !!setOf(id) || (!!levelIn(id) && inSet(id).length > 0);
     if (page === 'word' || page === 'edit') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
     if (page === 'import') return !id || !!courseOf(id);
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
     return page === 'today' || page in PAGE;
+  }
+  // sw.js has loaded a new version. The button waits while something could be lost: a lesson or a form.
+  let updateReady = false;
+  function offerUpdate() {
+    const busy =
+      document.body.classList.contains('inlesson') || ['edit', 'add', 'import'].includes(parse(view).page) || drill;
+    $('update').hidden = !updateReady || !ready || !!busy;
+    if (updateReady)
+      $('update').innerHTML =
+        `<span>${tr('updateReady')}</span><button data-a="update">${tr('update')}</button><button data-a="later" aria-label="${tr('close')}">${icon('close')}</button>`;
   }
   function show() {
     const { page, id } = parse(view),
@@ -3022,6 +3066,7 @@
     const n = history.state?.n || 0;
     if (route !== view) history[replace ? 'replaceState' : 'pushState']({ n: replace ? n : n + 1 }, '', '#' + route);
     if (route !== view) chosen = null;
+    if (parse(route).page === 'set') shownRows = 60;
     view = route;
     show();
     scrollTo(0, 0);
@@ -3202,7 +3247,7 @@
     },
     wide() {
       shownRows += 100;
-      list();
+      redraw('#none');
     },
     hideRu() {
       hideRu = !hideRu;
@@ -3378,6 +3423,13 @@
       today();
       document.querySelector('[data-a="acceptIt"]')?.focus({ preventScroll: true });
     },
+    update() {
+      location.reload();
+    },
+    later() {
+      updateReady = false; // the new version comes by itself the next time the app is opened
+      offerUpdate();
+    },
     getStarter,
     askStartOver,
     startOver,
@@ -3506,7 +3558,11 @@
         .then(() => redraw('#none'));
     else if (d.fix) fixWord(+d.fix);
     else if (d.right) fixRight(d.right);
-    else if (d.leaveout) leaveOut(+d.leaveout);
+    else if (d.unfold) {
+      openNotes.add(+d.unfold);
+      b.previousElementSibling.classList.remove('clip');
+      b.remove();
+    } else if (d.leaveout) leaveOut(+d.leaveout);
     else if (d.csv) exportCsv(d.csv);
     else if (d.fillcourse) fillCourse(d.fillcourse);
     else if (d.askai) askAiToFill(d.askai);
@@ -3790,6 +3846,8 @@
     setUp();
     rememberNames();
     ready = true;
+    // The formats of dates for the Progress page take the most time, so they are made while nothing happens
+    setTimeout(() => (calendar(15), historyBars(period, 12)), 1500);
     if (arrived) toast('✨ ' + tr('newInStarter', arrived));
     if (learn().length) navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clean this data away
     build();
@@ -3812,12 +3870,18 @@
   // The app works without the internet: sw.js. On localhost it is off, because there files change all the time.
   if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
     let asked = Date.now();
+    const old = !!navigator.serviceWorker.controller; // the first visit has nothing to update
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!old) return;
+      updateReady = true;
+      offerUpdate();
+    });
     navigator.serviceWorker
       .register('sw.js', { updateViaCache: 'none' })
       .then((worker) =>
         // phones keep an app open for days, so look for a new version when it comes back to the screen
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden || Date.now() - asked < 36e5) return;
+          if (document.hidden || Date.now() - asked < 6e5) return;
           asked = Date.now();
           worker.update().catch(() => {});
         }),

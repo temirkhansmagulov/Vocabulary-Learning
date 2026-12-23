@@ -11,7 +11,7 @@
 {"id":"city","icon":"bus","name":{"en":"City and transport","ru":"Город и транспорт"}},
 {"id":"people","icon":"users","name":{"en":"People and family","ru":"Люди и семья"}},
 {"id":"health","icon":"heart-pulse","name":{"en":"Body and health","ru":"Тело и здоровье"}},
-{"id":"main-verbs","icon":"footprints","name":{"en":"Essential verbs","ru":"Основные глаголы"}},
+{"id":"main-verbs","icon":"star","name":{"en":"Essential verbs","ru":"Основные глаголы"}},
 {"id":"time","icon":"clock","name":{"en":"Time and small words","ru":"Время и маленькие слова"}},
 {"id":"descriptions","icon":"palette","name":{"en":"Describing things","ru":"Признаки и описания"}},
 {"id":"thoughts","icon":"brain","name":{"en":"Thinking and deciding","ru":"Мысли и решения"}},

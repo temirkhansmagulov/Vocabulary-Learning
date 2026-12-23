@@ -104,8 +104,8 @@ python -m http.server 8000       # then open http://localhost:8000/
 
 Opening `index.html` as a file does not work, because the page has to load `content.json`.
 
-On the site, `sw.js` keeps all files on the learner's device, so the app works offline. A new version is loaded in the background and
-appears the next time the app is opened. On `localhost` this is off, so you always see your changes. To test it, use
+On the site, `sw.js` keeps all files on the learner's device, so the app works offline. A new version is loaded in the background,
+and then the learner sees an Update button. On `localhost` this is off, so you always see your changes. To test it, use
 http://127.0.0.1:8000/.
 
 ## Interface languages

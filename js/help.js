@@ -15,7 +15,7 @@ const HELP = {
     ],
     [
       'Topics and word lists',
-      '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
+      '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2. Tap <b>Levels</b> to see the words by level.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
     ],
     [
       'What New, Learning, Learned and Active mean',
@@ -35,7 +35,7 @@ const HELP = {
     ],
     [
       'Install it on your phone',
-      '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. The internet is needed only the first time: later the app works without it. A new version loads by itself and appears the next time you open the app.</p>',
+      '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. The internet is needed only the first time: later the app works without it. When a new version is ready, a message with an <b>Update</b> button appears.</p>',
     ],
     [
       'Keep your progress safe',
@@ -69,7 +69,7 @@ const HELP = {
     ],
     [
       'Темы и списки слов',
-      '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
+      '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2. Нажмите «Уровни», чтобы увидеть слова по уровням.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
     ],
     [
       'Что значат статусы слов',
@@ -89,7 +89,7 @@ const HELP = {
     ],
     [
       'Как установить на телефон',
-      '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Интернет нужен только в первый раз, потом всё работает и без него. Новая версия загружается сама и появляется при следующем открытии.</p>',
+      '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Интернет нужен только в первый раз, потом всё работает и без него. Когда готова новая версия, появляется сообщение с кнопкой «Обновить».</p>',
     ],
     [
       'Как не потерять прогресс',
