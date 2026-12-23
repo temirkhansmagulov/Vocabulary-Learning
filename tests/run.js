@@ -271,8 +271,13 @@ for (const o of ['{}', '{ examples: true }', '{ blank: true }', '{ examples: tru
   assert.equal(sheets.flat().filter((r) => r.n).length, 401);
   for (const page of sheets) {
     assert(page.length && !page.at(-1).group, o);
-    page.forEach((r, i) => assert(!i || r.y >= page[i - 1].y + page[i - 1].height));
-    if (page.length > 1) assert(page.at(-1).y + page.at(-1).height <= run('LIST_BOTTOM'));
+    for (const side of [0, 1]) {
+      const column = page.filter((r) => r.side === side);
+      assert(column.length || (side && page === sheets.at(-1)), o);
+      column.forEach((r, i) => assert(!i || r.y >= column[i - 1].y + column[i - 1].height));
+      if (column.length) assert(!column.at(-1).group, o);
+      if (column.length > 1) assert(column.at(-1).y + column.at(-1).height <= run('LIST_BOTTOM'));
+    }
   }
 }
 assert.equal(run(`wrapText('a bb ccc', 4, (s) => s.length).join('|')`), 'a bb|ccc');
