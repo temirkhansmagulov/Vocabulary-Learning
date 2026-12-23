@@ -1,10 +1,10 @@
 // Keeps the whole app on the device, so it works without the internet. scripts/build.py writes VERSION and FILES.
 // A new version is loaded in the background. Then js/app.js offers a button that opens it.
-const VERSION = '3bcd4eaa';
+const VERSION = '98aca688';
 const FILES = [
-  'index.html?v=57037446',
+  'index.html?v=2af02ce3',
   'content.json?v=1d389645',
-  'style.css?v=679031d1',
+  'style.css?v=cf3dee90',
   'js/memory.js?v=d5d02674',
   'js/storage.js?v=b2bc3a07',
   'js/i18n.js?v=e4693a08',
@@ -22,7 +22,7 @@ const FILES = [
   'js/report.js?v=d47fd51e',
   'js/print.js?v=f39fb44b',
   'js/backup.js?v=1dde667f',
-  'js/app.js?v=ce71e107',
+  'js/app.js?v=4d433271',
 ];
 const CACHE = 'english-words-' + VERSION;
 const HOME = new URL('./', self.location).href;

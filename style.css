@@ -1630,7 +1630,7 @@ main.wrap {
   outline: none;
 }
 /* the main button stays in sight on a small screen */
-.stack:has(> #next) {
+.stack:has(> :where(#next)) {
   position: sticky;
   bottom: 0;
   background: var(--bg);
@@ -2491,23 +2491,102 @@ main.wrap {
   overflow-x: clip;
 }
 
-/* the speed round: the card is at the bottom, so the answers are under the thumb and stay in one place */
+/* Exercises on a phone fill the screen: the controls are at the bottom, under the thumb, and the content is in the
+   middle of the space above them. Not when something is typed: the keyboard would cover the field. */
 @media (max-width: 719px) {
-  .inlesson #stage:has(.card.speed) {
+  .inlesson #stage {
     display: grid;
-    padding-bottom: 16px;
+    padding-bottom: calc(12px + var(--below));
   }
-  #stage:has(.card.speed) .wrap {
+  body.inlesson {
+    padding-bottom: 0;
+  }
+  .inlesson #stage > .wrap {
     display: grid;
     width: 100%;
     margin: 0;
   }
-  #stage:has(.card.speed) #st {
+  .inlesson #st {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .inlesson #st > .card {
+    flex: 1;
+    min-height: 0;
+  }
+  .card:not(:has(form)) > :is(.kind, .verdict, .clock) + *,
+  .inlesson .card:not(:has(form)) > :first-child:not(.kind, .verdict, .clock) {
+    margin-top: auto;
+  }
+  .card:has(form) > .end {
+    margin-top: 0;
+  }
+  /* buttons that go on stay on the screen when the card is long */
+  .inlesson .card > .end:not(form, :has(.opts, .tiles2)) {
+    position: sticky;
+    bottom: 0;
+    margin: auto -22px -22px;
+    padding: 10px 22px calc(22px + var(--below));
+    border-radius: 0 0 20px 20px;
+    background: var(--bg);
+  }
+  /* the line under the answers keeps its place after the answer */
+  .inlesson .end > :is(.tip, .row.between) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+  }
+
+  /* verbs and sounds: the same, above the menu */
+  main:has(.vtest, .qz) {
+    flex: 1;
+    display: grid;
+  }
+  main > section:has(.vtest, .qz) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .vtest,
+  #drill:has(.qz) {
+    flex: 1;
+  }
+  #drill:has(.qz) {
     display: flex;
     flex-direction: column;
   }
-  #st > .card.speed {
-    margin-block: auto 0;
+  .vtest:not(:has(form)) > .sent,
+  .vtest:not(:has(form)) > :last-child:not(.end) {
+    margin-bottom: auto;
+  }
+}
+/* on a short screen the sounds practice keeps its usual order */
+@media (max-width: 719px) and (min-height: 640px) {
+  .qz:not(:has(#dict)) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .qz:not(:has(#dict)) > .q {
+    margin-top: auto;
+  }
+  main > section:has(.vtest, .qz) > button {
+    align-self: start;
+  }
+  .qz > .opts {
+    order: 2;
+    margin-top: auto;
+  }
+  .qz > .last {
+    order: 3;
+    min-height: 48px;
+    position: sticky;
+    bottom: calc(67px + var(--below));
+    background: light-dark(#fff, var(--page));
   }
 }
 

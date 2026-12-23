@@ -918,11 +918,11 @@
       return `<small>${tr('inDays', n)}</small>`;
     };
     if (it.k === 'check')
-      h = `${kind('blue', 'think', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button>`;
+      h = `${kind('blue', 'think', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><p class="mut small">${tr('checkHint')}</p><div class="end stack"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button><div class="g"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button></div>`;
     else if (it.k === 'flip')
       h = shown
         ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g grades"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
-        : `${kind('active', 'recall', tr('recall'))}${en(c)}${c.example ? sentence(c) : ''}<div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button></div>`;
+        : `${kind('active', 'recall', tr('recall'))}${en(c)}${c.example ? sentence(c) : ''}<div class="end stack">${tip(tr('tapCard'))}<button class="pri" data-a="peek">${lab('showTranslation')}</button></div>`;
     else if (!shown && it.k === 'listen') h = listenCard(c, it);
     else if (!shown) h = typeCard(c);
     else
@@ -1103,7 +1103,7 @@
       `${kind('blue', 'think', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, 'ru')}${dontKnow(it)}</div>`,
     hear: (c, it) =>
       canHear()
-        ? `${kind('blue', 'sounds', tr('listenChoose'))}<div class="hearit">${player(spoken(c), 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
+        ? `${kind('blue', 'sounds', tr('listenChoose'))}<div class="hearit">${player(spoken(c), 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}<div class="row between">${dontKnow(it)}${it.res ? '' : `<button class="quiet" data-a="cantListen">${lab('cantListen')}</button>`}</div></div>`
         : `${kind('blue', 'think', tr('chooseWord'))}${asks(c)}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${dontKnow(it)}</div>`,
     build: (c, it) =>
       `${kind('blue', 'build', tr(isLong(c.word) ? 'buildPhrase' : 'buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2 ${isLong(c.word) ? 'long' : ''}" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>${it.res ? dontKnow(it) : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
@@ -2216,10 +2216,8 @@
         : '';
     return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}${goBack(drill.before, 'drillBack')}<button class="quiet" data-a="endDrill" aria-label="${tr('leave')}">${icon('close')} ${tr('endPractice')}</button></div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
       done
-        ? `<div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}<div class="row"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>${fixBox(x)}`
-        : x.say
-          ? ''
-          : `<p class="tip">${tr('sayFirst')}</p>`
+        ? `<div class="said"><div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}${fixBox(x)}</div><div class="row last"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>`
+        : `<p class="tip last">${x.say ? '' : tr('sayFirst')}</p>`
     }</div>`;
   }
   // Under an answered question: it can be corrected or hidden
