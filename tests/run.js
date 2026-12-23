@@ -15,6 +15,7 @@ for (const f of [
   'lesson',
   'icons',
   'report',
+  'print',
   'courses',
   'tables',
   'verbs',
@@ -259,6 +260,22 @@ for (const page of diaryPages) {
 const lines = diaryPages.flat().map((r) => r.line || '');
 assert.equal(lines.join(' ').match(/one|two|three/g).length, 900);
 assert.equal(lines.join('').replace(/[^x]/g, '').length, 400);
+
+// lists of words for paper: nothing leaves the page or overlaps, every word is there, no heading is alone at the bottom
+ctx.listed = content.words
+  .slice(0, 400)
+  .map((w, i) => ({ ...w, group: 'Topic ' + Math.floor(i / 7) }))
+  .concat({ word: 'x'.repeat(200), ipa: '', russian: 'я '.repeat(300) });
+for (const o of ['{}', '{ examples: true }', '{ blank: true }', '{ examples: true, blank: true }']) {
+  const sheets = run(`wordListPages(listed, ${o}, (s, size) => s.length * size * 0.55)`);
+  assert.equal(sheets.flat().filter((r) => r.n).length, 401);
+  for (const page of sheets) {
+    assert(page.length && !page.at(-1).group, o);
+    page.forEach((r, i) => assert(!i || r.y >= page[i - 1].y + page[i - 1].height));
+    if (page.length > 1) assert(page.at(-1).y + page.at(-1).height <= run('LIST_BOTTOM'));
+  }
+}
+assert.equal(run(`wrapText('a bb ccc', 4, (s) => s.length).join('|')`), 'a bb|ccc');
 
 // every interface language has every text, topic name and sound tip
 const base = run('Object.keys(TEXT.en).join()');

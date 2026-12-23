@@ -50,7 +50,7 @@ const HELP = {
         [
           'topics',
           'Topics and word lists',
-          '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2. Tap <b>Levels</b> to see the words by level.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
+          '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2. Tap <b>Levels</b> to see the words by level.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list. Tap <b>PDF</b> to print the words you found or send them to someone.</p>',
           'words',
         ],
         [
@@ -167,7 +167,7 @@ const HELP = {
         [
           'topics',
           'Темы и списки слов',
-          '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2. Нажмите «Уровни», чтобы увидеть слова по уровням.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
+          '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2. Нажмите «Уровни», чтобы увидеть слова по уровням.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку. Нажмите «PDF», чтобы напечатать найденные слова или отправить их кому-нибудь.</p>',
           'words',
         ],
         [

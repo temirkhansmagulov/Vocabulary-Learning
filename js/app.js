@@ -562,6 +562,8 @@
     wholeAlphabet: 'play',
     myReport: 'file',
     savePdf: 'save',
+    toPdf: 'file',
+    print: 'file',
     allWords: 'search',
     undo: 'undo',
   };
@@ -1640,7 +1642,7 @@
   const selectButton = () => `<button data-a="select" aria-pressed="${!!chosen}">${lab('select')}</button>`,
     pickBar = () =>
       chosen
-        ? `<div class="pickbar"><b id="chosen" role="status">${tr('chosen', chosen.size)}</b><button class="quiet" data-a="markAll">${tr('markAll')}</button><button data-a="askMove">${lab('move')}</button><button class="no" data-a="killMarked">${lab('remove')}</button><button class="quiet" data-a="select" aria-label="${tr('cancel')}">${icon('close')}</button></div>`
+        ? `<div class="pickbar"><b id="chosen" role="status">${tr('chosen', chosen.size)}</b><button class="quiet" data-a="markAll">${tr('markAll')}</button><button data-a="toPdf">${lab('toPdf')}</button><button data-a="askMove">${lab('move')}</button><button class="no" data-a="killMarked">${lab('remove')}</button><button class="quiet" data-a="select" aria-label="${tr('cancel')}">${icon('close')}</button></div>`
         : '';
   const hideButton = () =>
     `<button data-a="hideRu" aria-pressed="${hideRu}">${hideRu ? lab('showAll') : lab('hideAll')}</button>`;
@@ -1716,7 +1718,7 @@
       changed = Object.keys(NO_FILTERS).some((k) => k !== 'sort' && filters[k]);
     neighbors = a.map((c) => c.id);
     $('list').innerHTML =
-      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${tr('cards', a.length)}</b>${changed ? `<button class="quiet" data-a="clear">${tr('clear')}</button>` : ''}${a.length ? `${chosen ? '' : `<button data-go="cards/all">${lab('cardsShort')}</button>${hideButton()}`}${selectButton()}` : ''}</div>${rows(a) || `<p class="mut" style="padding:16px 0">${tr('nothing')}</p>`}${pickBar()}`;
+      `<div class="row" style="margin:14px 0 4px"><b style="margin-right:auto">${tr('cards', a.length)}</b>${changed ? `<button class="quiet" data-a="clear">${tr('clear')}</button>` : ''}${a.length ? `${chosen ? '' : `<button data-go="cards/all">${lab('cardsShort')}</button><button data-a="toPdf">${lab('toPdf')}</button>${hideButton()}`}${selectButton()}` : ''}</div>${rows(a) || `<p class="mut" style="padding:16px 0">${tr('nothing')}</p>`}${pickBar()}`;
   }
 
   const dictionaryLink = (c) =>
@@ -2499,27 +2501,101 @@
     $('sheet').append(...shown);
     if (pages.length > shown.length)
       $('sheet').insertAdjacentHTML('beforeend', `<p class="mut">${tr('morePages', pages.length - shown.length)}</p>`);
-    preparePdf(pages);
+    preparePdf(pages, 'report');
   }
   // The PDF is made as soon as the page opens, so it is ready when the button is pressed
   let pdfFile = null,
     pdfTurn = 0;
-  function preparePdf(pages) {
-    const turn = ++pdfTurn;
-    pdfFile = pagesToPdf(pages, () => turn !== pdfTurn || parse(view).page !== 'report').then(
+  function preparePdf(pages, name) {
+    const turn = ++pdfTurn,
+      { page } = parse(view);
+    pdfFile = pagesToPdf(pages, () => turn !== pdfTurn || parse(view).page !== page).then(
       (bytes) =>
         bytes &&
-        new File([bytes], `English-report-${new Date().toLocaleDateString('sv')}.pdf`, { type: 'application/pdf' }),
+        new File([bytes], `English-${name}-${new Date().toLocaleDateString('sv')}.pdf`, { type: 'application/pdf' }),
     );
     pdfFile.catch(() => {});
   }
-  // On paper the progress and report pages become the designed report, however printing was started
+
+  // ---------- a list of words as a PDF: the words found by search and filters, or the chosen ones
+  let printing = null; // { ids, title, from: the page to go back to }
+  function printList() {
+    const { page, id } = parse(view);
+    if (chosen && !chosen.size) return toast(tr('chooseFirst'));
+    const list = page === 'set' ? inSet(id) : found(),
+      f = filters,
+      about =
+        page === 'set'
+          ? [listName(id)]
+          : [
+              f.course && nameOf(courseOf(f.course)),
+              f.set && topicName(setOf(f.set)),
+              f.level,
+              f.stage && tr('stage')[f.stage],
+              f.pos && tr('pos')[f.pos],
+              f.q.trim() && `“${f.q.trim()}”`,
+            ].filter(Boolean);
+    printing = {
+      ids: list.filter((c) => !chosen || chosen.has(c.id)).map((c) => c.id),
+      title: about.join(' · ') || tr('title'),
+      from: view,
+      groups: page === 'all' && f.sort === 'sets' && !f.set,
+    };
+    go('print');
+  }
+  function listPages() {
+    const words = printing.ids.map((id) => BY.get(id)).filter(Boolean);
+    return drawWordList(
+      {
+        title: printing.title,
+        about: [
+          tr('cards', words.length),
+          new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }),
+          opt.name,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        words: words.map((c) => ({ ...c, group: printing.groups ? topicName(setOf(c.set)) : '' })),
+        examples: !!opt.printExamples,
+        blank: !!opt.printBlank,
+      },
+      getComputedStyle(document.documentElement).getPropertyValue('--g').trim(),
+    );
+  }
+  const PAPER = 40; // more pages at once are too much for the memory, the PDF has no such limit
+  function printPage() {
+    const pages = listPages(),
+      n = printing.ids.length,
+      shown = pages.slice(0, 2).map((page) => page(1)),
+      tick = (key, text, more) =>
+        `<button class="pickrow" style="margin-top:8px" role="checkbox" aria-checked="${!!opt[key]}" data-a="${key}">${box(!!opt[key])}<span><b>${text}</b> <span class="mut small">${more}</span></span></button>`;
+    $('pg').innerHTML =
+      `<section>${backLink(printing.from, tr('back'))}<h2>${tr('printTitle')}</h2><p class="mut">${esc(printing.title)}: ${tr('cards', n)}, ${tr('pageCount', pages.length)}</p>${tick('printExamples', tr('printExamples'), tr('printExamplesText'))}${tick('printBlank', tr('printBlank'), tr('printBlankText'))}<div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button>${matchMedia('(pointer:fine)').matches && pages.length <= PAPER ? `<button data-a="print">${lab('print')}</button>` : ''}</div><div id="sheet"></div></section>`;
+    shown[0].setAttribute('role', 'img');
+    shown[0].setAttribute('aria-label', `${printing.title}, ${tr('cards', n)}`);
+    $('sheet').append(...shown);
+    if (pages.length > shown.length)
+      $('sheet').insertAdjacentHTML(
+        'beforeend',
+        `<p class="mut">${tr('moreListPages', pages.length - shown.length)}</p>`,
+      );
+    preparePdf(pages, 'words');
+  }
+
+  // On paper the progress and report pages become the designed report, and the page of a word list its pages
   addEventListener('beforeprint', () => {
     const page = parse(view).page,
-      use = ready && (page === 'progress' || page === 'report');
+      pages = !ready
+        ? []
+        : page === 'progress' || page === 'report'
+          ? reportPages()
+          : page === 'print'
+            ? listPages()
+            : [],
+      use = pages.length && (page !== 'print' || pages.length <= PAPER);
     document.body.classList.toggle('printing', !!use);
     $('print').hidden = !use;
-    $('print').replaceChildren(...(use ? reportPages().map((page, i, all) => page(all.length > 6 ? 1.1 : 1.5)) : []));
+    $('print').replaceChildren(...(use ? pages.map((draw) => draw(pages.length > 6 ? 1.1 : 1.5)) : []));
   });
   addEventListener('afterprint', () => {
     document.body.classList.remove('printing');
@@ -3310,6 +3386,7 @@
     add: formPage,
     help,
     verbs: verbsPage,
+    print: printPage,
   };
   const scrolls = new Map();
   function parse(route) {
@@ -3327,6 +3404,7 @@
     if (page === 'word' || page === 'edit') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
     if (page === 'import') return !id || !!courseOf(id);
+    if (page === 'print') return !!printing?.ids.some((x) => BY.has(x));
     if (page === 'verbs') return ['', 'practice', 'ed'].includes(id);
     if (page === 'help') return !id || HELP[language].some(([, list]) => list.some(([key]) => key === id));
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
@@ -3347,7 +3425,7 @@
   }
   function show() {
     const { page, id } = parse(view),
-      tab = ['all', 'set', 'cards', 'word', 'edit', 'add', 'verbs'].includes(page)
+      tab = ['all', 'set', 'cards', 'word', 'edit', 'add', 'verbs', 'print'].includes(page)
         ? 'words'
         : page === 'report'
           ? 'progress'
@@ -3703,6 +3781,18 @@
       opt.reportDiary = !opt.reportDiary;
       put('opt', opt);
       redraw('[data-a="reportDiary"]');
+    },
+    toPdf: printList,
+    print: () => window.print(),
+    printExamples() {
+      opt.printExamples = !opt.printExamples;
+      put('opt', opt);
+      redraw('[data-a="printExamples"]');
+    },
+    printBlank() {
+      opt.printBlank = !opt.printBlank;
+      put('opt', opt);
+      redraw('[data-a="printBlank"]');
     },
     pickFile() {
       $('coursefile').click();
