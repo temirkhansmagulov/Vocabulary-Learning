@@ -236,6 +236,18 @@
     const since = Math.max(get('backup', 0) / 864e5, opt.hints?.backup || 0, Math.min(...Object.keys(L), Infinity));
     if (learn().length && T() - Math.floor(since) >= 7)
       return strip('backup', tr('timeToSave'), 'save', `<button data-a="backup">${tr('save')}</button>`);
+    // Not more than once a week, and not in the week after the plan was changed
+    const advice =
+      T() - (opt.hints?.plan || 0) >= 7 &&
+      freshAll().length &&
+      planAdvice({ plan: opt.day, log: L, today: T(), waiting: due().length });
+    if (advice)
+      return strip(
+        'plan',
+        tr('planAdvice')[advice.why](advice.rate, advice.plan),
+        'goal',
+        `<button data-a="takePlan" data-n="${advice.plan}">${tr('takePlan')}</button>`,
+      );
     return '';
   }
 
@@ -3496,6 +3508,11 @@
     },
     leaveTest() {
       go('verbs', true);
+    },
+    takePlan(b) {
+      setPerDay(+b.dataset.n);
+      today();
+      toast('✅ ' + tr('perDayShort', opt.day));
     },
     hide(b) {
       markHint(b.dataset.key, T());
