@@ -187,3 +187,100 @@ distance, length
 soil, ground, land
 rat, mouse
 every, each, all
+someone, somebody, anyone, anybody
+everyone, everybody
+elderly, old
+hi, hello
+yeah, yes
+stuff, things
+package, parcel, box
+trail, path, track
+shore, coast, beach
+disease, illness, sickness
+quarter, fourth
+rapidly, quickly, fast
+initially, originally, at first
+previous, former, prior
+brief, short
+rapid, quick, fast
+frighten, scare
+amaze, surprise
+pleasure, joy, delight, happiness
+persuade, convince
+intend, plan, mean
+occur, happen
+prove, show, demonstrate, indicate
+strike, hit, beat
+seek, look for, search
+select, choose, pick
+respond, answer, reply
+approve, agree
+permit, allow, let
+defend, protect
+abandon, leave
+assist, help
+grab, catch, take
+leap, jump
+various, different, multiple, numerous, several
+huge, enormous
+extra, additional
+entire, whole
+opposite, different
+appropriate, suitable, right
+odd, strange, weird
+ordinary, usual, normal
+rapid, fast
+exact, accurate
+wealthy, rich
+silent, quiet
+fortunate, lucky
+brilliant, clever, great
+remarkable, extraordinary, amazing
+genuine, real, original
+nearly, almost
+absolutely, totally, completely, fully
+extremely, very, highly
+mostly, mainly, generally, normally, usually
+hardly, barely
+fairly, quite, rather, pretty
+slightly, somewhat, a little
+roughly, approximately, about
+exactly, precisely
+beneath, under
+besides, apart from, except
+nevertheless, however
+moreover, besides, also
+thus, hence, therefore, so
+till, until
+okay, all right, fine
+ought to, should, must
+transportation, transport
+rural, country
+remote, distant, far
+resident, citizen
+folk, people
+mate, friend
+constantly, always
+forever, always
+collapse, fall
+stare, look, watch
+observe, watch, monitor
+resign, quit
+swear, promise
+fulfill, perform
+establish, found, set up
+preserve, save, keep
+gather, collect
+produce, make, generate
+raise, lift
+exchange, change
+reveal, open
+divide, split, separate
+suspect, doubt
+command, order
+submit, hand in
+confirm, prove
+intention, plan
+shade, shadow
+string, rope
+pile, bunch
