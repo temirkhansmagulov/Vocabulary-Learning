@@ -36,7 +36,7 @@ these two when a page opens.
 | **Learned** | It should stay in memory for `LEARNED_DAYS` or longer, or it was known from the start | `stage` |
 | **Active** | Started, and the learner has used it in the diary. It counts only as active, not as learned | `stage`, `used` |
 | **Known** | The learner marked it as known without a lesson. A mistake in a review ends this | `P[id].known` |
-| **Difficult** | Forgotten on at least two different days, with fewer than three right reviews in a row since then. It is still learning, learned or active | `isHard` |
+| **Difficult** | Two or more mistakes in its lesson and no right review since then, or forgotten on at least two different days, with fewer than three right reviews in a row since then. It is still learning, learned or active | `isHard` |
 | **Forgotten** | A wrong answer in a review. Mistakes in a lesson, in the speed review and in the practice of difficult words are not forgetting | `step` |
 | **Memory** (stability) | Days until the chance to remember the word falls to 90% | `P[id].s` |
 | **Due** | A started word whose day of review has come. Of the known words at most `KNOWN_A_DAY` come on one day | `due` |
@@ -91,7 +91,8 @@ Checked by the tests.
 | `KNOWN_A_DAY` | 5 |
 | `ENOUGH` | 3 |
 | `HARD_SIZE` | 6 |
-| `HARD_NEEDS` | 5 |
+| `HARD_NEEDS` | 3 |
+| `LESSON_MISTAKES` | 2 |
 | `SPEED.lives` | 3 |
 | `SPEED.needs` | 20 |
 | `STUDY_DAY` | 10 |

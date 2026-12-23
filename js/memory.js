@@ -2,6 +2,7 @@
 // step(progress, grade, day, seed) returns new progress. Grades: 1 missed, 2 hard, 3 good, 4 easy.
 // s: days until recall falls to 90%, d: difficulty 1-10, last/due: day numbers, n: reviews, l: times forgotten,
 // row: right answers in a row on different days, f: how grown the plant was before the word was forgotten. Forgetting or remembering twice in one day counts once.
+// h: many mistakes in its lesson, until the first right review.
 const W = [
   0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605,
   2.2698, 0.2315, 2.9898, 0.51655, 0.6621,
@@ -53,6 +54,7 @@ function step(p, g, d0, k) {
     at: p?.at ?? d0,
     known: p?.known,
     f: p && g === 1 && newDay ? plant(p) : p?.f,
+    h: g > 1 && newDay ? undefined : p?.h,
   };
 }
 
@@ -85,8 +87,20 @@ function nextReview(words, mode, today) {
   return { day, n: on.length - known + Math.min(known, KNOWN_A_DAY) };
 }
 
-// A difficult word was forgotten at least twice. Three right revisions in a row take it off the list.
-const isHard = (p) => !!p && p.l >= 2 && !(p.row >= 3);
+// A difficult word had many mistakes in its lesson, and the first right review takes it off the list,
+// or it was forgotten at least twice, and then it needs three right reviews in a row.
+const LESSON_MISTAKES = 2;
+const isHard = (p) => !!p && (!!p.h || (p.l >= 2 && !(p.row >= 3)));
+// Words learned before lesson mistakes were saved with the word (p.h). They are found by the saved answers.
+// words: [[id, progress]] not reviewed yet, answers: [{ w, ok, k }], same: ids of the same word in other courses
+function hardLessons(words, answers, same = (id) => [id]) {
+  const wrong = {};
+  for (const x of answers) if (!x.ok && ['meaning', 'build'].includes(x.k)) wrong[x.w] = (wrong[x.w] || 0) + 1;
+  return words
+    .filter(([, p]) => p.n === 1 && !p.known && p.s < W[2]) // the lesson gave it a short break
+    .filter(([id]) => same(id).reduce((sum, x) => sum + (wrong[x] || 0), 0) >= LESSON_MISTAKES)
+    .map(([id]) => id);
+}
 
 // How well words stay in memory: answers in reviews to words that were not seen for three weeks or longer.
 // answers: [{ t, w, ok, k }], same: gives one id to a word that is in several courses, since: only answers after this time.

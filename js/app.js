@@ -1162,8 +1162,8 @@
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
   }
-  function remember(id, grade, known) {
-    setP(id, { ...step(null, grade, T(), spread(id)), ...(known && { known }) });
+  function remember(id, grade, { known, h } = {}) {
+    setP(id, { ...step(null, grade, T(), spread(id)), ...(known && { known }), ...(h && { h }) });
     put('p', P);
     setBegun(id, null);
   }
@@ -1189,7 +1189,8 @@
         d.r++;
         if (!was.m) d.ok++;
       } else {
-        remember(it.id, info.g === 2 || was.m > 1 ? 2 : 3);
+        const h = was.m >= LESSON_MISTAKES ? 1 : 0;
+        remember(it.id, info.g === 2 || h ? 2 : 3, { h });
         d.n++;
       }
       put('log', L);
@@ -1516,7 +1517,7 @@
   }
   // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
   // Nothing is in a fixed order, the button at the bottom only offers what is best to do next.
-  const HARD_NEEDS = 5;
+  const HARD_NEEDS = 3;
   // When nothing is left to review: the day of the next review, so that the learner knows when to expect it
   function nextNote(done) {
     const next = nextReview(
@@ -3969,7 +3970,7 @@
     knew() {
       keep();
       const { ids, groups, item } = lesson;
-      remember(item.id, 4, true);
+      remember(item.id, 4, { known: true });
       const other = freshAll().find((c) => !ids.includes(c.id));
       for (const list of [ids, groups[0]]) list.splice(list.indexOf(item.id), 1, ...(other ? [other.id] : []));
       nextQuestion();
@@ -3998,7 +3999,7 @@
     yes() {
       keep();
       const id = q.shift().id;
-      remember(id, 4, true);
+      remember(id, 4, { known: true });
       done++;
       shown = null;
       today();
@@ -4818,6 +4819,7 @@
     read();
     setUp();
     rememberNames();
+    await findHardLessons();
     ready = true;
     // The formats of dates for the Progress page take the most time, so they are made while nothing happens
     setTimeout(() => (calendar(15), historyBars(period, 12)), 1500);
@@ -4831,6 +4833,17 @@
     view = exists(route) ? route : 'today';
     history.replaceState({ n: 0 }, '', location.hash);
     show();
+  }
+  // One time only: marks the words that had many mistakes in their lesson before the app began to save that
+  async function findHardLessons() {
+    if (opt.lessonsRead) return;
+    try {
+      const answers = await database.all('answers');
+      for (const id of hardLessons(Object.entries(P), answers, linked)) P[id].h = 1;
+      put('p', P);
+      opt.lessonsRead = 1;
+      put('opt', opt);
+    } catch {}
   }
   function keepError(e) {
     const x = e.error || e.reason || e,

@@ -201,6 +201,28 @@ assert(run('isHard(p)'));
 go(3, 12);
 assert(!run('isHard(p)'));
 
+// mistakes in a lesson make a word difficult until the first right review on another day
+ctx.p = { ...run('step(null, 2, 1, 0.5)'), h: 1 };
+assert(run('isHard(p)'));
+go(3, 1);
+assert(run('isHard(p)'));
+go(1, 2);
+assert(run('isHard(p)'));
+go(3, 3);
+assert(!run('isHard(p)'));
+const lessonWord = { n: 1, s: 1.18 };
+ctx.lessonWords = [
+  ['a/x', lessonWord],
+  ['b/x', lessonWord],
+  ['a/y', lessonWord],
+  ['a/z', { n: 2, s: 1.18 }],
+  ['a/k', { ...lessonWord, known: 1 }],
+];
+ctx.lessonAnswers = ['a/x', 'a/x', 'a/z', 'a/z', 'a/k', 'a/k', 'a/y'].map((w) => ({ w, ok: 0, k: 'build' }));
+ctx.lessonAnswers.push({ w: 'a/y', ok: 0, k: 'speed-word' }, { w: 'a/y', ok: 1, k: 'meaning' });
+ctx.twins = (id) => (/x/.test(id) ? ['a/x', 'b/x'] : [id]);
+assert.equal(run('hardLessons(lessonWords, lessonAnswers, twins).join()'), 'a/x,b/x');
+
 // a speed round: every word once, without the timer 30 words at most
 for (const [n, most, size] of [
   [20, 30, 20],
