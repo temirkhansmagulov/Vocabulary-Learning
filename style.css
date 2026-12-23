@@ -10,44 +10,57 @@
 }
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff, #10161b);
-  --ink: light-dark(#14202a, #eef4f8);
-  --mut: light-dark(#53636f, #a4b4c0);
-  --line: light-dark(#d5dee4, #2f3b45);
-  --soft: color-mix(in srgb, var(--link) 9%, var(--bg));
-  /* meanings: these colours stay the same in every theme */
-  --ok: light-dark(#0b7345, #63d59b);
-  --bad: light-dark(#b3261e, #ff9a90);
-  --new: light-dark(#5b6a76, #a4b4c0);
-  --learning: light-dark(#945c00, #f5b942);
-  --learned: light-dark(#0b7345, #63d59b);
-  --active: light-dark(#6b3fb5, #c3a6ff);
+  --bg: light-dark(#fff, #1c2433);
+  --ink: light-dark(#1b2333, #f1f5fb);
+  --mut: light-dark(#5b667a, #a9b6ca);
+  --line: light-dark(#e1e7f0, #36435c);
+  --shadow: 0 2px 10px light-dark(#2b3a5a17, #0004);
+  /* meanings: these colors stay the same in every theme */
+  --ok: light-dark(#0a7a3b, #6fe0a0);
+  --bad: light-dark(#c9261f, #ff9d94);
+  --new: light-dark(#5b667a, #a9b6ca);
+  --learning: light-dark(#955700, #f9c04d);
+  --learned: light-dark(#0a7a3b, #6fe0a0);
+  --active: light-dark(#6d3fe0, #c5b0ff);
 }
-/* colour themes: --g is the main colour under white text, --link is for text and tints */
+/* color themes: --g is the main color under white text, --link is for text and tints, --page is behind the cards.
+   A mix with a dark color looks dirty, so the light backgrounds are written out. */
 :root,
 [data-theme="blue"] {
-  --g: #124e78;
-  --link: light-dark(#0f5486, #86c5f2);
+  --g: #2563eb;
+  --soft: light-dark(#eaf1ff, color-mix(in srgb, var(--link) 9%, #1c2433));
+  --link: light-dark(#1d4ed8, #93c5fd);
+  --page: light-dark(#eef4ff, #111827);
 }
 [data-theme="green"] {
-  --g: #17603f;
-  --link: light-dark(#176342, #7fd6a8);
+  --g: #15803d;
+  --soft: light-dark(#e2f7ea, color-mix(in srgb, var(--link) 9%, #1c2433));
+  --link: light-dark(#14713a, #86efac);
+  --page: light-dark(#ebfbf1, #111b1d);
 }
 [data-theme="violet"] {
-  --g: #523a94;
-  --link: light-dark(#5a42a3, #c0b0ff);
+  --g: #7c3aed;
+  --soft: light-dark(#f1eaff, color-mix(in srgb, var(--link) 9%, #1c2433));
+  --link: light-dark(#6d28d9, #c4b5fd);
+  --page: light-dark(#f5f0ff, #161528);
 }
 [data-theme="pink"] {
-  --g: #a12a5e;
-  --link: light-dark(#a02a5c, #ffa6c9);
+  --g: #d4226f;
+  --soft: light-dark(#ffe8f2, color-mix(in srgb, var(--link) 9%, #1c2433));
+  --link: light-dark(#be185d, #f9a8d4);
+  --page: light-dark(#fff0f7, #1c1523);
 }
 [data-theme="orange"] {
-  --g: #a5420f;
-  --link: light-dark(#a1400f, #ffb48a);
+  --g: #cc4a06;
+  --soft: light-dark(#ffeddd, color-mix(in srgb, var(--link) 9%, #1c2433));
+  --link: light-dark(#b03f08, #fdba74);
+  --page: light-dark(#fff4ea, #1c1719);
 }
-[data-theme="grey"] {
-  --g: #3a4650;
-  --link: light-dark(#3d4c58, #bccad6);
+[data-theme="teal"] {
+  --g: #0f766e;
+  --soft: light-dark(#dcf6f2, color-mix(in srgb, var(--link) 9%, #1c2433));
+  --link: light-dark(#0c6a63, #5eead4);
+  --page: light-dark(#e8fbf8, #0f1b22);
 }
 [data-mode="light"] {
   color-scheme: light;
@@ -64,7 +77,7 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: light-dark(#fff, var(--page));
   color: var(--ink);
   font:
     16px/1.5 system-ui,
@@ -79,8 +92,7 @@ body {
   padding: 0 18px;
 }
 header {
-  background: var(--g);
-  color: #fff;
+  background: var(--page);
   padding: 14px 0 6px;
 }
 h1 {
@@ -104,7 +116,6 @@ nav {
 nav button {
   flex: none;
   background: none;
-  color: #fff;
   padding: 11px 10px;
   font-weight: 600;
   text-decoration: none;
@@ -163,7 +174,6 @@ textarea {
   outline-offset: 2px;
 }
 header :focus-visible {
-  outline-color: #fff;
   outline-offset: -3px;
 }
 .row {
@@ -179,9 +189,8 @@ header :focus-visible {
   font-size: 14px;
 }
 #stage {
-  background: var(--g);
+  background: var(--page);
   padding: 8px 0 34px;
-  color: #fff;
 }
 .meter {
   display: flex;
@@ -194,17 +203,17 @@ header :focus-visible {
   flex: 1;
   height: 6px;
   border-radius: 9px;
-  background: #ffffff40;
+  background: color-mix(in srgb, var(--link) 16%, var(--bg));
   overflow: hidden;
 }
 .meter b {
   display: block;
   height: 100%;
-  background: #fff;
+  background: var(--g);
 }
 .meter button {
   background: none;
-  color: #fff;
+  box-shadow: none;
   padding: 0 4px;
 }
 .tasks {
@@ -275,6 +284,9 @@ header :focus-visible {
   color: #fff;
   border-radius: 14px;
   padding: 14px 16px;
+}
+.mile + .mile {
+  margin-top: 8px;
 }
 .mile b {
   font-size: 20px;
@@ -595,8 +607,7 @@ label > * {
 #helpb,
 #lang {
   flex: none;
-  background: #ffffff2b;
-  color: #fff;
+  background: var(--bg);
   border: 0;
 }
 nav button {
@@ -626,31 +637,38 @@ h1 {
   font-weight: 700;
   font-size: 15px;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 13%, var(--bg));
+  background: var(--t);
 }
 .k-blue {
   --c: var(--link);
+  --t: var(--soft);
 }
 .k-learning,
 .s-learning {
   --c: var(--learning);
+  --t: light-dark(#fff1d0, color-mix(in srgb, var(--learning) 16%, #1c2433));
 }
 .k-learned,
 .s-learned {
   --c: var(--learned);
+  --t: light-dark(#e0f8e9, color-mix(in srgb, var(--ok) 16%, #1c2433));
 }
 .k-active,
 .s-active {
   --c: var(--active);
+  --t: light-dark(#efe8ff, color-mix(in srgb, var(--active) 16%, #1c2433));
 }
 .s-new {
   --c: var(--new);
+  --t: light-dark(#e9edf4, #2b374d);
 }
 .s-hard {
   --c: var(--bad);
+  --t: light-dark(#ffe9e6, color-mix(in srgb, var(--bad) 16%, #1c2433));
 }
 .s-blue {
   --c: var(--link);
+  --t: var(--soft);
 }
 .chip {
   display: inline-block;
@@ -660,7 +678,7 @@ h1 {
   font-size: 13px;
   font-weight: 600;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 13%, var(--bg));
+  background: var(--t);
 }
 .chips b {
   margin: 0 8px 0 -2px;
@@ -691,32 +709,38 @@ h1 {
 .no,
 .easy {
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 14%, var(--bg));
+  background: var(--t);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent);
 }
 .yes {
   --c: var(--ok);
+  --t: light-dark(#e0f8e9, color-mix(in srgb, var(--ok) 16%, #1c2433));
 }
 .no {
   --c: var(--bad);
+  --t: light-dark(#ffe9e6, color-mix(in srgb, var(--bad) 16%, #1c2433));
 }
 .easy {
   --c: var(--link);
+  --t: var(--soft);
 }
 .verdict {
   --c: var(--ok);
+  --t: light-dark(#e0f8e9, color-mix(in srgb, var(--ok) 16%, #1c2433));
   border-radius: 12px;
   padding: 10px 14px;
-  background: color-mix(in srgb, var(--c) 13%, var(--bg));
+  background: var(--t);
 }
 .verdict b {
   color: var(--c);
 }
 .verdict.v2 {
   --c: var(--learning);
+  --t: light-dark(#fff1d0, color-mix(in srgb, var(--learning) 16%, #1c2433));
 }
 .verdict.v1 {
   --c: var(--bad);
+  --t: light-dark(#ffe9e6, color-mix(in srgb, var(--bad) 16%, #1c2433));
 }
 .note.good {
   color: var(--ok);
@@ -745,8 +769,7 @@ h1 {
   font-weight: 700;
 }
 .hi button {
-  background: #ffffff2b;
-  color: #fff;
+  background: var(--bg);
 }
 .tic {
   font-size: 28px;
@@ -806,7 +829,7 @@ h1 {
 .nums > div {
   border-radius: 16px;
   padding: 14px 16px;
-  background: color-mix(in srgb, var(--c) 11%, var(--bg));
+  background: var(--t);
 }
 .nums b {
   color: var(--c);
@@ -847,12 +870,15 @@ h1 {
   width: 46px;
   padding: 0;
   flex: none;
-  background: #ffffff2b;
   box-shadow: none;
   font-size: 20px;
 }
-.icon[aria-current] {
-  background: #ffffff66;
+header .icon {
+  background: var(--bg);
+}
+header .icon[aria-current] {
+  color: #fff;
+  background: var(--g);
 }
 
 /* navigation: a bar at the bottom of a phone, a line at the top of a computer */
@@ -1055,15 +1081,19 @@ main.wrap {
   grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   gap: 7px;
   --c: var(--learning);
+  --t: #fff1d0;
 }
 .chart.diphthongs {
   --c: var(--bad);
+  --t: #ffe9e6;
 }
 .chart.vowels-r {
   --c: var(--active);
+  --t: #efe8ff;
 }
 .chart.consonants {
   --c: var(--link);
+  --t: var(--soft);
 }
 .chart button {
   position: relative;
@@ -1073,7 +1103,7 @@ main.wrap {
   font-weight: 400;
   font-size: 14px;
   line-height: 1.35;
-  background: color-mix(in srgb, var(--c) 12%, var(--bg));
+  background: light-dark(var(--t), color-mix(in srgb, var(--c) 12%, #1c2433));
 }
 .chart b {
   font-size: 25px;
@@ -1205,6 +1235,7 @@ main.wrap {
   background: var(--bg);
   color: var(--ink);
   font-weight: 400;
+  box-shadow: var(--shadow);
 }
 .pickme b {
   display: block;
@@ -1218,15 +1249,16 @@ main.wrap {
   line-height: 1.35;
   color: var(--mut);
 }
-/* not opened yet: almost white with grey text, so it doesn't mix with the color behind it */
+/* not opened yet */
 .pickme.off {
   opacity: 1;
-  background: light-dark(#eef2f5, #1b242b);
+  box-shadow: none;
+  background: color-mix(in srgb, var(--bg) 55%, var(--page));
   color: var(--mut);
 }
 .pickme.off .tic {
-  --c: light-dark(#6b7a86, #8796a2);
-  --t: light-dark(#dde4ea, #28333b);
+  --c: light-dark(#8a96a8, #8493aa);
+  --t: light-dark(#e6ebf3, #2a3549);
 }
 .card.short {
   min-height: 0;
@@ -1247,8 +1279,8 @@ main.wrap {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 4px solid #ffffff50;
-  border-top-color: #fff;
+  border: 4px solid var(--line);
+  border-top-color: var(--g);
   animation: spin 0.9s linear infinite;
 }
 @keyframes spin {
@@ -1391,11 +1423,11 @@ main.wrap {
 }
 .c3 {
   background: color-mix(in srgb, var(--ok) 76%, var(--bg));
-  color: light-dark(#fff, #10161b);
+  color: light-dark(#fff, #111827);
 }
 .c4 {
   background: var(--ok);
-  color: light-dark(#fff, #10161b);
+  color: light-dark(#fff, #111827);
 }
 .seg [aria-pressed="true"] {
   box-shadow: inset 0 0 0 3px var(--link);
@@ -1485,7 +1517,6 @@ main.wrap {
   justify-self: start;
   background: none;
   box-shadow: none;
-  color: #fff;
   font-weight: 400;
   padding: 0 4px;
   margin-top: 14px;
@@ -1666,11 +1697,12 @@ main.wrap {
 /* extra modes */
 .k-hard {
   --c: var(--bad);
+  --t: light-dark(#ffe9e6, color-mix(in srgb, var(--bad) 16%, #1c2433));
 }
 .lives {
   display: inline-flex;
   gap: 3px;
-  color: #ff8f8f;
+  color: #ee4b46;
 }
 .lives .gone {
   opacity: 0.25;
@@ -1959,35 +1991,44 @@ form.row > button {
 
 /* badges: an icon on a square of its color. The shades differ from the ones of «Learning» and «Learned». */
 .hue-blue {
-  --c: light-dark(#0f5f9e, #86c5f2);
+  --c: light-dark(#1d6ff2, #8ec0ff);
+  --t: light-dark(#e0edff, color-mix(in srgb, #8ec0ff 20%, #1c2433));
 }
 .hue-teal {
-  --c: light-dark(#0a6b66, #74d8cc);
+  --c: light-dark(#0a8078, #6fe3d5);
+  --t: light-dark(#d8f7f2, color-mix(in srgb, #6fe3d5 20%, #1c2433));
 }
 .hue-coral {
-  --c: light-dark(#b0382c, #ff9f93);
+  --c: light-dark(#d93a35, #ffa79f);
+  --t: light-dark(#ffe5e2, color-mix(in srgb, #ffa79f 20%, #1c2433));
 }
 .hue-pink {
-  --c: light-dark(#a02a6c, #ffa6cf);
+  --c: light-dark(#d0287a, #ffa8d2);
+  --t: light-dark(#ffe3f1, color-mix(in srgb, #ffa8d2 20%, #1c2433));
 }
 .hue-violet {
-  --c: light-dark(#5f45b8, #c3b0ff);
+  --c: light-dark(#7a4df0, #c5b0ff);
+  --t: light-dark(#ece5ff, color-mix(in srgb, #c5b0ff 20%, #1c2433));
 }
 .hue-orange {
-  --c: light-dark(#a1480c, #ffb888);
+  --c: light-dark(#d0540a, #ffbd8a);
+  --t: light-dark(#ffe9d6, color-mix(in srgb, #ffbd8a 20%, #1c2433));
 }
 .hue-lime {
-  --c: light-dark(#4f6b00, #c5dc74);
+  --c: light-dark(#4f7d00, #c8e66e);
+  --t: light-dark(#eef8cf, color-mix(in srgb, #c8e66e 20%, #1c2433));
 }
 .hue-gold {
-  --c: light-dark(#8a5a00, #f0d264);
-  --t: light-dark(#ffe9ae, #3b3517);
+  --c: light-dark(#a86a00, #ffd766);
+  --t: light-dark(#fff0c2, color-mix(in srgb, #ffd766 20%, #1c2433));
 }
 .hue-green {
-  --c: light-dark(#0f7a3d, #7fdc9f);
+  --c: light-dark(#0a8f43, #7ee2a4);
+  --t: light-dark(#dbf8e6, color-mix(in srgb, #7ee2a4 20%, #1c2433));
 }
 .hue-grey {
-  --c: light-dark(#4a5a66, #bccad6);
+  --c: light-dark(#5b667a, #b7c3d6);
+  --t: light-dark(#e9edf4, color-mix(in srgb, #b7c3d6 20%, #1c2433));
 }
 .tic {
   display: grid;
@@ -1997,7 +2038,7 @@ form.row > button {
   border-radius: 14px;
   font-size: 20px;
   color: var(--c);
-  background: var(--t, color-mix(in srgb, var(--c) 17%, var(--bg)));
+  background: var(--t);
 }
 .bigbadge .tic {
   width: 76px;
@@ -2011,7 +2052,7 @@ form.row > button {
   gap: 12px;
 }
 .star {
-  color: light-dark(#b07800, #f0d264);
+  color: light-dark(#e39a00, #ffd766);
 }
 .star .ic {
   fill: currentColor;
@@ -2237,8 +2278,8 @@ header .icon {
   margin-bottom: 14px;
   padding: 8px 6px 8px 14px;
   border-radius: 14px;
-  background: #ffffff26;
-  color: #fff;
+  background: var(--bg);
+  box-shadow: var(--shadow);
   font-size: 14px;
   line-height: 1.35;
 }
@@ -2247,14 +2288,11 @@ header .icon {
 }
 .strip button {
   flex: none;
-  color: var(--ink);
-  background: var(--bg);
   padding: 6px 12px;
 }
 .strip [data-a="hide"] {
   background: none;
   box-shadow: none;
-  color: #fff;
   padding: 6px 8px;
 }
 .helpgroup {

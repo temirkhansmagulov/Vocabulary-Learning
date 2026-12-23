@@ -2454,7 +2454,7 @@
   });
 
   // ---------- settings
-  const THEMES = ['blue', 'green', 'violet', 'pink', 'orange', 'grey'];
+  const THEMES = ['blue', 'green', 'violet', 'pink', 'orange', 'teal'];
   const choice = (key, value, inner, on, cls = '') =>
     `<button type="button" class="${cls}" data-opt="${key}" data-v="${value}" aria-pressed="${on}">${inner}</button>`;
   function colourPicker() {
@@ -2464,7 +2464,9 @@
     const root = document.documentElement;
     root.dataset.theme = THEMES.includes(opt.theme) ? opt.theme : 'blue';
     root.dataset.mode = opt.mode || 'auto';
-    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--g').trim();
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(
+      document.querySelector('header'),
+    ).backgroundColor;
   }
   function saveName(name) {
     opt.name = name.trim().slice(0, 30);
