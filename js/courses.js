@@ -163,7 +163,7 @@ function countShared(words, cards) {
 }
 
 // Adds words to a course. rows: words in the app's form, with set as a topic name.
-// update: change the words that are already there. Returns { course, added, updated, same }
+// update: what to do with words that are already there: true – replace, 'fill' – only empty fields, false – nothing. Returns { course, added, updated, same }
 function addWords(course, rows, update = true) {
   const next = structuredClone(course),
     ids = new Set(next.words.map((w) => w.id)),
@@ -184,8 +184,9 @@ function addWords(course, rows, update = true) {
       next.words.push({ ...w, id: freeId(isId(id) ? id : slug(w.word), ids), set: setId(set) });
       count.added++;
     } else {
-      const change = Object.entries(w).filter(([k, v]) => v && String(v) !== String(old[k] ?? ''));
-      if (set) {
+      const free = (v) => update !== 'fill' || !v,
+        change = Object.entries(w).filter(([k, v]) => v && String(v) !== String(old[k] ?? '') && free(old[k]));
+      if (set && (update !== 'fill' || !next.sets.find((s) => s.id === old.set)?.name)) {
         const to = setId(set);
         if (to !== old.set) change.push(['set', to]);
       }
@@ -196,6 +197,26 @@ function addWords(course, rows, update = true) {
     }
   }
   return { course: complete(next), ...count };
+}
+
+// Fields that make a card complete, without the ones that not every word needs
+const NEEDED = ['example', 'exampleRu', 'definition', 'pos', 'ipa'];
+const emptyFields = (w) => NEEDED.filter((k) => !w[k]);
+// Fills empty fields from words with the same meaning, for example of the starter course. Returns how many words got something.
+function fillFrom(words, source) {
+  const known = groupBy(source, (w) => sameWord(w.word));
+  let n = 0;
+  for (const w of words) {
+    if (!emptyFields(w).length) continue;
+    const from = (known.get(sameWord(w.word)) || []).find((x) => x !== w && identical(x, w)),
+      fields = from ? [...NEEDED, 'level', 'note', 'picture'].filter((k) => !w[k] && from[k]) : [];
+    // the example and its translation belong together
+    if (w.example && fields.includes('exampleRu') && w.example !== from.example)
+      fields.splice(fields.indexOf('exampleRu'), 1);
+    for (const k of fields) w[k] = from[k];
+    if (fields.length) n++;
+  }
+  return n;
 }
 
 // ---------- the original and the learner's changes

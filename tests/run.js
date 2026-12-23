@@ -272,6 +272,109 @@ assert.equal(c3.sets.map((s) => s.name).join(), 'New');
 assert.ok(c3.words.every((w) => w.alsoAccept[0] === 'jog'));
 assert.equal(run('hasChanges(makeMask(c1, { ...applyMask(c1, m3), ...c1 }))'), false);
 
+// an answer of an AI: text round the table, borders, numbers, bold, empty places
+ctx.ai = `Here is your table:
+
+| word | translation | part of speech | transcription | definition | example | example translation | topic | level | emoji | note |
+|---|:---:|---|---|---|---|---|---|---|---|---|
+| deadline | крайний срок | n | ˈdedlaɪn | the last day to finish something | The [deadline] is Friday. | Крайний срок – пятница. | work | B1 | ⏰ |  |
+| **to give up** | сдаваться, бросать | phr | | to stop trying | Don't **give up**! | Не сдавайся! | life | B1 | | give up smoking |
+
+I hope this helps!`;
+const ai = run('tableToWords(parseTable(ai))');
+assert.equal(ai.problems.length, 0);
+assert.equal(
+  ai.words.map((w) => [w.word, w.example, w.set, w.level, w.picture, w.note].join('/')).join('|'),
+  "deadline/The [deadline] is Friday./work/B1/⏰/|to give up/Don't [give up]!/life/B1//give up smoking",
+);
+ctx.ai =
+  '1. deadline | крайний срок | n | ˈdedlaɪn | the last day | The [deadline] is Friday. | Срок – пятница. | work | B1 | ⏰ |\n2. unit | единица | n | | | | | | | | ';
+assert.equal(
+  run('tableToWords(parseTable(ai)).words')
+    .map((w) => w.word + w.set + w.example.length)
+    .join(),
+  'deadlinework25,unit0',
+);
+ctx.ai = '1. apple – яблоко\n2) pear – груша\n• plum – слива';
+assert.equal(
+  run('tableToWords(parseTable(ai)).words')
+    .map((w) => w.word + '=' + w.russian)
+    .join(),
+  'apple=яблоко,pear=груша,plum=слива',
+);
+const prompt = run(`aiPrompt(' deadline\\nunit ', 'A2')`);
+assert.match(prompt, /that A2 learners/);
+assert.match(prompt, /My words:\ndeadline\nunit$/);
+assert.ok(run('readHeader(Object.values(AI_COLUMNS))').every((k, i) => k === run('Object.keys(AI_COLUMNS)')[i]));
+
+// a table saved by the app comes back the same
+ctx.site3 = {
+  id: 'x',
+  name: 'X',
+  levels: [],
+  sets: [
+    { id: 'work', name: { en: 'Work', ru: 'Работа' } },
+    { id: 't', name: 'My "topic", one' },
+  ],
+  words: [
+    {
+      id: 'a',
+      set: 'work',
+      level: 'A2',
+      word: 'to run',
+      pos: 'v',
+      ipa: 'rʌn',
+      russian: 'бежать, бегать',
+      definition: 'say "hi"',
+      example: 'I [run].',
+      exampleRu: 'Я бегу.',
+      note: '',
+      picture: '🏃',
+      alsoAccept: ['jog', 'race'],
+    },
+    {
+      id: 'b',
+      set: 't',
+      level: '',
+      word: 'unit',
+      pos: '',
+      ipa: '',
+      russian: 'единица',
+      definition: '',
+      example: '',
+      exampleRu: '',
+      note: '',
+      picture: '',
+    },
+  ],
+};
+assert.equal(
+  run('courseToCsv(site3).split("\\r\\n")[0].slice(1)'),
+  fs
+    .readFileSync(path.join(root, 'data', 'words.csv'), 'utf8')
+    .replace(/^\ufeff/, '')
+    .split(/\r?\n/)[0],
+);
+const again3 = run('addWords(site3, tableToWords(parseTable(courseToCsv(site3))).words, true)');
+assert.equal([again3.added, again3.updated, again3.same].join(), '0,0,2');
+
+// filling only what is empty
+ctx.rows3 = [
+  { word: 'unit', russian: 'единица', example: 'One [unit].', set: 'new topic' },
+  { word: 'run', russian: 'бегать', example: 'No.', definition: 'no' },
+];
+const filled = run("addWords(site3, rows3, 'fill')");
+assert.equal(
+  filled.course.words.map((w) => w.example + w.definition + w.set).join('|'),
+  'I [run].say "hi"work|One [unit].t',
+);
+assert.equal(
+  run(
+    "(() => { const w = [{ word: 'run', russian: 'бежать', example: 'Run!' }]; return fillFrom(w, site3.words) + w[0].ipa + w[0].example + (w[0].exampleRu || '') })()",
+  ),
+  '1rʌnRun!',
+);
+
 // identical words of two courses share progress, different meanings and unlinked words don't
 ctx.k = (course, id, word, russian, pos = '') => ({ course, id: course + '/' + id, word, russian, pos });
 ctx.cards = run(

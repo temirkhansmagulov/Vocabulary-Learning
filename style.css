@@ -1895,3 +1895,27 @@ form.row > button {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+
+/* imported words before they are saved */
+.previews {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.preview {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 10px;
+  text-align: start;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.preview .pv {
+  font-size: 24px;
+}
+#fixform input:not([type]),
+#fixform textarea,
+#fixform select,
+#askai textarea {
+  width: 100%;
+}

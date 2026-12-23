@@ -51,23 +51,83 @@ function splitTable(text, separator) {
 
 const HEADERS = {
   id: /^id$/,
-  set: /^(set|topic|тема|раздел|unit)$/,
+  set: /^(set|topic|тема|раздел|unit|category|категория)$/,
   level: /^(level|уровень)$/,
   word: /^(word|words|english|term|front|слово|английский|english word|en)$/,
-  pos: /^(pos|part of speech|часть речи)$/,
-  ipa: /^(ipa|transcription|транскрипция)$/,
+  pos: /^(pos|part of speech|часть речи|type)$/,
+  ipa: /^(ipa|transcription|транскрипция|pronunciation)$/,
   russian: /^(russian|translation|meaning|back|перевод|русский|значение|ru)$/,
-  definition: /^(definition|определение)$/,
+  definition: /^(definition|определение|english meaning|english definition)$/,
   example: /^(example|sentence|пример)$/,
-  exampleRu: /^(example_ru|exampleru|example ru|example translation|перевод примера)$/,
+  exampleRu:
+    /^(example_ru|exampleru|example ru|example translation|перевод примера|translation of the example|example in russian|sentence translation)$/,
   note: /^(note|notes|заметка|примечание)$/,
-  picture: /^(picture|emoji|картинка)$/,
+  picture: /^(picture|emoji|картинка|эмодзи)$/,
   alsoAccept: /^(also_accept|alsoaccept)$/,
 };
 // ['Word', 'Перевод'] -> ['word', 'russian'], or null if these are not column names
 function readHeader(row) {
   const names = row.map((x) => Object.keys(HEADERS).find((k) => HEADERS[k].test(x.trim().toLowerCase())) || '');
   return names.includes('word') && names.includes('russian') ? names : null;
+}
+
+// The order of columns that the prompt for an AI asks for
+const AI_COLUMNS = {
+  word: 'word',
+  russian: 'translation',
+  pos: 'part of speech',
+  ipa: 'transcription',
+  definition: 'definition',
+  example: 'example',
+  exampleRu: 'example translation',
+  set: 'topic',
+  level: 'level',
+  picture: 'emoji',
+  note: 'note',
+};
+const promptRules = (
+  level,
+) => `Give me only a table, without any text before or after it. One word on each line, with | between the columns, in this order:
+${Object.values(AI_COLUMNS).join(' | ')}
+
+Rules:
+- translation: the most common meaning of the word, in Russian. Two or three close translations can go together, with commas.
+- part of speech: n, v, adj, adv, prep, conj, pron or phr
+- transcription: American, IPA, without slashes
+- definition: short and in very simple English, without the word itself
+- example: one natural sentence that ${level} learners understand, with the word in [square brackets]
+- example translation: natural Russian
+- topic: one or two words in English. Use the same few topics for all the words.
+- level: A1, A2, B1, B2, C1 or C2
+- emoji: one emoji that shows the meaning, or nothing if no emoji fits
+- note: in Russian, and only if Russian speakers often make a mistake with this word
+- If you are not sure about something, leave that place empty but keep the |.`;
+// words: what the learner typed, or cards that need more fields
+const aiPrompt = (words, level) =>
+  `I am learning English and I speak Russian. Make vocabulary cards for my words.
+
+${promptRules(level)}
+
+My words:
+${words.trim()}`;
+const aiFillPrompt = (cards, level) =>
+  `I am learning English and I speak Russian. My vocabulary cards have empty fields. Fill them in for the words below. Keep the word and its translation exactly as I wrote them, and use this meaning in the example.
+
+${promptRules(level)}
+
+My words:
+${cards.map((c) => `${c.word} | ${c.russian}`).join('\n')}`;
+
+// A table with | between the columns, as chats with an AI write it. Other lines round the table are skipped.
+function splitPipes(text) {
+  const rows = text
+    .split(/\r?\n/)
+    .filter((s) => s.includes('|'))
+    .map((s) => s.trim().replace(/^(\d+[.)]|[-*•])\s+(?=[^|]*\|)/, ''))
+    .map((s) => (s.startsWith('|') ? s.slice(1).replace(/\|$/, '') : s).split('|').map((x) => x.trim()))
+    .filter((r) => r.filter((x) => x).length > 1 && !r.every((x) => /^:?-*:?$/.test(x)));
+  const lines = text.split(/\r?\n/).filter((s) => s.trim()).length;
+  return rows.length > 1 || rows.length === lines ? rows : [];
 }
 
 // Finds what separates the columns. A dash works for lists such as «apple – яблоко».
@@ -79,6 +139,8 @@ function parseTable(text) {
     const rows = filled(splitTable(text, s));
     if (readHeader(rows[0])) return rows;
   }
+  const table = splitPipes(text);
+  if (table.length) return table;
   let best = null;
   for (const s of ['\t', ';', ' – ', ' = ', ',']) {
     let rows = filled(splitTable(s === ' – ' ? text.replace(/ [—-] /g, s) : text, s));
@@ -98,9 +160,10 @@ function tableToWords(rows) {
   if (!columns) {
     const share = (i, re) => body.filter((r) => re.test(r[i] || '')).length / (body.length || 1);
     columns = ['word', 'russian', 'example', 'exampleRu'];
+    if (Math.max(...body.map((r) => r.length)) > 5) columns = Object.keys(AI_COLUMNS);
     // the translation came first
     if (share(0, /[а-яё]/i) > 0.6 && share(1, /[a-z]/i) > 0.6 && share(1, /[а-яё]/i) < 0.3)
-      columns = ['russian', 'word', 'example', 'exampleRu'];
+      columns = [columns[1], columns[0], ...columns.slice(2)];
   }
   const words = [],
     problems = [],
@@ -109,6 +172,10 @@ function tableToWords(rows) {
   body.forEach((r, i) => {
     const raw = {};
     columns.forEach((k, n) => k && (raw[k] = r[n] || ''));
+    // numbers, bullets and **bold** from a list or a chat
+    for (const k of ['word', 'russian'])
+      if (raw[k]) raw[k] = raw[k].replace(/^(\d+[.)]|[-*•])\s+/, '').replace(/\*\*/g, '');
+    if (raw.example) raw.example = raw.example.replace(/\*\*(.+?)\*\*/, raw.example.includes('[') ? '$1' : '[$1]');
     if (raw.alsoAccept) raw.alsoAccept = raw.alsoAccept.split('|');
     const w = cleanWord(raw);
     if (w.problem)
@@ -197,4 +264,36 @@ async function readXlsx(buffer) {
     if (full.some((x) => x)) rows.push(full);
   }
   return rows;
+}
+
+// ---------- saving a course as a table with the columns of data/words.csv. Excel and Google Sheets open it.
+const CSV_COLUMNS = {
+  id: 'id',
+  set: 'set',
+  level: 'level',
+  word: 'word',
+  pos: 'pos',
+  ipa: 'ipa',
+  russian: 'russian',
+  definition: 'definition',
+  example: 'example',
+  exampleRu: 'example_ru',
+  note: 'note',
+  picture: 'picture',
+  alsoAccept: 'also_accept',
+};
+function courseToCsv(course) {
+  const topic = (id) => {
+    const name = course.sets.find((s) => s.id === id)?.name;
+    return typeof name === 'string' && name ? name : id;
+  };
+  const cell = (x) => (/[",\r\n]|^\s|\s$/.test(x) ? `"${x.replace(/"/g, '""')}"` : x),
+    row = (w) =>
+      Object.keys(CSV_COLUMNS).map((k) =>
+        cell(k === 'set' ? topic(w.set) : k === 'alsoAccept' ? (w.alsoAccept || []).join('|') : String(w[k] ?? '')),
+      );
+  // the mark at the start tells Excel that this is UTF-8
+  return (
+    '\ufeff' + [Object.values(CSV_COLUMNS), ...course.words.map(row)].map((r) => r.join(',')).join('\r\n') + '\r\n'
+  );
 }

@@ -131,6 +131,9 @@ Two kinds of files leave the app, and they don't depend on each other:
 - **A course** (`"kind": "course"`): words, topics and levels, nothing about the learner. It can be shared.
 - **Progress** (`"kind": "progress"`): everything about the learner, in `user` and `answers`. `uses` names the courses. Their words are added in `own` only if the learner asks for it.
 
+A course can also be saved as a CSV table with the columns of `data/words.csv`, so its rows can be copied into that file. The prompt that
+learners give to an AI, and the order of its columns, are in `js/tables.js`.
+
 Progress is linked to ids such as `english/borrow` (course/word). If a course is missing, its progress waits until the course is imported.
 Identical words of different courses (same word, a common translation, no different part of speech) share progress. If the format of a file changes, raise `COURSE_FORMAT` or `BACKUP_FORMAT`.
 

@@ -452,6 +452,9 @@
     practiseAgain: '🔁',
     practice: '🎯',
     needIdeas: '💡',
+    exportCsv: '📊',
+    copyPrompt: '📋',
+    fillAi: '📋',
     addWord: '✍️',
     select: '☑️',
     move: '📁',
@@ -2201,13 +2204,53 @@
   <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
   <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${courseOf(MAIN) ? '' : `<section><h2>${esc(nameOf(STARTER))}</h2><p class="mut">${tr('starterGone')}</p><div class="row" style="margin-top:12px"><button data-a="getStarter">${tr('getStarter')}</button></div></section>`}`;
   }
+  // Words of a course whose cards are not complete yet
+  const AI_WORDS = 40; // for one prompt; longer answers of an AI get cut
+  const incomplete = (k) => k.words.filter((w) => emptyFields(w).length);
+  function emptySection(k) {
+    const words = incomplete(k);
+    if (!words.length) return '';
+    const names = {
+        example: 'fieldExample',
+        exampleRu: 'fieldExampleRu',
+        definition: 'fieldDefinition',
+        pos: 'partOfSpeech',
+        ipa: 'fieldIpa',
+      },
+      count = NEEDED.map((x) => [x, words.filter((w) => !w[x]).length]).filter(([, n]) => n),
+      known = k.starter ? 0 : fillFrom(structuredClone(words), STARTER.words);
+    return `<section><h2>${tr('emptyFields')}</h2><p class="mut">${tr('emptyText', words.length)}</p><ul class="facts">${count.map(([x, n]) => `<li>${tr(names[x])}: <b>${n}</b></li>`).join('')}</ul><div class="row" style="margin-top:12px">${known ? `<button data-fillcourse="${esc(k.id)}">✨ ${tr('fillKnown', known)}</button>` : ''}<button data-askai="${esc(k.id)}">${lab('fillAi', Math.min(words.length, AI_WORDS))}</button></div></section>`;
+  }
+  async function fillCourse(id) {
+    let n = 0;
+    await changeCourse(id, (k) => (n = fillFrom(k.words, STARTER.words)));
+    redraw('#none');
+    toast('✅ ' + tr('filled', n));
+  }
+  // The prompt goes to the clipboard, the learner takes it to any chat with an AI and pastes the answer back
+  async function copyPrompt(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('✅ ' + tr('promptCopied'));
+    } catch {
+      $('sheetbox').innerHTML =
+        `<h2>${tr('copyByHand')}</h2><textarea rows="12" readonly id="byhand">${esc(text)}</textarea><div class="row"><button data-a="closeSound">${tr('close')}</button></div>`;
+      $('sheetbox').showModal();
+      $('byhand').select();
+    }
+  }
+  const aiLevel = () => (['A1', 'A2', 'B1', 'B2'].includes(opt.aiLevel) ? opt.aiLevel : 'A2');
+  function askAiToFill(id) {
+    go('import/' + encodeURIComponent(id));
+    copyPrompt(aiFillPrompt(incomplete(courseOf(id)).slice(0, AI_WORDS), aiLevel()));
+  }
   function coursePage(id) {
     const k = courseOf(id),
       all = wordsOf(id),
       n = all.filter((c) => P[c.id]).length;
     $('pg').innerHTML =
       `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
-  <section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr('startAgain')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
+  ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr(n ? 'startAgain' : 'dropCourse')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
   }
   // Puts all courses together: cards, topics and links between identical words
   function setUp() {
@@ -2304,12 +2347,17 @@
     name: freeName(nameOf(k)),
     edited: Date.now(),
   });
+  const fileName = (k) =>
+    nameOf(k)
+      .replace(/[^\p{L}\p{N} _.-]/gu, '')
+      .trim() || 'course';
+  async function exportCsv(id) {
+    const k = courseOf(id);
+    if (await saveFile(new File([courseToCsv(k)], `${fileName(k)}.csv`, { type: 'text/csv' }))) toast(tr('checkFile'));
+  }
   async function exportCourse(id) {
     const k = courseOf(id),
-      name =
-        nameOf(k)
-          .replace(/[^\p{L}\p{N} _.-]/gu, '')
-          .trim() || 'course',
+      name = fileName(k),
       file = new File([JSON.stringify(courseFile(k), null, 1)], `${name} course.json`, { type: 'application/json' });
     if (!(await saveFile(file))) return;
     await keepCourse(plainCourse(k), { exported: Date.now() });
@@ -2359,6 +2407,21 @@
   // The form for a new word or an old one. What is typed stays here while the page is drawn again.
   let form = null; // { id: card or '', course, values }
   const FORM_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  // The inputs for one word, used by the form page and by the window that corrects an imported word
+  function fields(v) {
+    const value = (name) => esc(v[name] || ''),
+      note = (text) => (text ? `<span class="mut small">${text}</span>` : ''),
+      input = (name, label, more = '', text = '') =>
+        `<label>${label}<input name="${name}" value="${value(name)}" autocomplete="off" ${more}>${note(text)}</label>`,
+      area = (name, label, lang, text = '') =>
+        `<label>${label}<textarea name="${name}" rows="2" lang="${lang}">${value(name)}</textarea>${note(text)}</label>`,
+      select = (name, label, options) =>
+        `<label>${label}<select name="${name}">${options.map(([x, t]) => `<option value="${esc(x)}" ${x === (v[name] || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`,
+      english = 'lang="en" autocapitalize="off" spellcheck="false"',
+      all = ({ topic, open, afterWord = '', levels = [] }) =>
+        `${input('word', tr('fieldWord'), `required maxlength="80" ${english}`)}${afterWord}${input('russian', tr('fieldRussian'), 'required maxlength="200" lang="ru"')}${area('example', tr('fieldExample'), 'en', tr('exampleNote'))}${area('exampleRu', tr('fieldExampleRu'), 'ru')}${area('definition', tr('fieldDefinition'), 'en')}${select('pos', tr('partOfSpeech'), [['', '–'], ...Object.entries(tr('pos'))])}<details class="info" ${open ? 'open' : ''} data-more><summary>${tr('moreFields')}</summary><div class="stack">${topic}${select('level', tr('level'), [['', '–'], ...[...new Set([...levels, ...FORM_LEVELS, ...(v.level ? [v.level] : [])])].sort().map((l) => [l, l])])}${input('ipa', tr('fieldIpa'), 'maxlength="80" spellcheck="false" autocapitalize="off"', tr('ipaNote'))}${input('picture', tr('fieldPicture'), 'maxlength="16"', tr('pictureNote'))}${area('note', tr('fieldNote'), 'ru')}${input('alsoAccept', tr('fieldAccept'), `maxlength="300" ${english}`, tr('acceptNote'))}</div></details>`;
+    return { input, select, all };
+  }
   function formPage(id) {
     const { page } = parse(view),
       card = page === 'edit' ? BY.get(id) : null;
@@ -2371,22 +2434,15 @@
       };
     const k = courseOf(form.course),
       v = form.values,
-      value = (name) => esc(v[name] || ''),
-      input = (name, label, more = '', note = '') =>
-        `<label>${label}<input name="${name}" value="${value(name)}" autocomplete="off" ${more}>${note ? `<span class="mut small">${note}</span>` : ''}</label>`,
-      area = (name, label, lang, note = '') =>
-        `<label>${label}<textarea name="${name}" rows="2" lang="${lang}">${value(name)}</textarea>${note ? `<span class="mut small">${note}</span>` : ''}</label>`,
-      select = (name, label, options) =>
-        `<label>${label}<select name="${name}">${options.map(([x, t]) => `<option value="${esc(x)}" ${x === (v[name] || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`,
-      levels = [...new Set([...k.levels.map((l) => l.id), ...FORM_LEVELS])].sort(),
       topics = k.sets.map((s) => [s.id, nameOf(s) || nameOf(k)]),
-      english = 'lang="en" autocapitalize="off" spellcheck="false"';
+      f = fields(v),
+      topic = `${f.select('set', tr('topic'), [...(v.set ? [] : [['', '–']]), ...topics, ['+', '➕ ' + tr('newTopic')]])}${v.set === '+' ? f.input('newSet', tr('topicName'), 'maxlength="60"') : ''}`;
     $('pg').innerHTML =
       `<section>${backLink(card ? wordRoute(card) : 'words', tr('back'))}<h2>${tr(card ? 'editWord' : 'addWord')}</h2><form id="wordform" class="stack">${
         !card && COURSES.length > 1
           ? `<label>${tr('course')}<select id="formcourse">${COURSES.map((x) => `<option value="${esc(x.id)}" ${x === k ? 'selected' : ''}>${esc(nameOf(x))}</option>`).join('')}</select></label>`
           : ''
-      }${input('word', tr('fieldWord'), `required maxlength="80" ${english}`)}<div id="fill">${fillButtons()}</div>${input('russian', tr('fieldRussian'), 'required maxlength="200" lang="ru"')}${area('example', tr('fieldExample'), 'en', tr('exampleNote'))}${area('exampleRu', tr('fieldExampleRu'), 'ru')}${area('definition', tr('fieldDefinition'), 'en')}${select('pos', tr('partOfSpeech'), [['', '–'], ...Object.entries(tr('pos'))])}<details class="info" ${form.more ? 'open' : ''} data-more><summary>${tr('moreFields')}</summary><div class="stack">${select('set', tr('topic'), [...(v.set ? [] : [['', '–']]), ...topics, ['+', '➕ ' + tr('newTopic')]])}${v.set === '+' ? input('newSet', tr('topicName'), 'maxlength="60"') : ''}${select('level', tr('level'), [['', '–'], ...levels.map((l) => [l, l])])}${input('ipa', tr('fieldIpa'), 'maxlength="80" spellcheck="false" autocapitalize="off"', tr('ipaNote'))}${input('picture', tr('fieldPicture'), 'maxlength="16"', tr('pictureNote'))}${area('note', tr('fieldNote'), 'ru')}${input('alsoAccept', tr('fieldAccept'), `maxlength="300" ${english}`, tr('acceptNote'))}</div></details><div class="row"><button class="pri">${tr('save')}</button><button type="button" class="quiet" data-a="up" data-parent="${card ? esc(wordRoute(card)) : 'words'}">${tr('cancel')}</button></div></form></section>`;
+      }${f.all({ topic, open: form.more, afterWord: `<div id="fill">${fillButtons()}</div>`, levels: k.levels.map((l) => l.id) })}<div class="row"><button class="pri">${tr('save')}</button><button type="button" class="quiet" data-a="up" data-parent="${card ? esc(wordRoute(card)) : 'words'}">${tr('cancel')}</button></div></form></section>`;
   }
   // The starter course may know the word that is being typed: its fields can be taken from there
   let starterWords = null;
@@ -2576,11 +2632,14 @@
   }
 
   // ---------- importing: first a file or pasted text, then a page that shows what will happen
+  let aiWords = ''; // typed for the prompt
   let pending = null; // { kind: 'words', name, words, problems, repeats, to, update } or { kind: 'course', course, problems }
+  // A table with ids was exported from here and changed, so it wins. Other lists only fill what is empty.
+  const howToUpdate = (words) => (words.some((w) => w.id) ? true : 'fill');
   function readPasted(text, name = '') {
     const found = tableToWords(parseTable(text));
     if (!found.words.length && !found.problems.length) return toast(tr('nothingFound'));
-    pending = { kind: 'words', name, update: true, ...found };
+    pending = { kind: 'words', name, update: howToUpdate(found.words), ...found };
     redraw('#none');
     scrollTo(0, 0);
   }
@@ -2592,7 +2651,7 @@
       if (b[0] === 0x50 && b[1] === 0x4b) {
         const found = tableToWords(await readXlsx(buffer));
         if (!found.words.length && !found.problems.length) return toast(tr('nothingFound'));
-        pending = { kind: 'words', name, update: true, ...found };
+        pending = { kind: 'words', name, update: howToUpdate(found.words), ...found };
       } else {
         const s = decodeText(buffer);
         if (/^\s*[{[]/.test(s)) {
@@ -2627,7 +2686,12 @@
     );
     if (!pending) {
       $('pg').innerHTML =
-        `<section>${back}<h2>${tr('importWords')}${courseOf(id) ? `: ${esc(nameOf(courseOf(id)))}` : ''}</h2><p class="mut">${tr('importNeeds')}</p><div class="row" style="margin-top:14px"><button class="pri" data-a="pickFile">${lab('chooseFile')}</button></div><p class="mut small" style="margin-top:8px">${tr('fileKinds')}</p><input id="coursefile" type="file" accept=".json,.csv,.tsv,.txt,.xlsx,application/json,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>
+        `<section>${back}<h2>${tr('importWords')}${courseOf(id) ? `: ${esc(nameOf(courseOf(id)))}` : ''}</h2><p class="mut">${tr('importNeeds')}</p><div class="row" style="margin-top:14px"><button class="pri" data-a="pickFile">${lab('chooseFile')}</button></div><p class="mut small" style="margin-top:8px">${tr('fileKinds')}</p><input id="coursefile" type="file" accept=".json,.csv,.tsv,.txt,.md,.xlsx,application/json,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></section>
+  <section><h2>${tr('withAi')}</h2><p class="mut">${tr('withAiText')}</p><form id="askai" class="stack" style="margin-top:12px"><label>${tr('aiWordsLabel')}<textarea id="aiwords" rows="4" lang="en" spellcheck="false" autocapitalize="off" placeholder="deadline&#10;to give up&#10;reliable">${esc(aiWords)}</textarea></label><label>${tr('aiLevel')}<select id="ailevel">${['A1', 'A2', 'B1', 'B2'].map((l) => `<option ${l === aiLevel() ? 'selected' : ''}>${l}</option>`).join('')}</select></label><div class="row"><button>${lab('copyPrompt')}</button></div></form><ol class="small mut" style="margin-top:12px">${tr(
+    'aiSteps',
+  )
+    .map((x) => `<li>${x}</li>`)
+    .join('')}</ol></section>
   <section><h2>${tr('orPaste')}</h2><p class="mut">${tr('pasteText')}</p><form id="paste" class="stack" style="margin-top:12px"><textarea id="pasted" rows="7" spellcheck="false" aria-label="${tr('orPaste')}" placeholder="deadline – крайний срок&#10;to give up – сдаваться"></textarea><div class="row"><button>${tr('checkList')}</button></div></form></section>`;
       return;
     }
@@ -2642,13 +2706,15 @@
             .join('')}</details>`
         : '',
       sample = (words) =>
-        `<div class="sample">${words
-          .slice(0, 5)
-          .map(
-            (w) =>
-              `<p><b lang="en">${esc(w.word)}</b> – ${esc(w.russian)}${w.example ? `<br><span class="mut small" lang="en">${esc(w.example.replace(/[[\]]/g, ''))}</span>` : ''}</p>`,
-          )
-          .join('')}${words.length > 5 ? `<p class="mut small">${tr('reportMore', words.length - 5)}</p>` : ''}</div>`,
+        `<p class="tip" style="margin-top:14px"><span aria-hidden="true">👆</span> ${tr('tapToFix')}</p><div class="previews">${words
+          .slice(0, pending.shown || 20)
+          .map((w, i) => {
+            const empty = emptyFields(w).length;
+            return `<button class="preview" data-fix="${i}"><span class="pv" aria-hidden="true">${esc(w.picture || '')}</span><span><b lang="en">${esc(w.word)}</b> <span class="mut small">${ipaPos(w)}</span><br>${esc(w.russian)}${w.definition ? `<br><span class="small" lang="en">${esc(w.definition)}</span>` : ''}${w.example ? `<br><span class="small" lang="en">${cz(w, 1)}</span>` : ''}${w.exampleRu ? `<br><span class="mut small">${esc(w.exampleRu)}</span>` : ''}${w.note ? `<br><span class="mut small">💬 ${esc(w.note)}</span>` : ''}<br><span class="small mut">${[w.level, pending.kind === 'words' && w.set, empty && tr('emptyCount', empty)].filter(Boolean).map(esc).join(' · ')}</span></span></button>`;
+          })
+          .join(
+            '',
+          )}</div>${words.length > (pending.shown || 20) ? `<p><button data-a="morePreviews">${tr('showMore')} (${words.length - (pending.shown || 20)})</button></p>` : ''}`,
       line = (icon, n, text) => (n ? `<li>${icon} ${text}</li>` : '');
     if (pending.kind === 'course') {
       const { course } = pending,
@@ -2663,16 +2729,58 @@
       to = courseOf(pending.to ?? id) ? (pending.to ?? id) : '',
       target = to ? courseOf(to) : emptyCourse(''),
       { added, updated, same } = addWords(plainCourse(target), words, update),
-      shared = sameElsewhere(words, to);
+      shared = sameElsewhere(words, to),
+      known = fillFrom(structuredClone(words), STARTER.words);
     $('pg').innerHTML =
-      `<section>${back}<h2>${tr('checkImport')}</h2><ul class="facts">${line('✨', 1, tr('addedWords', added))}${line('✏️', updated, tr('updatedWords', updated))}${line('✅', same, tr('sameWords', same))}${line('🔁', repeats, tr('repeatedWords', repeats))}${line('🔗', shared, tr('linkedWords', shared))}</ul>${bad}${sample(words)}</section>
+      `<section>${back}<h2>${tr('checkImport')}</h2><ul class="facts">${line('✨', 1, tr('addedWords', added))}${line('✏️', updated, tr('updatedWords', updated))}${line('✅', same, tr('sameWords', same))}${line('🔁', repeats, tr('repeatedWords', repeats))}${line('🔗', shared, tr('linkedWords', shared))}</ul>${bad}${known ? `<p style="margin-top:12px"><button data-a="fillPending">✨ ${tr('fillKnown', known)}</button></p>` : ''}${sample(words)}</section>
   <section><h2>${tr('whereTo')}</h2><form id="doimport" class="stack">${
     COURSES.length
       ? `<label>${tr('course')}<select id="target"><option value="">➕ ${tr('newCourse')}</option>${COURSES.map(
           (k) => `<option value="${esc(k.id)}" ${k.id === to ? 'selected' : ''}>${esc(nameOf(k))}</option>`,
         ).join('')}</select></label>`
       : ''
-  }${to ? `<button type="button" class="pickrow" role="checkbox" aria-checked="${update}" data-a="updateWords">${box(update)}<span><b>${tr('updateWords')}</b> <span class="mut small">${tr('updateWordsText')}</span></span></button>` : `<label>${tr('courseName')}<input id="coursename" maxlength="60" required value="${esc(pending.name || tr('myWords'))}"></label>`}<div class="row"><button class="pri" ${words.length ? '' : 'disabled'}>${tr('importNow')}</button><button type="button" class="quiet" data-a="stopImport">${tr('cancel')}</button></div></form></section>`;
+  }${
+    to
+      ? `<fieldset class="stack"><legend>${tr('ifHere')}</legend>${[
+          ['fill', 'updateFill'],
+          ['true', 'updateReplace'],
+          ['false', 'updateNothing'],
+        ]
+          .map(
+            ([v, text]) =>
+              `<label class="pickrow"><input type="radio" name="update" value="${v}" ${String(update) === v ? 'checked' : ''}><b>${tr(text)}</b></label>`,
+          )
+          .join('')}</fieldset>`
+      : `<label>${tr('courseName')}<input id="coursename" maxlength="60" required value="${esc(pending.name || tr('myWords'))}"></label>`
+  }<div class="row"><button class="pri" ${words.length ? '' : 'disabled'}>${tr('importNow')}</button><button type="button" class="quiet" data-a="stopImport">${tr('cancel')}</button></div></form></section>`;
+  }
+  // One imported word in a window, before it is saved
+  const pendingWords = () => (pending.kind === 'course' ? pending.course.words : pending.words);
+  function fixWord(i) {
+    const w = pendingWords()[i],
+      f = fields({ ...w, alsoAccept: (w.alsoAccept || []).join(', ') }),
+      topic = pending.kind === 'words' ? f.input('set', tr('topic'), 'maxlength="60"') : '';
+    $('sheetbox').innerHTML =
+      `<form id="fixform" data-n="${i}" class="stack">${f.all({ topic, open: false })}<div class="row"><button class="pri">${tr('save')}</button><button type="button" data-leaveout="${i}">${tr('leaveOut')}</button><button type="button" class="quiet" data-a="closeSound">${tr('cancel')}</button></div></form>`;
+    $('sheetbox').showModal();
+    $('sheetbox').scrollTop = 0;
+  }
+  function saveFixed(form) {
+    const v = Object.fromEntries(new FormData(form)),
+      words = pendingWords(),
+      i = +form.dataset.n,
+      w = cleanWord({ ...v, alsoAccept: v.alsoAccept.split(',') });
+    if (w.problem) return toast(tr('problems')[w.problem]);
+    const old = words[i];
+    words[i] = { ...w, ...(old.id && { id: old.id }), set: v.set === undefined ? old.set : tidy(v.set, 60) };
+    $('sheetbox').close();
+    redraw(`[data-fix="${i}"]`);
+  }
+  function leaveOut(i) {
+    pendingWords().splice(i, 1);
+    if (pending.kind === 'course') complete(pending.course);
+    $('sheetbox').close();
+    redraw('#none');
   }
   // After importing: the course is ticked, so its words come in the next lessons
   // The version before the import goes to «recently deleted», so a wrong file can be taken back.
@@ -3082,9 +3190,14 @@
       pending = null;
       redraw('[data-a="pickFile"]');
     },
-    updateWords() {
-      pending.update = !pending.update;
-      redraw('[data-a="updateWords"]');
+    morePreviews() {
+      pending.shown = (pending.shown || 20) + 100;
+      redraw('#none');
+    },
+    fillPending() {
+      const n = fillFrom(pending.words, STARTER.words);
+      redraw('#none');
+      toast('✅ ' + tr('filled', n));
     },
     importCourse() {
       const { course } = pending;
@@ -3269,6 +3382,11 @@
         .remove('trash', +d.forever)
         .catch(() => {})
         .then(() => redraw('#none'));
+    else if (d.fix) fixWord(+d.fix);
+    else if (d.leaveout) leaveOut(+d.leaveout);
+    else if (d.csv) exportCsv(d.csv);
+    else if (d.fillcourse) fillCourse(d.fillcourse);
+    else if (d.askai) askAiToFill(d.askai);
     else if (d.mark) {
       const on = !chosen.delete(d.mark);
       if (on) chosen.add(d.mark);
@@ -3385,7 +3503,11 @@
     else if (e.target.id === 'paste') readPasted($('pasted').value);
     else if (e.target.id === 'doimport') doImport();
     else if (e.target.id === 'wordform') saveWord();
-    else if (e.target.id === 'moveform') moveWords(e.target.dataset.course, new Set([...chosen].map(inner)));
+    else if (e.target.id === 'fixform') saveFixed(e.target);
+    else if (e.target.id === 'askai') {
+      if (hasLetters(aiWords)) copyPrompt(aiPrompt(aiWords, aiLevel()));
+      else $('aiwords').focus();
+    } else if (e.target.id === 'moveform') moveWords(e.target.dataset.course, new Set([...chosen].map(inner)));
     else if (e.target.id === 'topicform') saveTopic(e.target.dataset.set);
     else if (e.target.id === 'topicgone') {
       const id = e.target.dataset.set,
@@ -3413,6 +3535,7 @@
   });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'txt') save('draft', e.target.value);
+    if (e.target.id === 'aiwords') aiWords = e.target.value;
     if (e.target.form?.id === 'wordform' && e.target.name) {
       form.values[e.target.name] = e.target.value;
       if (e.target.name === 'word') $('fill').innerHTML = fillButtons();
@@ -3449,6 +3572,12 @@
     } else if (t.name === 'set' && form) {
       form.values.set = t.value;
       redraw(t.value === '+' ? '[name=newSet]' : '[name=set]');
+    } else if (t.id === 'ailevel') {
+      opt.aiLevel = t.value;
+      put('opt', opt);
+    } else if (t.name === 'update') {
+      pending.update = { fill: 'fill', true: true, false: false }[t.value];
+      redraw(`[name=update][value="${t.value}"]`);
     } else if (t.id === 'movetopic') {
       $('movenew').hidden = t.value !== '+';
     } else if (t.id === 'target') {
