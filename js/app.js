@@ -3658,7 +3658,10 @@
     if (!first) first = { id: MAIN, mask: {}, edited: 0, exported: 0, known: ids };
     else if (!first.dropped) arrived = ids.filter((id) => !first.known.includes(id)).length;
     if (!records.includes(first) || arrived) database.put('courses', { ...first, known: ids }).catch(() => {});
-    COURSES = [...(first.dropped ? [] : [first]), ...records.filter((x) => x !== first && x.base)].map(unpack);
+    COURSES = [
+      ...(first.dropped ? [] : [{ ...first, known: ids }]),
+      ...records.filter((x) => x !== first && x.base),
+    ].map(unpack);
     clearTimeout(slowly);
     read();
     setUp();
@@ -3683,5 +3686,20 @@
   }
   addEventListener('error', keepError);
   addEventListener('unhandledrejection', keepError);
+  // The app works without the internet: sw.js. On localhost it is off, because there files change all the time.
+  if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+    let asked = Date.now();
+    navigator.serviceWorker
+      .register('sw.js', { updateViaCache: 'none' })
+      .then((worker) =>
+        // phones keep an app open for days, so look for a new version when it comes back to the screen
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden || Date.now() - asked < 36e5) return;
+          asked = Date.now();
+          worker.update().catch(() => {});
+        }),
+      )
+      .catch(() => {});
+  }
   start();
 }

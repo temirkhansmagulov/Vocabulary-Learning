@@ -35,7 +35,7 @@ const HELP = {
     ],
     [
       'Install it on your phone',
-      '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. You need the internet.</p>',
+      '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. The internet is needed only the first time: later the app works without it. A new version loads by itself and appears the next time you open the app.</p>',
     ],
     [
       'Keep your progress safe',
@@ -89,7 +89,7 @@ const HELP = {
     ],
     [
       'Как установить на телефон',
-      '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Нужен интернет.</p>',
+      '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Интернет нужен только в первый раз, потом всё работает и без него. Новая версия загружается сама и появляется при следующем открытии.</p>',
     ],
     [
       'Как не потерять прогресс',

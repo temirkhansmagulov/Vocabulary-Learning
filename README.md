@@ -25,9 +25,10 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | The lesson with new words: steps, order, answer options | `js/lesson.js` (screens in `js/app.js`, “new words”) |
 | Answer checking | `js/answers.js` |
 | Review schedule | `js/memory.js` |
-| How progress is saved | `js/storage.js` |
+| How progress is saved | `js/storage.js`, courses and answers in `js/database.js` |
+| Working without the internet | `sw.js` |
 
-`content.json` is made automatically from `data/`. Don't edit it.
+`content.json` and the list of files in `sw.js` are made automatically. Don't edit them.
 
 ## Changing words
 
@@ -103,6 +104,10 @@ python -m http.server 8000       # then open http://localhost:8000/
 ```
 
 Opening `index.html` as a file does not work, because the page has to load `content.json`.
+
+On the site, `sw.js` keeps all files on the learner's device, so the app works offline. A new version is loaded in the background and
+appears the next time the app is opened. On `localhost` this is off, so you always see your changes. To test it, use
+http://127.0.0.1:8000/.
 
 ## Interface languages
 

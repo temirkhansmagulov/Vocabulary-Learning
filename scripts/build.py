@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "content.json"
+WORKER = ROOT / "sw.js"
 PAGE = ROOT / "index.html"
 
 COLUMNS = ["id", "set", "level", "word", "pos", "ipa", "russian", "definition", "example", "example_ru", "note", "picture", "also_accept"]
@@ -255,6 +256,19 @@ def stamp_page():
     return re.sub(r'(href|src)="((?:js/)?[\w-]+\.(?:js|css))(?:\?v=\w+)?"', stamp, html)
 
 
+def stamp_worker(page):
+    """Tell sw.js which files make up this version of the app. Any change in them gives a new version."""
+    def digest(text):
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+
+    files = [f"index.html?v={digest(page)}", f"content.json?v={digest(OUT.read_text('utf-8'))}"]
+    files += re.findall(r'(?:href|src)="((?:js/)?[\w-]+\.(?:js|css)\?v=\w+)"', page)
+    text = WORKER.read_text("utf-8")
+    text = re.sub(r"const VERSION = '\w*';", f"const VERSION = '{digest(' '.join(files))}';", text)
+    listed = "".join(f"\n  '{f}'," for f in files) + "\n"
+    return re.sub(r"const FILES = \[[^\]]*\];", f"const FILES = [{listed}];", text)
+
+
 def main():
     sets, sounds, levels = load_json("sets.json"), load_json("sounds.json"), load_json("levels.json")
     level_ids = check_levels(levels)
@@ -285,7 +299,9 @@ def main():
         return "[\n" + ",\n".join(json.dumps(i, ensure_ascii=False, separators=(",", ":")) for i in items) + "\n]"
 
     OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"words":{lines(words)}}}\n', "utf-8")
-    PAGE.write_text(stamp_page(), "utf-8")
+    page = stamp_page()
+    PAGE.write_text(page, "utf-8")
+    WORKER.write_text(stamp_worker(page), "utf-8")
 
 
 if __name__ == "__main__":

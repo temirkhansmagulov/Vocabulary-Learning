@@ -319,7 +319,10 @@ function reportWords(d, accent, scale, from, number) {
 
 // A PDF file with each picture as one A4 page. Written by hand, so the app needs no library.
 // Draws the pages one by one and lets the screen breathe between them.
+// Long reports, usually with a long diary, get lighter pages, so they can still be sent. Short ones stay as sharp as possible.
+const LONG_REPORT = 8;
 async function pagesToPdf(pages, stopped = () => false) {
+  const [scale, quality] = pages.length > LONG_REPORT ? [1.15, 0.75] : [1.5, 0.9];
   const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q',
     pageAt = (i) => 3 + i * 3,
     objects = [
@@ -329,8 +332,8 @@ async function pagesToPdf(pages, stopped = () => false) {
   for (const [i, page] of pages.entries()) {
     await new Promise((done) => setTimeout(done));
     if (stopped()) return null;
-    const canvas = page(1.5),
-      image = atob(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]),
+    const canvas = page(scale),
+      image = atob(canvas.toDataURL('image/jpeg', quality).split(',')[1]),
       n = pageAt(i);
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`,

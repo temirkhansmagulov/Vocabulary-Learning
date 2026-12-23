@@ -375,6 +375,13 @@ assert.equal(
   '1rʌnRun!',
 );
 
+// offline: sw.js keeps every file that the page asks for
+const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
+  worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'),
+  asked = [...page.matchAll(/(?:href|src)="([^"]+\?v=\w+)"/g)].map((m) => m[1]);
+assert.ok(asked.length > 10);
+for (const f of asked) assert.ok(worker.includes(`'${f}'`), f + ' is not in sw.js, run scripts/build.py');
+
 // identical words of two courses share progress, different meanings and unlinked words don't
 ctx.k = (course, id, word, russian, pos = '') => ({ course, id: course + '/' + id, word, russian, pos });
 ctx.cards = run(
