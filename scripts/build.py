@@ -104,12 +104,19 @@ def check_words(rows, extra, set_ids, level_ids):
     return words
 
 
+def topic_icons():
+    listed = re.search(r"const TOPIC_ICONS = \{(.*?)\n\};", (ROOT / "js" / "icons.js").read_text("utf-8"), re.S)[1]
+    return re.findall(r"^  '?([\w-]+)'?:", listed, re.M)
+
+
 def check_sets(sets):
     ids = [s.get("id") for s in sets]
     for s in sets:
         name = s.get("name")
         if not s.get("id") or not isinstance(name, dict) or not name.get("en"):
             errors.append(f'sets.json: every topic needs id and "name": {{"en": ..., "ru": ...}}: {s}')
+        if s.get("icon") not in topic_icons():
+            errors.append(f"sets.json: {s.get('id')} has icon '{s.get('icon')}', choose one from TOPIC_ICONS in js/icons.js")
     for i in {i for i in ids if ids.count(i) > 1}:
         errors.append(f"sets.json: id '{i}' is used twice")
     return ids

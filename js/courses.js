@@ -103,8 +103,7 @@ function cleanCourse(raw) {
   }
   for (const s of Array.isArray(raw.sets) ? raw.sets : [])
     if (isId(s?.id) && !course.sets.some((x) => x.id === s.id)) {
-      const icon = tidy(s.icon, 16);
-      course.sets.push({ id: s.id, name: cleanName(s.name), icon: /[<>&"'\w]/.test(icon) ? '' : icon });
+      course.sets.push({ id: s.id, name: cleanName(s.name), icon: Object.hasOwn(TOPIC_ICONS, s.icon) ? s.icon : '' });
     }
   for (const x of raw.words) {
     const w = cleanWord(x);

@@ -14,8 +14,7 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | Interface texts and languages | `js/i18n.js` |
 | The Help page | `js/help.js` |
 | Colors, color themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
-| Drawings of word growth and status | `js/icons.js` |
-| Emojis on buttons | `EMOJI` in `js/app.js`; topic pictures are `icon` in `data/sets.json` and `data/sounds.json` |
+| Icons, their colors, drawings of word growth and status | `js/icons.js`; which button has which icon is in `BUTTONS` in `js/app.js`, topic icons are in `data/sets.json`. Emojis are only pictures of words and parts of messages |
 | The PDF report | `js/report.js` |
 | Courses: checking, updating, linking identical words, storage | `js/courses.js` |
 | Reading CSV, Excel and pasted lists | `js/tables.js` |
@@ -64,7 +63,7 @@ the first, and cards with the same spelling link to each other.
 
 ### A new set
 
-Add a line to `data/sets.json`, then use its `id` in the `set` column. A set can have any number of words. Learners study
+Add a line to `data/sets.json` with an icon from `TOPIC_ICONS` in `js/icons.js`, then use its `id` in the `set` column. A set can have any number of words. Learners study
 topics in the order of the file.
 
 ### Deleting a word

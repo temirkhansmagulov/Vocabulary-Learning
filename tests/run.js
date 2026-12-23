@@ -375,6 +375,20 @@ assert.equal(
   '1rʌnRun!',
 );
 
+// every icon that the app, the page or the data ask for exists
+const wanted = [
+  ...fs
+    .readFileSync(path.join(root, 'js', 'app.js'), 'utf8')
+    .matchAll(/(?:icon|badge)\('([\w-]+)'\)|kind\('\w+', '([\w-]+)'/g),
+  ...fs.readFileSync(path.join(root, 'index.html'), 'utf8').matchAll(/data-icon="([\w-]+)"/g),
+].map((m) => m[1] || m[2]);
+assert.ok(wanted.length > 40);
+const appText = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+wanted.push(...[...appText.match(/const BUTTONS = \{([^}]+)\}/)[1].matchAll(/: '(\w+)'/g)].map((m) => m[1]));
+for (const name of [...wanted, ...content.sets.map((s) => s.icon), ...content.sounds.pages.map((p) => p.icon)])
+  assert.ok(run(`Object.hasOwn(ICONS, '${name}')`), 'no icon ' + name);
+assert.ok(run('Object.keys(TOPIC_ICONS).every((k) => ICONS[k])'));
+
 // offline: sw.js keeps every file that the page asks for
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
   worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'),

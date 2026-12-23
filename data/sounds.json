@@ -561,7 +561,7 @@
   "pages": [
     {
       "id": "read-vowels",
-      "icon": "📖",
+      "icon": "read",
       "name": { "en": "Reading vowels", "ru": "Чтение гласных" },
       "text": { "en": "a, e, i, o, u, y and their pairs", "ru": "a, e, i, o, u, y и их сочетания" },
       "rules": [
@@ -840,7 +840,7 @@
     },
     {
       "id": "read-consonants",
-      "icon": "🔡",
+      "icon": "letters",
       "name": { "en": "Reading consonants", "ru": "Чтение согласных" },
       "text": { "en": "c, g, s, x, th, ch and silent letters", "ru": "c, g, s, x, th, ch и немые буквы" },
       "rules": [
@@ -1054,7 +1054,7 @@
     },
     {
       "id": "endings",
-      "icon": "🔚",
+      "icon": "endings",
       "name": { "en": "Endings", "ru": "Окончания" },
       "text": { "en": "-ed, -s, -tion, -ture and others", "ru": "-ed, -s, -tion, -ture и другие" },
       "rules": [
@@ -1175,7 +1175,7 @@
     },
     {
       "id": "stress",
-      "icon": "🥁",
+      "icon": "rhythm",
       "name": { "en": "Word stress", "ru": "Ударение" },
       "text": { "en": "Which part of the word is strong", "ru": "Какой слог звучит сильнее" },
       "rules": [
@@ -1344,7 +1344,7 @@
     },
     {
       "id": "speech",
-      "icon": "🗣️",
+      "icon": "speech",
       "name": { "en": "Natural speech", "ru": "Живая речь" },
       "text": { "en": "How words change in a sentence", "ru": "Как слова меняются в предложении" },
       "rules": [
