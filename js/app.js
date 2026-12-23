@@ -174,6 +174,7 @@
     taught = [], // words finished in this lesson
     speed = null, // the speed round
     muted = false, // no listening questions until the lesson ends
+    cheered = false, // the end of this lesson was celebrated
     undo = null,
     deck = null,
     drills = [],
@@ -452,9 +453,22 @@
       S.cancel();
       stoppedAt = Date.now();
     }
-    const wait = stoppedAt + 150 - Date.now();
+    const wait = Math.max(stoppedAt + 150, effects.until) - Date.now();
     if (wait > 0) setTimeout(start, wait);
     else start();
+  }
+  const cue = (name) => opt.sounds !== false && effects.play(name),
+    moving = () => opt.motion !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The end of a lesson or a game
+  function celebrate() {
+    cue('end');
+    if (moving()) effects.confetti();
+  }
+  // A new question slides in. The same one drawn again, for example with the answer, stays where it is.
+  let lastScene = '';
+  function scene(name, element, cls = 'enter') {
+    if (name !== lastScene && moving()) element?.classList.add(cls);
+    lastScene = name;
   }
   function hush() {
     speaking = null;
@@ -703,6 +717,7 @@
     speed = null;
     taught = [];
     muted = false;
+    cheered = false;
   }
   // Starts one of the four modes: rev, new, speed or hard. More than the daily plan is always possible.
   // How many words wait for review in each course. A word in two courses counts in both.
@@ -794,6 +809,10 @@
       }
       $('st').innerHTML = hi + (mode === 'home' ? reminder() : m) + finish();
       if ($('st').querySelector('.picks')) startBar();
+      if (mode === 'study' && !cheered) {
+        cheered = true;
+        celebrate();
+      }
       news = [];
       credit();
       return;
@@ -814,6 +833,8 @@
     else
       h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}${shown.chosen && shown.g < 3 ? ` <span class="mut">${chose(shown.chosen)}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
+    scene(`${it.id} ${done} ${q.length}`, $('st').querySelector('.card'));
+    if (it.k === 'flip' && shown && moving()) $('st').querySelector('.card').classList.add('turned');
     credit();
     if (shown && it.k !== 'flip') $('next')?.focus({ preventScroll: true });
     else if (it.k === 'type') $('ans').focus({ preventScroll: true });
@@ -913,6 +934,7 @@
     undo = null;
     it.res = { ok, was: { ...was }, at: Date.now(), ...info };
     logAnswer(it.id, it.k, ok, !ok && info.chosen);
+    cue(ok ? 'right' : 'wrong');
     if (!ok) {
       saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
       lesson.missed = it.id;
@@ -1021,6 +1043,7 @@
       tiles = document.activeElement?.closest?.('.tiles2');
     $('st').innerHTML =
       `<div class="meter"><span>${tr('counter', tr(lesson.hard ? 'practiceName' : 'session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / lesson.steps.length) * 100}%"></b></i>${undo ? `<button data-a="undo">${lab('undo')}</button>` : ''}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
+    scene(`${item.id} ${item.k} ${lesson.asked.length}`, $('st').querySelector('.card'));
     credit();
     const waits = item.res && (!item.res.ok || item.res.stay);
     (waits || item.k === 'meet'
@@ -1034,6 +1057,7 @@
     if (it && !it.res) settle(id === it.id, { chosen: id });
     if (it || shown || q[0]?.k !== 'listen') return;
     shown = { g: id === q[0].id ? 3 : 1, chosen: id };
+    cue(shown.g > 1 ? 'right' : 'wrong');
     today();
     speak(spoken(BY.get(q[0].id)));
   }
@@ -1110,6 +1134,7 @@
     } else {
       speed.item = null;
       speed.over = true;
+      if (speed.ok) setTimeout(celebrate);
       speed.record = speed.timed && speed.ok > (opt.speedBest || 0);
       if (speed.record) {
         opt.speedBest = speed.ok;
@@ -1126,6 +1151,7 @@
     const ok = chosen === it.id;
     it.res = { ok, chosen };
     speed.asked++;
+    cue(ok ? 'right' : 'wrong');
     logAnswer(it.id, it.back ? 'speed-word' : 'speed-meaning', ok, !ok && chosen);
     if (ok) speed.ok++;
     else {
@@ -1313,6 +1339,7 @@
     }
     if (lesson) return settle(g > 1, { g, t, a: a.trim(), stay: g === 2 });
     shown = { g, t, a: a.trim() };
+    cue(g > 1 ? 'right' : 'wrong');
     today();
   }
   function grade(g) {
@@ -1559,6 +1586,7 @@
       }</div></section>`;
     if (res) next(tr('next'));
     else bar();
+    scene('verb ' + i + it.verb, $('pg').querySelector('.card'));
     if (it.write && !res) $('vans').focus({ preventScroll: true });
   }
   function answerVerb(typed) {
@@ -1567,6 +1595,7 @@
     const ok = it.accepted.includes(cleanTyped(typed)),
       v = VERBS.find((x) => x.verb === it.verb);
     it.res = { ok, a: typed };
+    cue(ok ? 'right' : 'wrong');
     if (ok) test.ok++;
     else test.missed.push(v);
     verbState = { ...verbState, [it.verb]: verbStep(verbState[it.verb], ok, T()) };
@@ -2088,6 +2117,7 @@
     if (!drill || drill.picked !== null) return;
     const x = drill.items[drill.i];
     drill.picked = answer;
+    cue(answer === (x.write ? 'right' : x.right) ? 'right' : 'wrong');
     if (answer === (x.write ? 'right' : x.right)) drill.ok++;
     else x.miss = true;
     drawDrill('[data-a="drillNext"]');
@@ -2464,6 +2494,7 @@
     const root = document.documentElement;
     root.dataset.theme = THEMES.includes(opt.theme) ? opt.theme : 'blue';
     root.dataset.mode = opt.mode || 'auto';
+    root.classList.toggle('motion', opt.motion !== false);
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(
       document.querySelector('header'),
     ).backgroundColor;
@@ -3168,6 +3199,7 @@
       `<section><h2>${tr('yourName')}</h2><form id="nameform" class="row" style="flex-wrap:nowrap"><input id="name" maxlength="30" autocomplete="given-name" aria-label="${tr('yourName')}" value="${esc(opt.name || '')}"><button class="pri">${tr('save')}</button></form><p class="mut small" style="margin-top:8px">${tr('nameNote')}</p></section>
   <section><div class="lrows"><button class="lrow topic" data-go="goals">${badge('goal')}<span><b>${tr('goalsPage')}</b><span class="mut small">${goalsText()} · ${tr('perDayShort', opt.day)}</span></span></button><button class="lrow topic" data-go="courses">${badge('courses')}<span><b>${tr('manageCourses')}</b><span class="mut small">${tr('manageShort')}</span></span></button></div></section>
   <section><h2>${tr('appearance')}</h2>${colourPicker()}<div class="seg" style="margin-top:16px">${['auto', 'light', 'dark'].map((x) => choice('mode', x, `${icon({ auto: 'phone', light: 'sun', dark: 'moon' }[x])} ${tr('modes')[x]}`, (opt.mode || 'auto') === x)).join('')}</div></section>
+  <section><h2>${tr('effects')}</h2><div class="stack">${['sounds', 'motion'].map((key) => `<button class="pickrow" role="checkbox" aria-checked="${opt[key] !== false}" data-a="${key}">${box(opt[key] !== false)}<span><b>${tr(key + 'On')}</b> <span class="mut small">${tr(key + 'Note')}</span></span></button>`).join('')}</div></section>
   <section id="soundcheck"><h2>${tr('soundCheck')}</h2><button data-say="Hello! Can you hear me?">${lab('listen')}</button><p style="margin:12px 0 0;font-weight:600">${tr('noSound')}</p><ul>${tr(
     'soundSteps',
   )
@@ -3342,6 +3374,12 @@
       $('goalsum').innerHTML = goalSummary();
     }
   }
+  function toggleEffect(key, b) {
+    opt[key] = opt[key] === false;
+    put('opt', opt);
+    b.setAttribute('aria-checked', opt[key]);
+    b.firstElementChild.outerHTML = box(opt[key]);
+  }
   const act = {
     reload() {
       location.reload();
@@ -3424,7 +3462,7 @@
     },
     nextVerb() {
       if (test.i >= test.items.length) startTest();
-      else test.i++;
+      else if (++test.i === test.items.length) celebrate();
       drawTest();
       scrollTo(0, 0);
     },
@@ -3538,7 +3576,10 @@
       drill.i++;
       drill.picked = null;
       const end = drill.i >= drill.items.length;
-      if (end) saveDrill(drill.items.length);
+      if (end) {
+        saveDrill(drill.items.length);
+        celebrate();
+      }
       drawDrill(end ? '.pri' : '.play, [data-pick]');
       scrollTo(0, 0);
       sayItem();
@@ -3561,21 +3602,33 @@
     over() {
       deck.turn = !deck.turn;
       cards();
+      if (moving()) document.querySelector('.deck').classList.add('turned');
     },
     nextc() {
       deck.i = Math.min(deck.i + 1, deck.a.length - 1);
       deck.turn = false;
       cards();
+      if (moving()) document.querySelector('.deck').classList.add('enter');
     },
     prev() {
       deck.i = Math.max(deck.i - 1, 0);
       deck.turn = false;
       cards();
+      if (moving()) document.querySelector('.deck').classList.add('enter', 'left');
     },
     rev() {
       deck.rev = !deck.rev;
       deck.turn = false;
       cards();
+    },
+    sounds(b) {
+      toggleEffect('sounds', b);
+      cue('right');
+    },
+    motion(b) {
+      toggleEffect('motion', b);
+      applyLook();
+      if (moving()) effects.confetti();
     },
     reportWords() {
       opt.reportWords = opt.reportWords === false;
