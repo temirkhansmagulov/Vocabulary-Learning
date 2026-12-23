@@ -245,7 +245,8 @@
     });
   const stage = (c) => {
     const p = P[c.id];
-    return !p ? 'new' : used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
+    if (!p) return stepOf(c.id) ? 'learning' : 'new'; // a word of an unfinished lesson is started too
+    return used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
   };
   const hardWords = () => learn().filter((c) => isHard(P[c.id]));
   const SIGNS = {
@@ -1904,11 +1905,6 @@
         : icon(k, `plant ${k}`, label);
   // Words of an unfinished lesson are seeds
   const mine = once(() => WORDS.filter((c) => (P[c.id] || stepOf(c.id)) && leads(c)));
-  function mineSum() {
-    const all = mine(),
-      n = all.filter((c) => plantOf(c) === 'flower').length;
-    return all.length ? tr('mineSum', all.length, n) : tr('mineNote');
-  }
   // A known word that is due, but there are enough of them for today
   const waits = (c) => P[c.id].known && P[c.id].due <= T() && !due().includes(c);
   function mineList() {
@@ -2613,16 +2609,16 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><button class="lrow topic minerow" data-go="mine"><span class="tic hue-pink">${icon('flower')}</span><span><b>${tr('myWords')}</b><span class="mut small">${mineSum()}</span></span></button></section><section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
+      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
-  ${historySection()}${calendarSection()}<section><h2>${tr('stages')}</h2>${STAGES.slice(1)
+  ${historySection()}${calendarSection()}<section><h2>${tr('myWords')}</h2>${STAGES.slice(1)
     .map(
       (x) =>
         `<div class="bar">${chip(x)}<i class="c-${x}" style="width:${(s.by(x) / mx) * 100}%"></i><b>${s.by(x)}</b></div>`,
     )
     .join(
       '',
-    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${s.hard.length ? `<p style="margin-top:12px">${icon(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
+    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${mine().length ? `<p style="margin-top:14px"><button data-go="mine">${tr('seeMyWords')}${ARROW}</button></p>` : ''}${s.hard.length ? `<p style="margin-top:12px">${icon(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
   <section><h2>${tr('goals')}</h2>${GOALS.map(([k, ls, f, txt]) => {
     const v = f(),
       nx = ls.find((n) => n > v),
@@ -3562,7 +3558,7 @@
               `<label class="pickrow"><input type="radio" name="update" value="${v}" ${String(update) === v ? 'checked' : ''}><b>${tr(text)}</b></label>`,
           )
           .join('')}</fieldset>`
-      : `<label>${tr('courseName')}<input id="coursename" maxlength="60" required value="${esc(pending.name || tr('myWords'))}"></label>`
+      : `<label>${tr('courseName')}<input id="coursename" maxlength="60" required value="${esc(pending.name || tr('myCourse'))}"></label>`
   }<div class="row"><button class="pri" ${words.length ? '' : 'disabled'}>${tr('importNow')}</button><button type="button" class="quiet" data-a="stopImport">${tr('cancel')}</button></div></form></section>`;
   }
   // One imported word in a window, before it is saved
@@ -3607,7 +3603,7 @@
   function doImport() {
     const to = $('target')?.value || '',
       old = to && courseOf(to),
-      base = old ? plainCourse(old) : emptyCourse($('coursename').value.trim() || tr('myWords')),
+      base = old ? plainCourse(old) : emptyCourse($('coursename').value.trim() || tr('myCourse')),
       { course } = addWords(base, pending.words, pending.update);
     finishImport({ ...course, edited: Date.now() }, !old);
   }
@@ -4507,7 +4503,7 @@
         removeWords(cards.map((c) => c.id));
       }
     } else if (e.target.id === 'newcourse')
-      finishImport(emptyCourse($('coursename').value.trim() || tr('myWords')), true);
+      finishImport(emptyCourse($('coursename').value.trim() || tr('myCourse')), true);
     else if (e.target.id === 'rename') {
       const k = courseOf(e.target.dataset.course),
         name = $('coursename').value.trim();

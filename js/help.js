@@ -45,7 +45,7 @@ const HELP = {
         [
           'mine',
           'My words',
-          '<p>In <b>Progress</b> open <b>My words</b> to see every word you have started. The plant shows how long you should remember it:</p><ul><li><b>Seed</b>: the lesson is not finished.</li><li><b>Sprout</b>: a few days.</li><li><b>Stem</b>: about a week or longer.</li><li><b>Bud</b>: about two weeks or longer.</li><li><b>Flower</b>: three weeks or longer. The word is learned.</li></ul><p>Right answers in the daily review make the plant grow. If you forget a word, the plant gets smaller, but by no more than two stages. Words you knew before have a check mark.</p>',
+          '<p>In <b>Progress</b>, under “My words”, tap <b>See all my words</b> to see every word you have started. The plant shows how long you should remember it:</p><ul><li><b>Seed</b>: the lesson is not finished.</li><li><b>Sprout</b>: a few days.</li><li><b>Stem</b>: about a week or longer.</li><li><b>Bud</b>: about two weeks or longer.</li><li><b>Flower</b>: three weeks or longer. The word is learned.</li></ul><p>Right answers in the daily review make the plant grow. If you forget a word, the plant gets smaller, but by no more than two stages. Words you knew before have a check mark.</p>',
           'mine',
         ],
         [
@@ -168,7 +168,7 @@ const HELP = {
         [
           'mine',
           'Мои слова',
-          '<p>В разделе «Прогресс» откройте <b>Мои слова</b>: там собрано всё, что вы начали учить. Растение показывает, сколько слово продержится в памяти:</p><ul><li><b>Семечко</b>: урок ещё не закончен.</li><li><b>Росток</b>: несколько дней.</li><li><b>Стебель</b>: около недели или дольше.</li><li><b>Бутон</b>: около двух недель или дольше.</li><li><b>Цветок</b>: три недели или дольше. Слово выучено.</li></ul><p>Растение растёт от верных ответов в ежедневном повторении. Если вы забыли слово, оно станет меньше, но не больше чем на две стадии. Слова, которые вы знали раньше, отмечены галочкой.</p>',
+          '<p>В разделе «Прогресс», в блоке «Мои слова», нажмите <b>Показать все мои слова</b>: там собрано всё, что вы начали учить. Растение показывает, сколько слово продержится в памяти:</p><ul><li><b>Семечко</b>: урок ещё не закончен.</li><li><b>Росток</b>: несколько дней.</li><li><b>Стебель</b>: около недели или дольше.</li><li><b>Бутон</b>: около двух недель или дольше.</li><li><b>Цветок</b>: три недели или дольше. Слово выучено.</li></ul><p>Растение растёт от верных ответов в ежедневном повторении. Если вы забыли слово, оно станет меньше, но не больше чем на две стадии. Слова, которые вы знали раньше, отмечены галочкой.</p>',
           'mine',
         ],
         [
