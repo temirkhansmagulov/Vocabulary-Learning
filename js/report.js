@@ -36,27 +36,29 @@ function diaryLines(entries, measure) {
   }
   const width = PAGE_W - 160,
     rows = [];
-  for (const { date, text } of entries) {
+  for (const { date, text, task } of entries) {
     if (rows.length % DIARY_ROWS > DIARY_ROWS - 3) while (rows.length % DIARY_ROWS) rows.push({}); // no date alone at the bottom
     rows.push({ date });
-    for (const paragraph of text.split('\n')) {
+    const paragraphs = [...(task ? [task] : []), ...text.split('\n')];
+    for (const [i, paragraph] of paragraphs.entries()) {
+      const more = task && !i ? { task: true } : {};
       let line = '';
       for (let word of paragraph.split(/\s+/)) {
         while (measure(word) > width) {
           // a word longer than the page is cut
           let n = word.length;
           while (measure(word.slice(0, n)) > width) n--;
-          if (line) rows.push({ line });
+          if (line) rows.push({ line, ...more });
           line = '';
-          rows.push({ line: word.slice(0, n) });
+          rows.push({ line: word.slice(0, n), ...more });
           word = word.slice(n);
         }
         if (line && measure(line + ' ' + word) > width) {
-          rows.push({ line });
+          rows.push({ line, ...more });
           line = word;
         } else line = line ? line + ' ' + word : word;
       }
-      rows.push({ line });
+      rows.push({ line, ...more });
     }
     if (rows.length % DIARY_ROWS) rows.push({});
   }
@@ -65,14 +67,14 @@ function diaryLines(entries, measure) {
   return pages.filter((p) => p.some((r) => r.date || r.line));
 }
 function reportDiary(d, accent, scale, lines, number) {
-  const { canvas, x, M, W, text, heading, footer } = reportSheet(accent, scale);
+  const { canvas, x, M, W, MUT, text, heading, footer } = reportSheet(accent, scale);
   x.fillStyle = accent;
   x.fillRect(0, 0, PAGE_W, 24);
   heading(tr('diary'), M, 86, W);
   lines.forEach((r, i) => {
     const y = 144 + i * DIARY_LINE;
     if (r.date) text(r.date, M, y, 20, { weight: 700, color: accent });
-    else if (r.line) text(r.line, M, y, DIARY_SIZE, { max: W + 4 });
+    else if (r.line) text(r.line, M, y, DIARY_SIZE, { max: W + 4, ...(r.task && { color: MUT }) });
   });
   footer(number);
   return canvas;

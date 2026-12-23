@@ -1758,10 +1758,41 @@ main.wrap {
 .entry .row .quiet {
   padding-inline: 6px;
 }
-.ideas {
+.task {
   display: grid;
   gap: 10px;
-  margin-top: 14px;
+  padding: 10px 14px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+#pg .task details {
+  border-top: 0;
+}
+#pg .task summary {
+  padding: 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--link);
+}
+.tasktext {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.task .notetop {
+  grid-template-columns: 1fr auto;
+}
+.task .kind {
+  place-self: center start;
+}
+.kindpick select {
+  min-height: 48px;
+}
+.asked .tic,
+.asked svg {
+  vertical-align: -3px;
 }
 
 /* courses */
@@ -2158,7 +2189,6 @@ header .icon {
 
 /* What is below the screen is not drawn until it is near, so pages open faster */
 .wr,
-.notecard,
 .preview {
   content-visibility: auto;
   contain-intrinsic-size: auto 86px;

@@ -19,6 +19,7 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | Icons, their colors, drawings of word growth and status | `js/icons.js`; which button has which icon is in `BUTTONS` in `js/app.js`, topic icons are in `data/sets.json`. Emojis are only pictures of words and parts of messages |
 | The PDF report | `js/report.js` |
 | Word lists as a PDF | `js/print.js` |
+| Ideas for the diary | `js/prompts.js` |
 | Courses: checking, updating, linking identical words, storage | `js/courses.js` |
 | Reading CSV, Excel and pasted lists | `js/tables.js` |
 | Reading backups | `js/backup.js` |

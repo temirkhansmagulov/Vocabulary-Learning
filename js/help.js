@@ -79,7 +79,7 @@ const HELP = {
         [
           'diary',
           'The diary',
-          '<p>The diary is for you. Write about your day, a film or your plans, as much and as often as you like. It is not a task, and nobody corrects it.</p><p>No ideas? Tap “Need ideas?” to see a few of your words. When you use a word you have learned, it becomes <b>Active</b>.</p><p>Entries stay on this device. They are in your backup, and in the report only if you tick “Include my diary”.</p>',
+          '<p>The diary is for you. Write about your day, a film or your plans, as much and as often as you like. Nobody corrects it.</p><p>No ideas? Tap “Give me an idea” for a small task: use a few of your words, describe something, write a list, answer a message or imagine a situation. The task is saved together with your note. You can also choose the kind of idea. When you use a word you have learned, it becomes <b>Active</b>.</p><p>Entries stay on this device. They are in your backup, and in the report only if you tick “Include my diary”.</p>',
           'diary',
         ],
       ],
@@ -196,7 +196,7 @@ const HELP = {
         [
           'diary',
           'Дневник',
-          '<p>Дневник только для вас. Пишите о своём дне, о фильме или о планах, сколько и когда хочется. Это не задание, и записи никто не проверяет.</p><p>Не знаете, о чём писать? Нажмите «Нужны идеи?», и появятся несколько ваших слов. Если вы используете выученное слово, оно станет <b>активным</b>.</p><p>Записи хранятся на этом устройстве. Они попадают в резервную копию, а в отчёт только если вы отметите «Добавить дневник».</p>',
+          '<p>Дневник только для вас. Пишите о своём дне, о фильме или о планах, сколько и когда хочется. Записи никто не проверяет.</p><p>Не знаете, о чём писать? Нажмите «Дайте мне идею» и получите маленькое задание: использовать несколько ваших слов, что-то описать, составить список, ответить на сообщение или представить ситуацию. Задание сохранится вместе с записью. Вид идеи можно выбрать. Если вы используете выученное слово, оно станет <b>активным</b>.</p><p>Записи хранятся на этом устройстве. Они попадают в резервную копию, а в отчёт только если вы отметите «Добавить дневник».</p>',
           'diary',
         ],
       ],

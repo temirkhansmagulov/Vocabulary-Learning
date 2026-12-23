@@ -16,6 +16,7 @@ for (const f of [
   'icons',
   'report',
   'print',
+  'prompts',
   'courses',
   'tables',
   'verbs',
@@ -260,6 +261,24 @@ for (const page of diaryPages) {
 const lines = diaryPages.flat().map((r) => r.line || '');
 assert.equal(lines.join(' ').match(/one|two|three/g).length, 900);
 assert.equal(lines.join('').replace(/[^x]/g, '').length, 400);
+
+// ideas for the diary: both languages, no repeats soon, the next kind is a different one
+const ideasNow = run('PROMPTS');
+assert(ideasNow.length > 80);
+assert.equal(new Set(ideasNow.map((p) => p.en)).size, ideasNow.length);
+for (const p of ideasNow) assert(p.en && /[а-я]/i.test(p.ru) && run('PROMPT_ICONS')[p.k], p.en);
+ctx.seenIdeas = [];
+for (let i = 0; i < 300; i++) {
+  const p = run("choosePrompt(['day', 'list', 'words'], seenIdeas)");
+  assert.notEqual(p.k, ctx.seenIdeas.at(-1)?.replace(/\d+$/, ''));
+  ctx.seenIdeas.push(p.id);
+}
+assert.notEqual(run("choosePrompt(['words'], ['words1'])").id, 'words1');
+assert(
+  run("diaryLines([{ date: 'd', text: 'note', task: 'the task' }], (s) => s.length)")[0].some(
+    (r) => r.task && r.line === 'the task',
+  ),
+);
 
 // lists of words for paper: nothing leaves the page or overlaps, every word is there, no heading is alone at the bottom
 ctx.listed = content.words

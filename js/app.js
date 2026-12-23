@@ -537,7 +537,6 @@
     normalSpeed: 'fast',
     practiseAgain: 'again',
     practice: 'goal',
-    needIdeas: 'hint',
     hideQuestion: 'hide',
     exportCsv: 'table',
     copyPrompt: 'copy',
@@ -1389,11 +1388,11 @@
     sayQuestion();
   }
 
-  // ---------- the diary: free writing, not a task. entry: { id: when it was written, t: text, w: started words in it, e: when edited }
-  let ideas = null, // which few words are offered as ideas, null: hidden
+  // ---------- the diary: free writing, not a task. entry: { id: when it was written, t: text, w: started words in it, e: when edited,
+  // q: { k, t } the kind and the text of the idea it answers }. The ideas are in js/prompts.js.
+  let task = get('task', null), // the idea on the page: { id, k, en, ru, w: ids of words }
     editing = null, // id of the entry that is being changed
     shownEntries = 15;
-  const IDEAS = 6;
   // The words last met come first, the ones never used before the others
   const ideaWords = () => learn().sort((a, b) => !!used[a.id] - !!used[b.id] || P[b.id].last - P[a.id].last);
   // A learned word that the learner uses in the diary becomes Active
@@ -1406,18 +1405,56 @@
   }
   const writing = (id, text) =>
     `<textarea id="${id}" rows="6" lang="en" spellcheck="true" aria-label="${tr('diaryText')}" placeholder="${tr('diaryText')}">${esc(text)}</textarea>`;
-  function ideasBox() {
-    const pool = ideaWords();
-    if (!pool.length) return '';
-    if (ideas === null) return `<button type="button" class="quiet" data-a="ideas">${lab('needIdeas')}</button>`;
-    const from = (ideas * IDEAS) % Math.max(IDEAS, Math.ceil(pool.length / IDEAS) * IDEAS);
-    return `<div class="ideas"><p class="mut small">${tr('ideasText')}</p><div class="row">${pool
-      .slice(from, from + IDEAS)
-      .map(sayWord)
-      .join(
-        '',
-      )}</div><div class="row">${pool.length > IDEAS ? `<button type="button" class="quiet" data-a="ideas">${icon('shuffle')} ${tr('otherWords')}</button>` : ''}<button type="button" class="quiet" data-a="hideIdeas">${tr('hide')}</button></div></div>`;
+  const TASK_WORDS = 3;
+  const taskKinds = () => Object.keys(PROMPT_ICONS).filter((k) => k !== 'words' || ideaWords().length >= TASK_WORDS);
+  function newTask() {
+    const kinds = taskKinds(),
+      mine = kinds.includes(opt.taskKind) ? [opt.taskKind] : kinds,
+      p = choosePrompt(mine, opt.tasksSeen);
+    opt.tasksSeen = [...(opt.tasksSeen || []), p.id].slice(-100);
+    put('opt', opt);
+    // words: any three of the twenty that need it most
+    task = {
+      ...p,
+      ...(p.k === 'words' && {
+        w: shuffled(ideaWords().slice(0, 20))
+          .slice(0, TASK_WORDS)
+          .map((c) => c.id),
+      }),
+    };
+    put('task', task);
+    drawTask();
+    if ($('task').getBoundingClientRect().top < 0) $('task').scrollIntoView({ block: 'start' });
   }
+  // The learner sees the translation of a word and has to remember the word. A tap shows it.
+  const hiddenWord = (c) => `<button type="button" class="sw" data-recall="${esc(c.id)}">${esc(c.russian)}</button>`;
+  const taskView = () =>
+    task
+      ? `<div class="task"><div class="notetop">${kind('blue', PROMPT_ICONS[task.k], tr('taskKinds')[task.k])}<button type="button" class="quiet" data-a="dropTask" aria-label="${tr('close')}" title="${tr('close')}">${icon('close')}</button></div><p class="tasktext" lang="en">${esc(task.en)}</p>${
+          task.w
+            ? `<div class="row">${task.w
+                .map((id) => BY.get(id))
+                .filter(Boolean)
+                .map(hiddenWord)
+                .join('')}</div><p class="mut small">${tr('recallHint')}</p>`
+            : ''
+        }<details class="small"><summary>${tr('translation')}</summary><p lang="ru">${esc(task.ru)}</p></details></div>`
+      : '';
+  const taskButtons = () =>
+    `<button type="button" data-a="newTask">${icon('shuffle')} ${tr(task ? 'otherIdea' : 'randomIdea')}</button><label class="small kindpick"><span class="sr">${tr('ideaKind')}</span><select id="taskkind" aria-label="${tr('ideaKind')}">${[['', tr('anyKind')], ...taskKinds().map((k) => [k, tr('taskKinds')[k]])].map(([v, t]) => `<option value="${v}" ${v === (opt.taskKind || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  function drawTask() {
+    $('task').innerHTML = taskView();
+    $('taskbuttons').innerHTML = taskButtons();
+  }
+  // The text of a task as it is saved with the note
+  const taskText = () =>
+    task.en +
+    (task.w
+      ? ` (${task.w
+          .map((id) => BY.get(id)?.word)
+          .filter(Boolean)
+          .join(', ')})`
+      : '');
   const entryDate = (x) =>
     new Date(x.id).toLocaleString(locale(), {
       weekday: 'short',
@@ -1434,13 +1471,13 @@
     const words = (x.w || []).map((id) => BY.get(id)).filter(Boolean);
     const button = (what, name) =>
       `<button class="quiet" data-${what}="${x.id}" aria-label="${tr(name)}" title="${tr(name)}">${icon(name)}</button>`;
-    return `<article class="notecard"><div class="notetop"><p class="mut small">${entryDate(x)}</p>${button('edit', 'edit')}${button('remove', 'remove')}</div><p class="said ${openNotes.has(x.id) ? '' : 'clip'}" lang="en">${esc(x.t)}</p><button class="quiet" data-unfold="${x.id}" hidden>${tr('showMore')}</button>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}</article>`;
+    return `<article class="notecard"><div class="notetop"><p class="mut small">${entryDate(x)}</p>${button('edit', 'edit')}${button('remove', 'remove')}</div>${x.q ? `<p class="small mut asked">${icon(PROMPT_ICONS[x.q.k] || 'hint')} <span lang="en">${esc(x.q.t)}</span></p>` : ''}<p class="said ${openNotes.has(x.id) ? '' : 'clip'}" lang="en">${esc(x.t)}</p><button class="quiet" data-unfold="${x.id}" hidden>${tr('showMore')}</button>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}</article>`;
   }
   const newestFirst = () => [...diary].sort((a, b) => b.id - a.id);
   function diaryPage() {
     const list = newestFirst();
     $('pg').innerHTML =
-      `<section><h2>${tr('diary')}</h2><p class="mut">${tr('diaryNote')}</p><form id="own" class="stack" style="margin-top:14px">${writing('txt', get('draft', ''))}<div class="row between"><button class="pri">${tr('save')}</button></div></form><div id="ideas">${ideasBox()}</div></section><section class="notes">${list.length ? list.slice(0, shownEntries).map(entryView).join('') : `<p class="mut">${tr('diaryEmpty')}</p>`}${list.length > shownEntries ? `<button data-a="moreEntries">${tr('showMore')}</button>` : ''}</section>`;
+      `<section><h2>${tr('diary')}</h2><p class="mut">${tr('diaryNote')}</p><form id="own" class="stack" style="margin-top:14px"><div id="task" aria-live="polite">${taskView()}</div>${writing('txt', get('draft', ''))}<div class="row" id="taskbuttons">${taskButtons()}</div><button class="pri">${tr('save')}</button></form></section><section class="notes">${list.length ? list.slice(0, shownEntries).map(entryView).join('') : `<p class="mut">${tr('diaryEmpty')}</p>`}${list.length > shownEntries ? `<button data-a="moreEntries">${tr('showMore')}</button>` : ''}</section>`;
     // «Show more» only where the text is longer than the card
     for (const p of document.querySelectorAll('.said.clip'))
       p.nextElementSibling.hidden = p.scrollHeight <= p.clientHeight + 2;
@@ -1449,13 +1486,13 @@
     const t = $('txt').value.trim();
     if (!t) return;
     news = [];
-    diary.push({ id: Date.now(), t, w: useWords(t) });
+    diary.push({ id: Date.now(), t, w: useWords(t), ...(task && { q: { k: task.k, t: taskText() } }) });
     if (!save('diary', diary)) {
       diary.pop(); // the text stays in the box, so nothing is lost
       return toast(tr('cantSave'));
     }
     put('draft', '');
-    ideas = null;
+    put('task', (task = null));
     diaryPage();
     toast(news.length ? `🏆 ${news.at(-1)[0]}` : '✅ ' + tr('diarySaved'));
     news = [];
@@ -2473,7 +2510,7 @@
           learn()
             .sort((a, b) => a.word.localeCompare(b.word, 'en'))
             .map((c) => ({ ...item(c), level: c.level, stage: stage(c) })),
-        diary: opt.reportDiary && newestFirst().map((x) => ({ date: entryDate(x), text: x.t })),
+        diary: opt.reportDiary && newestFirst().map((x) => ({ date: entryDate(x), text: x.t, task: x.q?.t })),
         history: historyBars(T() - Math.min(...Object.keys(L).map(Number), T()) < 84 ? 'week' : 'month', 12),
         calendar: calendar(26),
         totals: [
@@ -3629,13 +3666,10 @@
       scrollTo(0, 0);
       if (saved) toast('💾 ' + tr('lessonSaved'));
     },
-    ideas() {
-      ideas = ideas === null ? 0 : ideas + 1;
-      $('ideas').innerHTML = ideasBox();
-    },
-    hideIdeas() {
-      ideas = null;
-      $('ideas').innerHTML = ideasBox();
+    newTask,
+    dropTask() {
+      put('task', (task = null));
+      drawTask();
     },
     stopEditing() {
       const id = editing;
@@ -4004,6 +4038,10 @@
       const text = document.createElement('span');
       text.textContent = BY.get(d.reveal).russian;
       b.replaceWith(text);
+    } else if (d.recall) {
+      const c = BY.get(d.recall);
+      speak(spoken(c));
+      b.outerHTML = sayWord(c);
     } else if (d.edit) {
       editing = +d.edit;
       redraw('#changed');
@@ -4208,6 +4246,10 @@
     } else if (t.id === 'jump') {
       $('r-' + t.value)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       t.value = '';
+    } else if (t.id === 'taskkind') {
+      opt.taskKind = t.value;
+      newTask();
+      $('taskkind').focus({ preventScroll: true });
     } else if (t.id === 'perday') {
       setPerDay(+t.value);
     } else if (t.id === 'formcourse') {
