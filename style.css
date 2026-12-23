@@ -2654,3 +2654,12 @@ main.wrap {
 .strip [data-a="knownSettings"]::first-letter {
   text-transform: uppercase;
 }
+
+/* groups of words to start again */
+#groups {
+  gap: 0;
+  margin-top: 8px;
+}
+#groups .pickrow {
+  padding: 5px 8px;
+}

@@ -107,7 +107,7 @@ const HELP = {
         [
           'undo',
           'Bring things back or start again',
-          '<p>Deleted something by mistake? Tap <b>Undo</b> at once, or open ⚙️ <b>Settings</b>, then <b>Recently deleted</b>. Courses, words and diary entries stay there for 30 days. The app also keeps a copy before you import words or restore a backup.</p><p>You can learn again from the beginning:</p><ul><li><b>one word</b>: on its page</li><li><b>one course</b>: Settings, Manage courses</li><li><b>everything</b>: Start over at the end of Settings. Your courses stay.</li></ul>',
+          '<p>Deleted something by mistake? Tap <b>Undo</b> at once, or open ⚙️ <b>Settings</b>, then <b>Recently deleted</b>. Courses, words and diary entries stay there for 30 days. The app also keeps a copy before you import words or restore a backup.</p><p>You can learn again from the beginning:</p><ul><li><b>one word</b>: on its page</li><li><b>some words</b>, for example only the learned ones: Settings, Start some words again</li><li><b>one course</b>: Settings, Manage courses</li><li><b>everything</b>: Start over at the end of Settings. Your courses stay.</li></ul>',
           'trash',
         ],
         [
@@ -230,7 +230,7 @@ const HELP = {
         [
           'undo',
           'Вернуть удалённое или начать заново',
-          '<p>Удалили что-то случайно? Сразу нажмите «Отменить» или откройте настройки ⚙️, раздел «Недавно удалённое». Курсы, слова и записи дневника хранятся там 30 дней. Ещё приложение сохраняет копию перед импортом слов и перед восстановлением прогресса.</p><p>Начать заново можно:</p><ul><li><b>одно слово</b>: на его странице</li><li><b>один курс</b>: Настройки, Управление курсами</li><li><b>всё</b>: «Начать всё сначала» внизу настроек. Курсы останутся.</li></ul>',
+          '<p>Удалили что-то случайно? Сразу нажмите «Отменить» или откройте настройки ⚙️, раздел «Недавно удалённое». Курсы, слова и записи дневника хранятся там 30 дней. Ещё приложение сохраняет копию перед импортом слов и перед восстановлением прогресса.</p><p>Начать заново можно:</p><ul><li><b>одно слово</b>: на его странице</li><li><b>часть слов</b>, например только выученные: Настройки, «Начать часть слов заново»</li><li><b>один курс</b>: Настройки, Управление курсами</li><li><b>всё</b>: «Начать всё сначала» внизу настроек. Курсы останутся.</li></ul>',
           'trash',
         ],
         [

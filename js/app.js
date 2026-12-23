@@ -408,7 +408,7 @@
   };
 
   // ---------- starting again: some words, or everything
-  async function resetWords(ids, name) {
+  async function resetWords(ids, name, done = tr('isReset')) {
     const all = [...new Set(ids.flatMap(linked))],
       take = (store) => Object.fromEntries(all.filter((id) => store[id]).map((id) => [id, store[id]])),
       data = { p: take(P), begun: take(begun), used: take(used) },
@@ -419,7 +419,7 @@
     put('used', used);
     build();
     redraw('#none');
-    toast(tr('isReset'), key);
+    toast(done, key);
   }
   // A word marked as known by mistake: it joins the learned words as a sprout and is asked tomorrow
   async function learnKnown(id) {
@@ -433,6 +433,44 @@
     put('p', P);
     redraw('#none');
     toast(tr('willLearn'), key);
+  }
+  // Starting again only some of the words, by their plants in «My words»
+  function askResetGroups(stage) {
+    const all = mine(),
+      row = (k) => {
+        const n = all.filter((c) => plantOf(c) === k).length;
+        return n
+          ? `<label class="pickrow"><input type="checkbox" name="group" value="${k}" ${k === stage ? 'checked' : ''}>${plantPic(k)}<span><b>${tr('plants')[k]}</b> <span class="mut small">${tr('wordCount', n)}</span></span></label>`
+          : '';
+      };
+    $('sheetbox').innerHTML = all.length
+      ? `<h2>${tr('resetGroups')}</h2><p>${tr('resetGroupsText')}</p><div class="stack" id="groups">${PLANTS.map(row).join('')}</div><p class="mut small" style="margin-top:12px">${tr('resetGroupsKept', KEEP_DAYS)}</p><div class="row" style="margin-top:14px"><button class="no" id="resetgroups" data-a="resetGroups"></button><button data-a="closeSound">${tr('cancel')}</button></div>`
+      : `<h2>${tr('resetGroups')}</h2><p>${tr('mineEmpty')}</p><div class="row" style="margin-top:14px"><button data-a="closeSound">${tr('close')}</button></div>`;
+    countGroups();
+    if (!$('sheetbox').open) $('sheetbox').showModal();
+  }
+  const groupsPicked = () => [...document.querySelectorAll('#groups input:checked')].map((x) => x.value),
+    wordsPicked = () => mine().filter((c) => groupsPicked().includes(plantOf(c)));
+  function countGroups() {
+    if (!$('resetgroups')) return;
+    const n = wordsPicked().length;
+    $('resetgroups').disabled = !n;
+    $('resetgroups').textContent = n ? tr('resetCount', n) : tr('chooseFirst');
+  }
+  function resetGroups() {
+    const words = wordsPicked(),
+      name = groupsPicked()
+        .map((k) => tr('plants')[k])
+        .join(', ');
+    if (!words.length) return;
+    $('sheetbox').close();
+    mineStage = '';
+    decks.delete('mine');
+    resetWords(
+      words.map((c) => c.id),
+      `${name} (${words.length})`,
+      tr('groupsReset', words.length),
+    );
   }
   function askResetCourse(id) {
     const mine = wordsOf(id).filter((c) => P[c.id]),
@@ -1914,7 +1952,7 @@
     const row = (c) =>
       `<div class="wr my"><button class="wm" data-go="${esc(wordRoute(c))}">${plantPic(plantOf(c), tr('plants')[plantOf(c)])}<span><b lang="en">${esc(c.word)}</b><span>${esc(c.russian)}</span><span class="mut small">${when(c)}</span></span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button></div>`;
     $('pg').innerHTML =
-      `<section>${backLink('progress', tr('progress'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${mineStage === 'known' ? `${tr('plantNotes').known} ${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button>` : tr('plantNotes')[mineStage || 'all']}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
+      `<section>${backLink('progress', tr('progress'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${mineStage === 'known' ? `${tr('plantNotes').known} ${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button>` : tr('plantNotes')[mineStage || 'all']}${mineStage ? ` <button class="quiet inline" data-a="askResetGroups" data-stage="${mineStage}">${tr('resetGroup')}</button>` : ''}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -3603,7 +3641,7 @@
   <section><h2>${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
     .join('')}</div></section>
-  <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askStartOver">${badge('seedling')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
+  <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askResetGroups">${badge('seedling')}<span><b>${tr('resetGroups')}</b><span class="mut small">${tr('resetGroupsShort')}</span></span></button><button class="lrow topic" data-a="askStartOver">${badge('again')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
   }
   function help(id) {
     $('pg').innerHTML =
@@ -4181,6 +4219,8 @@
     getCourse(b) {
       getStarter(b.dataset.id);
     },
+    askResetGroups: (b) => askResetGroups(b.dataset.stage),
+    resetGroups,
     askStartOver,
     startOver,
     async emptyTrash() {
@@ -4509,6 +4549,8 @@
       shownRows = 60;
       decks.delete('all');
       list();
+    } else if (t.name === 'group') {
+      countGroups();
     } else if (t.id === 'minesort') {
       mineSort = t.value;
       shownRows = 60;
