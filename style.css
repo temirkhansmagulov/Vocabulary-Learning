@@ -2686,3 +2686,11 @@ main.wrap {
     bottom: calc(190px + var(--below));
   }
 }
+
+/* what is done today, under the greeting */
+.hi .sofar {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--mut);
+}

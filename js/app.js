@@ -971,7 +971,7 @@
     // A greeting before the first card and after the last one, so it doesn't distract during the lesson
     const hi =
       mode === 'home' && !meeting()
-        ? `<div class="hi"><p>${esc(tr('greeting', new Date().getHours(), opt.name))}</p>${opt.name === undefined ? `<button data-go="settings">${icon('edit')} ${tr('askName')}</button>` : ''}</div>`
+        ? `<div class="hi"><div><p>${esc(tr('greeting', new Date().getHours(), opt.name))}</p>${L[T()]?.n || L[T()]?.r ? `<p class="sofar">${tr('soFar', day().n, day().r)}</p>` : ''}</div>${opt.name === undefined ? `<button data-go="settings">${icon('edit')} ${tr('askName')}</button>` : ''}</div>`
         : '';
     if (!it) {
       if ((mode === 'study' || mode === 'home') && learn().length) {
