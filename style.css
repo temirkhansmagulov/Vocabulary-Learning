@@ -2225,3 +2225,6 @@ header .icon {
     display: none;
   }
 }
+.meter i.none {
+  visibility: hidden;
+}

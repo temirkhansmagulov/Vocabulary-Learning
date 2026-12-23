@@ -133,6 +133,9 @@ for (const [n, size] of [
   assert.equal(new Set(plan.map((x) => x.id + x.back)).size, size);
 }
 
+// less and less time for a word, but never under three seconds
+assert.equal(run('[0, 14, 15, 30, 45, 60, 500].map(speedTime).join()'), '5,5,4.5,4,3.5,3,3');
+
 // diary pages in the report: every line fits, no word is lost, no page is empty
 ctx.entries = [
   { date: 'today', text: 'one two three '.repeat(300) + '\n\nnew paragraph' },

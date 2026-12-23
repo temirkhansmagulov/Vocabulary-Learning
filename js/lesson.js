@@ -12,8 +12,10 @@ const reviewKind = (n, canHear = true) => (n === 1 ? (canHear ? 'listen' : 'type
 const HARD_SIZE = 6;
 const GROUP_SIZE = 3;
 
-// The speed round: seconds for a word, lives, words in a round, and how many started words it needs
-const SPEED = { seconds: 5, lives: 3, words: 30, needs: 20 };
+// The speed round needs some started words. With the timer it goes on until the lives are gone, and the time for a word
+// gets shorter: half a second less after every «step» right answers. Without the timer it has a fixed number of words.
+const SPEED = { seconds: 5, fastest: 3, step: 15, lives: 3, words: 30, needs: 20 };
+const speedTime = (ok) => Math.max(SPEED.fastest, SPEED.seconds - Math.floor(ok / SPEED.step) / 2);
 
 const shuffled = (list, rand = Math.random) =>
   list

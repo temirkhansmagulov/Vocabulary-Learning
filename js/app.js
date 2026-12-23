@@ -1031,8 +1031,13 @@
     nextSpeed();
   }
   function nextSpeed() {
-    const { plan, asked, lives } = speed,
-      it = lives && plan[asked];
+    const { plan, asked, lives, timed } = speed;
+    // With the timer there are always more words, but not the ones that were just asked
+    if (timed && asked >= plan.length) {
+      const last = plan.slice(-SPEED.needs / 4).map((x) => x.id);
+      plan.push(...speedPlan(learn().map((c) => c.id)).filter((x) => !last.includes(x.id)));
+    }
+    const it = lives && plan[asked];
     if (it) {
       const c = BY.get(it.id);
       speed.item = {
@@ -1077,15 +1082,15 @@
         `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>🏆 ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
     else if (speed.over)
       $('st').innerHTML =
-        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p class="big">${tr('testScore', ok, plan.length)}</p><p>${speed.record ? `🏆 <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
+        `<div class="card short">${kind('blue', 'speed', tr('speedRound'))}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `🏆 <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
     else {
       const c = BY.get(it.id),
         n = asked + (it.res ? 0 : 1);
       $('st').innerHTML =
-        `<div class="meter"><span>${tr('of', n, plan.length)}</span><i><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${SPEED.seconds}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div>${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}</div>`;
+        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => drawing(HEART, x > lives ? 'gone' : '')).join('')}</span>${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i ${it.res ? 'hidden' : `style="animation-duration:${speedTime(ok)}s"`}></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}</div>${it.res && !it.res.chosen ? `<p class="bad" role="status">⏰ ${tr('timeOver')}</p>` : ''}</div>`;
       if (it.res) speedTimer = setTimeout(nextSpeed, it.res.ok ? 450 : 1900);
       else if (speed.timed && view === 'today' && !document.hidden)
-        speedTimer = setTimeout(speedAnswer, SPEED.seconds * 1000);
+        speedTimer = setTimeout(speedAnswer, speedTime(ok) * 1000);
       document.querySelector('#st .card').focus({ preventScroll: true });
     }
     wide();
@@ -1171,7 +1176,7 @@
           ? tr('speedNeeds', known, SPEED.needs)
           : opt.speedBest
             ? tr('speedBest', opt.speedBest)
-            : tr('speedNote', SPEED),
+            : tr('speedNote'),
         known < SPEED.needs ? 'off' : '',
       ),
       tough = card(
