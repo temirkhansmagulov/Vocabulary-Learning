@@ -2722,3 +2722,11 @@ main.wrap {
   max-height: 30vh;
   overflow: auto;
 }
+
+.pickrow input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+}
