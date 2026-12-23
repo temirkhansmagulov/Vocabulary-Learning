@@ -2040,3 +2040,14 @@ header .icon {
   width: 46px;
   padding: 0;
 }
+
+.note button:not(.quiet) {
+  background: var(--bg);
+}
+/* a message must not catch the taps meant for what is under it */
+#toast {
+  pointer-events: none;
+}
+#toast button {
+  pointer-events: auto;
+}

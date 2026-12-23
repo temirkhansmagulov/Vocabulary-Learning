@@ -1917,14 +1917,10 @@
       ["ice", "eyes", "ace", "is /ɪz/"],
       ["pull", "pool", "pole", "pale"],
       ["seat", "sit", "set", "sat"],
-      ["A /eɪ/", "E /iː/", "I /aɪ/", "R /ɑːr/"],
-      ["G /dʒiː/", "J /dʒeɪ/", "K /keɪ/", "H /eɪtʃ/"],
-      ["B /biː/", "V /viː/", "P /piː/", "D /diː/"],
-      ["C /siː/", "S /es/", "Z /ziː/", "X /eks/"],
       ["I can drive.", "I can’t drive.", "I could drive.", "I couldn’t drive."],
-      ["He works here.", "He worked here.", "He’ll work here.", "He’d work here."],
-      ["We live in Astana.", "We lived in Astana.", "We’ll live in Astana.", "We’d live in Astana."],
-      ["I need a job.", "I needed a job.", "I’ll need a job.", "I’d need a job."],
+      ["He works here.", "He worked here.", "He’ll work here.", "He can work here."],
+      ["We live in Astana.", "We lived in Astana.", "We’ll live in Astana.", "We love Astana."],
+      ["I need a job.", "I needed a job.", "I’ll need a job.", "I don’t need a job."],
       ["She’s a friend.", "She was a friend.", "She’ll be a friend.", "She has a friend."]
     ],
     "silent": [

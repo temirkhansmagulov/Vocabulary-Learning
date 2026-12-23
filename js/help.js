@@ -27,7 +27,7 @@ const HELP = {
     ],
     [
       'Sounds and pronunciation',
-      '<p><b>Sounds</b> has the alphabet, a chart of all the sounds and pages with the main rules. You do not need to read them in order: look something up when a word surprises you. A few times a week do 10 questions in Practice. Once a month, record yourself on the same topic and compare the recordings.</p><p>No sound? Turn off silent mode on the iPhone, then use <b>Sound check</b> in Settings ⚙️.</p>',
+      '<p><b>Sounds</b> has the alphabet, a chart of all the sounds and pages with the main rules. You do not need to read them in order: look something up when a word surprises you. A few times a week do 10 questions in Practice. Once a month, record yourself on the same topic and compare the recordings.</p><p>If a question in Practice is wrong, tap “Something is wrong here” after your answer. You can choose the right answer or hide the question.</p><p>No sound? Turn off silent mode on the iPhone, then use <b>Sound check</b> in Settings ⚙️.</p>',
     ],
     [
       'The diary',
@@ -81,7 +81,7 @@ const HELP = {
     ],
     [
       'Звуки и произношение',
-      '<p>В разделе «Звуки» есть алфавит, таблица всех звуков и страницы с основными правилами. Читать их по порядку не нужно: заглядывайте, когда слово звучит неожиданно. Несколько раз в неделю отвечайте на 10 вопросов в тренировке. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Нет звука? Отключите беззвучный режим на iPhone и откройте «Проверка звука» в настройках ⚙️.</p>',
+      '<p>В разделе «Звуки» есть алфавит, таблица всех звуков и страницы с основными правилами. Читать их по порядку не нужно: заглядывайте, когда слово звучит неожиданно. Несколько раз в неделю отвечайте на 10 вопросов в тренировке. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Если в вопросе тренировки ошибка, после ответа нажмите «Здесь ошибка». Можно выбрать правильный ответ или скрыть вопрос.</p><p>Нет звука? Отключите беззвучный режим на iPhone и откройте «Проверка звука» в настройках ⚙️.</p>',
     ],
     [
       'Дневник',

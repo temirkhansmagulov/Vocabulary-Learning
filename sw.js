@@ -1,23 +1,23 @@
 // Keeps the whole app on the device, so it works without the internet. scripts/build.py writes VERSION and FILES.
 // A new version is loaded in the background and is used the next time the app is opened.
-const VERSION = '6638951f';
+const VERSION = '368bddc5';
 const FILES = [
-  'index.html?v=106640bb',
-  'content.json?v=2e0ab3bf',
-  'style.css?v=8b99a76c',
+  'index.html?v=f9cf615d',
+  'content.json?v=e4022469',
+  'style.css?v=d50a4375',
   'js/memory.js?v=bc929750',
-  'js/storage.js?v=9c4931e5',
-  'js/i18n.js?v=e3c727a2',
+  'js/storage.js?v=31718198',
+  'js/i18n.js?v=eac3179b',
   'js/answers.js?v=9680f261',
   'js/icons.js?v=05745b77',
   'js/lesson.js?v=2b6940c6',
   'js/database.js?v=eb3abaeb',
   'js/courses.js?v=004cd3f6',
   'js/tables.js?v=699597ef',
-  'js/help.js?v=6a80c3b1',
+  'js/help.js?v=6a23ebd3',
   'js/report.js?v=33d66a9e',
   'js/backup.js?v=1dde667f',
-  'js/app.js?v=460abd85',
+  'js/app.js?v=9cee0116',
 ];
 const CACHE = 'english-words-' + VERSION;
 const HOME = new URL('./', self.location).href;

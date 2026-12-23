@@ -38,6 +38,7 @@
     names = get('names', {});
     share();
     drills = get('drills', []);
+    fixes = get('fixes', {});
   }
   const mixd = (w) => {
     let h = 7;
@@ -169,6 +170,7 @@
     undo = null,
     deck = null,
     drills = [],
+    fixes = {}, // corrected questions of the sound practice
     drill = null,
     slow = false;
   const learn = () => WORDS.filter((c) => P[c.id] && leads(c)),
@@ -418,11 +420,14 @@
     speechSynthesis.getVoices();
   } catch {}
   const plain = (c) => c.example.replace(/[\[\]]/g, '');
+  // A voice can't know which «live» or «read» is meant, but it reads «to live» the right way
+  const spoken = (c) =>
+    (c.pos === 'v' && /^(live|read|close|use|refuse|excuse|house|record)$/.test(c.word) ? 'to ' : '') + c.word;
   // One round button: the first tap plays at normal speed, the next one slowly, then normally again.
   // The icon shows which one the next tap will be. A new card starts from the beginning.
   const player = (text, size = '') =>
       `<button class="play ${size}" data-say="${esc(text)}" data-turn="normal" aria-label="${tr('listen')}">${icon('sound')}</button>`,
-    speaker = (c) => player(c.word),
+    speaker = (c) => player(spoken(c)),
     sentence = (c) => `<div class="heard">${player(plain(c), 'mini')}<p class="sent" lang="en">${cz(c, 1)}</p></div>`;
   function turnPlayer(b) {
     const next = b.dataset.turn === 'normal' ? 'slow' : 'normal';
@@ -453,6 +458,7 @@
     practiseAgain: 'again',
     practice: 'goal',
     needIdeas: 'hint',
+    hideQuestion: 'hide',
     exportCsv: 'table',
     copyPrompt: 'copy',
     fillAi: 'copy',
@@ -811,7 +817,7 @@
   function sayQuestion() {
     const it = lesson?.item;
     if (it && view === 'today' && !it.res && ['meet', 'meaning', 'hear'].includes(it.k) && canHear())
-      speak(BY.get(it.id).word);
+      speak(spoken(BY.get(it.id)));
   }
   function nextQuestion() {
     clearTimeout(lessonTimer);
@@ -863,7 +869,7 @@
     today();
     const word = BY.get(it.id).word,
       sound = canHear() && it.k !== 'hear';
-    if (sound) speak(word);
+    if (sound) speak(spoken(BY.get(it.id)));
     if (ok && !info.stay) lessonTimer = setTimeout(nextQuestion, (sound ? 1200 : 900) + word.length * 40);
   }
   // Notes about reading are on the card itself, the others behind «More»
@@ -898,7 +904,7 @@
       `${kind('blue', 'think', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, 'ru')}${dontKnow(it)}</div>`,
     hear: (c, it) =>
       canHear()
-        ? `${kind('blue', 'sounds', tr('listenChoose'))}<div class="hearit">${player(c.word, 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
+        ? `${kind('blue', 'sounds', tr('listenChoose'))}<div class="hearit">${player(spoken(c), 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
         : `${kind('blue', 'think', tr('chooseWord'))}${asks(c)}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${dontKnow(it)}</div>`,
     build: (c, it) =>
       `${kind('blue', 'build', tr('buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${x}</button>`).join('')}</div>${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
@@ -1143,7 +1149,7 @@
     return `<div class="picks">${rev}${fresh}${speedy}${tough}</div><button class="goalline" data-go="goals">${icon('goal')} ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
   }
   const sayWord = (c) =>
-    `<button class="sw" data-say="${esc(c.word)}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk">${icon('sound')}</span></button>`;
+    `<button class="sw" data-say="${esc(spoken(c))}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk">${icon('sound')}</span></button>`;
   function answer(a) {
     const it = lesson?.item || q[0],
       c = BY.get(it.id),
@@ -1324,7 +1330,7 @@
   const wordRow = (c) =>
     chosen
       ? `<button class="wr pick" role="checkbox" aria-checked="${chosen.has(c.id)}" data-mark="${esc(c.id)}">${box(chosen.has(c.id))}<span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b></span><span class="mut small">${esc(c.russian)}</span></button>`
-      : `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(c.word)}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
+      : `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
   const selectButton = () => `<button data-a="select" aria-pressed="${!!chosen}">${lab('select')}</button>`,
     pickBar = () =>
       chosen
@@ -1560,9 +1566,12 @@
   };
   // Words with the same sound but another spelling, for dictation
   const SAME =
-    'meat meet|sun son|sea see|week weak|right write|four for|hour our|no know|buy by bye|eye i|two too to|one won|hear here|wear where|there their|piece peace|mail male|road rode|sale sail|eight ate|whole hole|break brake|wait weight|flour flower|red read|new knew|blue blew|wood would|threw through|bear bare|pair pear|fair fare|plane plain|steal steel|tail tale|nose knows|cell sell|cent sent|check cheque|great grate|wine whine|weather whether|board bored|higher hire|allowed aloud|guest guessed|past passed|missed mist'
+    'meat meet|sun son|sea see|week weak|right write|four for|hour our|no know|buy by bye|eye i|two too to|one won|hear here|wear where|there their|piece peace|mail male|road rode|sale sail|eight ate|whole hole|break brake|wait weight|flour flower|red read|new knew|blue blew|wood would|threw through|bear bare|pair pear|fair fare|plane plain|steal steel|tail tale|nose knows|cell sell|cent sent|check cheque|great grate|wine whine|weather whether|board bored|higher hire|allowed aloud|guest guessed|past passed|missed mist|beach beech|stairs stares|choose chews|bread bred|side sighed|course coarse|main mane|real reel|lesson lessen|heart hart|horse hoarse|rain reign rein|morning mourning|world whirled|shoe shoo|story storey|birth berth|border boarder|aunt ant|marry merry|scene seen|cash cache|find fined|hold holed|need knead|high hi|finish finnish|warn worn|sweet suite|night knight|favorite favourite|neighbor neighbour|neighborhood neighbourhood|theater theatre|program programme|behavior behaviour|realize realise|apologize apologise|fair fare|rude rood|tonight tonite|bear bare|write rite'
       .split('|')
       .map((x) => x.split(' '));
+  // These are read in two ways, so a voice may say the other one
+  const TWO_SOUNDS =
+    /^(read|live|close|wind|use|lead|tear|minute|desert|refuse|excuse|house|separate|perfect|invite|graduate)$/;
   // Stress in these depends on the meaning
   const TWO_STRESSES =
     /^(address|conduct|contract|decrease|export|import|increase|object|permit|present|produce|progress|project|protest|record|refund|research|transport|update|upset)$/;
@@ -1571,19 +1580,38 @@
       at = ipa.indexOf('ˈ');
     return at < 0 ? null : [count(ipa), count(ipa.slice(0, at)) + 1];
   };
+  // What the learner has corrected: { [question]: { hide: 1 } or { right: text of the answer } or { also: typed answer } }.
+  // The questions themselves stay as they are, so everything can be undone.
+  function correct(items) {
+    return items.filter((x) => {
+      const fix = fixes[x.key];
+      if (!fix) return true;
+      if (fix.hide) return false;
+      if (fix.also) x.also2 = fix.also;
+      if (fix.right) {
+        x.right = x.options.findIndex((o) => o[0] === fix.right);
+        delete x.why;
+      }
+      return x.right !== -1;
+    });
+  }
   function questions(mode) {
     const { spelling, rhymes, hear, silent } = SOUNDS.practice,
       twice = groupBy([...RESERVE.values()], (c) => c.word.toLowerCase()),
       single = [...RESERVE.values()].filter(
-        (c) => /^[a-z]{4,}$/.test(c.word) && twice.get(c.word).length === 1 && !TWO_STRESSES.test(c.word),
+        (c) =>
+          /^[a-z]{4,}$/.test(c.word) &&
+          twice.get(c.word).length === 1 &&
+          !TWO_STRESSES.test(c.word) &&
+          !TWO_SOUNDS.test(c.word),
       ),
       known = single.filter((c) => P[c.id]),
       bank = known.length >= 40 ? known : single.filter((c) => ['A1', 'A2'].includes(c.level)),
       one = (a) => a[Math.floor(Math.random() * a.length)];
     // options: [word, transcription]; right: its number after mixing
-    const ask = (q, options, right, more = {}) => {
+    const ask = (key, q, options, right, more = {}) => {
       const o = mixed(options);
-      return { q, options: o, right: o.indexOf(right), ...more };
+      return { key, q, options: o, right: o.indexOf(right), ...more };
     };
     // Every maker gets the number of questions needed, so nothing is made only to be thrown away
     const sample = (a, count) => mixed(a).slice(0, count);
@@ -1594,19 +1622,26 @@
           const main = one(s.groups.filter((g) => g.words.length >= 3)),
             other = one(s.groups.filter((g) => g !== main)),
             w = one(other.words);
-          return ask(tr(s.end ? 'askEnding' : 'askSpelling', s.letters), [...mixed(main.words).slice(0, 3), w], w, {
-            why: tr('whySpelling', other.sound, main.sound),
-            page: s.page,
-          });
+          return ask(
+            `spelling:${s.letters}:${w[0]}`,
+            tr(s.end ? 'askEnding' : 'askSpelling', s.letters),
+            [...mixed(main.words).slice(0, 3), w],
+            w,
+            {
+              why: tr('whySpelling', other.sound, main.sound),
+              page: s.page,
+            },
+          );
         }),
       rhyme: (count) =>
         sample(rhymes, count).map(([w, right, ...wrong]) =>
-          ask(tr('askRhyme', `<b lang="en">${w[0]}</b>`), [right, ...wrong], right, { also: w }),
+          ask('rhyme:' + w[0], tr('askRhyme', `<b lang="en">${w[0]}</b>`), [right, ...wrong], right, { also: w }),
         ),
       silent: (count) =>
         sample(silent, count).map(([w, right]) => {
           const a = [...new Set(w.replace(/[aeiou]/g, ''))].map((x) => [x]);
           return ask(
+            'silent:' + w,
             tr('askSilent', `<b lang="en">${w}</b>`),
             a,
             a.find((x) => x[0] === right),
@@ -1630,6 +1665,7 @@
               .map((x) => x[1]),
             right = [c.word, c.ipa];
           return ask(
+            'ipa:' + c.word,
             tr('askIpa', `<b class="nb">/${esc(c.ipa)}/</b>`),
             [
               right,
@@ -1651,7 +1687,7 @@
             rest = mixed(same.filter((x) => x.s[1] === place)).slice(0, 3);
           return rest.length < 3
             ? null
-            : ask(tr('askStress'), [w.w, ...rest.map((x) => x.w)], w.w, {
+            : ask('stress:' + w.w[0], tr('askStress'), [w.w, ...rest.map((x) => x.w)], w.w, {
                 why: tr('whyStress', w.s[1], place),
                 page: 'stress',
               });
@@ -1660,10 +1696,16 @@
       hear: (count) =>
         sample(hear, count).map((a) => {
           const w = one(a);
-          return ask(tr('askHear'), a, w, { say: w });
+          return ask('hear:' + w[0], tr('askHear'), a, w, { say: w });
         }),
       write: (count) =>
-        sample(bank, count).map((c) => ({ q: tr('askWrite'), write: true, say: [c.word, c.ipa], options: [] })),
+        sample(bank, count).map((c) => ({
+          key: 'write:' + c.word,
+          q: tr('askWrite'),
+          write: true,
+          say: [c.word, c.ipa],
+          options: [],
+        })),
     };
     const plan = {
       all: { spelling: 3, hear: 2, write: 1, rhyme: 1, silent: 1, ipa: 1, stress: 1 },
@@ -1671,7 +1713,8 @@
       read: { spelling: 5, rhyme: 2, silent: 1, ipa: 2 },
       stress: { stress: 10 },
     }[mode];
-    return mixed(Object.entries(plan).flatMap(([k, n]) => make[k](n).slice(0, n)));
+    const more = Object.keys(fixes).length; // some may drop out
+    return mixed(Object.entries(plan).flatMap(([k, n]) => correct(make[k](n + more)).slice(0, n)));
   }
   function practicePage() {
     $('pg').innerHTML = `<section>${backLink('sounds', tr('sounds'))}<div id="drill">${drillView()}</div></section>`;
@@ -1685,7 +1728,9 @@
           ([k, sign]) =>
             `<button class="lrow topic" data-drill="${k}">${badge(sign)}<span><b>${tr('modeNames')[k]}</b><span class="mut small">${tr('modeNotes')[k]}</span></span></button>`,
         )
-        .join('')}</div>`;
+        .join(
+          '',
+        )}</div>${Object.keys(fixes).length ? `<p class="mut small" style="margin-top:14px">${tr('fixedCount', Object.keys(fixes).length)} <button class="quiet" data-a="dropFixes">${tr('dropFixes')}</button></p>` : ''}`;
     const { items, i, ok, picked } = drill,
       total = items.length;
     if (i >= total) {
@@ -1712,11 +1757,51 @@
         : '';
     return `<div class="meter" style="color:inherit"><span>${tr('of', i + 1, total)}</span>${progressBar(i + 1, total)}<button class="quiet" data-a="endDrill" aria-label="${tr('leave')}">${icon('close')} ${tr('endPractice')}</button></div><div class="qz"><p class="q">${x.q}</p>${play}${options ? `<div class="opts two">${options}</div>` : ''}${answer}${
       done
-        ? `<div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}<div class="row"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>`
+        ? `<div class="verdict v${good ? 3 : 1}" role="status"><b>${good ? '✅ ' + tr('right') : '❌ ' + tr('wrongPick')}</b>${x.why ? ` ${x.why}` : ''}${x.write ? ` <span lang="en">${esc(x.say[0])}</span> ${ipaOf(x.say)}` : ''}${x.typed && !good ? `<br><span class="mut">${tr('youWrote', esc(x.typed))}</span>` : ''}</div>${x.also ? `<div class="row">${wordButton(x.also)}</div>` : ''}<div class="row"><button class="pri" data-a="drillNext">${tr(i + 1 < total ? 'next' : 'showResult')}${ARROW}</button>${x.page ? `<button class="quiet" data-go="sounds/${x.page}">${tr('seeRule')}</button>` : ''}</div>${fixBox(x)}`
         : x.say
           ? ''
           : `<p class="tip">${tr('sayFirst')}</p>`
     }</div>`;
+  }
+  // Under an answered question: it can be corrected or hidden
+  const fixBox = (x) =>
+    !drill.fixing
+      ? `<button class="quiet" style="justify-self:start" data-a="fixing">${tr('isWrong')}</button>`
+      : `<div class="note">${x.write && drill.picked === 'right' ? '' : `<p><b>${tr(x.write ? 'fixWrite' : 'fixChoose')}</b></p>`}<div class="row" lang="en">${
+          x.write
+            ? x.typed && drill.picked === 'wrong'
+              ? `<button data-right="${esc(x.typed)}">${tr('fixYes', esc(x.typed))}</button>`
+              : ''
+            : x.options
+                .filter((o, n) => n !== x.right)
+                .map((o) => `<button data-right="${esc(o[0])}">${written(o[0])}</button>`)
+                .join('')
+        }</div><div class="row"><button data-a="hideQuestion">${lab('hideQuestion')}</button><button class="quiet" data-a="fixing">${tr('cancel')}</button></div></div>`;
+  // fix: see correct(), null brings the question back as it was
+  function saveFix(key, fix) {
+    const before = fixes[key];
+    fixes = { ...fixes, [key]: fix };
+    if (!fix) delete fixes[key];
+    put('fixes', fixes);
+    return before;
+  }
+  function fixRight(text) {
+    const x = drill.items[drill.i];
+    if (x.write) saveFix(x.key, { also: text });
+    else {
+      saveFix(x.key, { right: text });
+      x.right = x.options.findIndex((o) => o[0] === text);
+      delete x.why;
+    }
+    // this answer is counted again
+    const good = x.write || drill.picked === x.right;
+    if (good && x.miss) drill.ok++;
+    if (!good && !x.miss) drill.ok--;
+    x.miss = !good;
+    if (x.write) drill.picked = 'right';
+    drill.fixing = false;
+    drawDrill('[data-a="drillNext"]');
+    toast('✅ ' + tr('fixSaved'));
   }
   function drawDrill(focus) {
     $('drill').innerHTML = drillView();
@@ -1751,7 +1836,11 @@
       w = cleanTyped(x.say[0]);
     if (!hasLetters(typed)) return;
     x.typed = typed.trim();
-    pick(a === w || SAME.some((g) => g.includes(a) && g.includes(w)) ? 'right' : 'wrong');
+    pick(
+      a === w || SAME.some((g) => g.includes(a) && g.includes(w)) || (x.also2 && a === cleanTyped(x.also2))
+        ? 'right'
+        : 'wrong',
+    );
   }
   function stats() {
     const t = T();
@@ -1988,7 +2077,7 @@
       'log',
       more(d.log || {}, L, (x) => x.r + x.n),
     );
-    for (const k of ['used', 'checked', 'miles', 'names']) put(k, { ...d[k], ...now[k] });
+    for (const k of ['used', 'checked', 'miles', 'names', 'fixes']) put(k, { ...d[k], ...now[k] });
     put('apart', [...new Set([...(d.apart || []), ...apart])]);
     // Diary entries from both places; of two versions of one entry the later edited stays
     const entries = new Map();
@@ -3113,7 +3202,23 @@
       scrollTo(0, y);
       document.querySelector('[data-a="slowSounds"]')?.focus({ preventScroll: true });
     },
+    fixing() {
+      drill.fixing = !drill.fixing;
+      drawDrill();
+    },
+    hideQuestion() {
+      saveFix(drill.items[drill.i].key, { hide: 1 });
+      toast('✅ ' + tr('fixHidden'));
+      act.drillNext();
+    },
+    dropFixes() {
+      fixes = {};
+      put('fixes', fixes);
+      drawDrill();
+      toast('✅ ' + tr('isBack'));
+    },
     drillNext() {
+      drill.fixing = false;
       drill.i++;
       drill.picked = null;
       const end = drill.i >= drill.items.length;
@@ -3374,6 +3479,7 @@
         .catch(() => {})
         .then(() => redraw('#none'));
     else if (d.fix) fixWord(+d.fix);
+    else if (d.right) fixRight(d.right);
     else if (d.leaveout) leaveOut(+d.leaveout);
     else if (d.csv) exportCsv(d.csv);
     else if (d.fillcourse) fillCourse(d.fillcourse);

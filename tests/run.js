@@ -389,6 +389,10 @@ for (const name of [...wanted, ...content.sets.map((s) => s.icon), ...content.so
   assert.ok(run(`Object.hasOwn(ICONS, '${name}')`), 'no icon ' + name);
 assert.ok(run('Object.keys(TOPIC_ICONS).every((k) => ICONS[k])'));
 
+// the verb «live» is not the adjective, and single letters are not practised: a voice may read them as words
+assert.equal(content.words.find((w) => w.id === 'live').ipa, 'lɪv');
+assert.ok(content.sounds.practice.hear.every((g) => g.length === 4 && g.every(([w]) => w.length > 1)));
+
 // offline: sw.js keeps every file that the page asks for
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
   worker = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'),
