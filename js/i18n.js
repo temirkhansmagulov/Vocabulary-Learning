@@ -626,8 +626,6 @@ const TEXT = {
     more: 'More about this word',
 
     // sounds
-    soundsTitle: 'Pronunciation',
-    soundsText: 'Look up a sound or a rule when you need it. The practice mixes everything.',
     rules: 'Sounds and rules',
     alphabet: 'Alphabet',
     alphabetNote: 'A to Z, the names of the letters',
@@ -650,7 +648,6 @@ const TEXT = {
     chooseRule: 'All rules on this page',
     close: 'Close',
     practice: 'Practice',
-    practiceNote: '10 mixed questions',
     practiceText: 'Each round has 10 new questions. You see the explanation after each answer.',
     modeNames: { all: 'Mixed', listen: 'Listening', read: 'Reading', stress: 'Word stress' },
     modeNotes: {
@@ -1365,8 +1362,6 @@ Difficult words: ${r.hard || 'none'}`,
     startWith: (english) => (english ? 'Сначала английский' : 'Сначала русский'),
     more: 'Подробнее',
 
-    soundsTitle: 'Произношение',
-    soundsText: 'Здесь можно посмотреть любой звук или правило. В тренировке всё вперемешку.',
     rules: 'Звуки и правила',
     alphabet: 'Алфавит',
     alphabetNote: 'От A до Z, названия букв',
@@ -1389,7 +1384,6 @@ Difficult words: ${r.hard || 'none'}`,
     chooseRule: 'Все правила на этой странице',
     close: 'Закрыть',
     practice: 'Тренировка',
-    practiceNote: '10 вопросов вперемешку',
     practiceText: 'В каждой тренировке 10 новых вопросов. После ответа вы увидите объяснение.',
     modeNames: { all: 'Всё вперемешку', listen: 'На слух', read: 'Чтение', stress: 'Ударение' },
     modeNotes: {

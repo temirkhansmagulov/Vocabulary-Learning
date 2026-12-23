@@ -2117,10 +2117,13 @@
     if (id === 'alphabet') return alphabetPage();
     if (id === 'chart') return chartPage();
     if (id) return rulesPage(soundPage(id));
+    closeDrill();
+    const mode = ([k, sign]) =>
+      `<button class="tile" data-drill="${k}">${badge(sign)}<b>${tr('modeNames')[k]}</b><span class="mut small">${tr('modeNotes')[k]}</span></button>`;
     const row = (route, sign, name, note) =>
       `<button class="tile" data-go="sounds/${route}">${badge(sign)}<b>${esc(name)}</b><span class="mut small">${esc(note)}</span></button>`;
     $('pg').innerHTML =
-      `<section><h2>${tr('soundsTitle')}</h2><p class="mut">${tr('soundsText')}</p><button class="pri wide" style="margin-top:16px" data-go="sounds/practice">${lab('practice')}${ARROW}<small>${tr('practiceNote')}</small></button></section><section><h2>${tr('rules')}</h2><div class="tiles pairs">${row('alphabet', 'alphabet', tr('alphabet'), tr('alphabetNote'))}${row('chart', 'chart', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div><p style="margin-top:14px"><button class="quiet" data-a="soundHelp">${icon('mute')} ${tr('noSound')}</button></p></section>`;
+      `<section><h2>${tr('practice')}</h2><p class="mut" style="margin-bottom:14px">${tr('practiceText')}</p><div class="tiles pairs">${Object.entries(MODES).map(mode).join('')}</div>${Object.keys(fixes).length ? `<p class="mut small" style="margin-top:14px">${tr('fixedCount', Object.keys(fixes).length)} <button class="quiet" data-a="dropFixes">${tr('dropFixes')}</button></p>` : ''}</section><section><h2>${tr('rules')}</h2><div class="tiles pairs">${row('alphabet', 'alphabet', tr('alphabet'), tr('alphabetNote'))}${row('chart', 'chart', tr('chart'), tr('chartNote', allSounds().length))}${SOUNDS.pages.map((p) => row(p.id, p.icon, text(p.name), text(p.text))).join('')}</div><p style="margin-top:14px"><button class="quiet" data-a="soundHelp">${icon('mute')} ${tr('noSound')}</button></p></section>`;
   }
   function alphabetPage() {
     const { letters, confused } = SOUNDS.alphabet;
@@ -2330,21 +2333,12 @@
     const more = Object.keys(fixes).length; // some may drop out
     return mixed(Object.entries(plan).flatMap(([k, n]) => correct(make[k](n + more)).slice(0, n)));
   }
+  // The questions. The kinds of practice are on the page of sounds.
   function practicePage() {
-    $('pg').innerHTML = `<section>${backLink('sounds', tr('sounds'))}<div id="drill">${drillView()}</div></section>`;
+    if (!drill) return go('sounds', true);
+    $('pg').innerHTML = `<section><div id="drill">${drillView()}</div></section>`;
   }
   function drillView() {
-    if (!drill)
-      return `<h2>${tr('practice')}</h2><p class="mut" style="margin-bottom:14px">${tr('practiceText')}</p><div class="tiles pairs">${Object.entries(
-        MODES,
-      )
-        .map(
-          ([k, sign]) =>
-            `<button class="tile" data-drill="${k}">${badge(sign)}<b>${tr('modeNames')[k]}</b><span class="mut small">${tr('modeNotes')[k]}</span></button>`,
-        )
-        .join(
-          '',
-        )}</div>${Object.keys(fixes).length ? `<p class="mut small" style="margin-top:14px">${tr('fixedCount', Object.keys(fixes).length)} <button class="quiet" data-a="dropFixes">${tr('dropFixes')}</button></p>` : ''}`;
     const { items, i, ok, picked } = drill,
       total = items.length;
     if (i >= total) {
@@ -2428,8 +2422,14 @@
     drills = [...drills, { d: T(), ok: drill.ok, of: answered }].slice(-200);
     put('drills', drills);
   }
+  // Stopped in the middle: the questions already answered still count
+  function closeDrill() {
+    if (drill && drill.i < drill.items.length) saveDrill(drill.i + (drill.picked === null ? 0 : 1));
+    drill = null;
+  }
   function startDrill(mode) {
     drill = { mode, items: questions(mode), i: 0, ok: 0, picked: null };
+    if (view !== 'sounds/practice') go('sounds/practice');
     drawDrill('.play, #heard');
     scrollTo(0, 0);
     sayItem();
@@ -4040,7 +4040,7 @@
     dropFixes() {
       fixes = {};
       put('fixes', fixes);
-      drawDrill();
+      redraw('#none');
       toast('✅ ' + tr('isBack'));
     },
     drillNext() {
@@ -4057,12 +4057,9 @@
       sayItem();
     },
     endDrill() {
-      // Stopped in the middle: the questions already answered still count
-      if (drill.i < drill.items.length) saveDrill(drill.i + (drill.picked === null ? 0 : 1));
-      drill = null;
+      closeDrill();
       hush();
-      drawDrill('[data-drill]');
-      scrollTo(0, 0);
+      act.up({ dataset: { parent: 'sounds' } });
     },
     soundHelp() {
       go('settings');

@@ -2694,3 +2694,8 @@ main.wrap {
   font-weight: 400;
   color: var(--mut);
 }
+
+/* in pairs of tiles the notes are right under the names */
+.pairs .tile .mut {
+  margin-top: 0;
+}
