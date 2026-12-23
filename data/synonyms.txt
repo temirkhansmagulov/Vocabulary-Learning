@@ -284,3 +284,88 @@ intention, plan
 shade, shadow
 string, rope
 pile, bunch
+around, about
+due to, because of
+regardless of, despite
+particularly, especially, specifically
+anyway, still
+entirely, completely, fully, absolutely
+largely, mostly, mainly, primarily
+significantly, considerably, greatly
+merely, only, just
+truly, really
+typically, usually, normally
+ultimately, finally, eventually
+furthermore, moreover, also
+consequently, therefore, thus, as a result
+subsequently, later, then
+house, home, building
+object, thing, item
+author, writer
+coach, trainer
+rival, opponent, competitor, enemy
+supporter, fan
+pupil, student
+athlete, sportsman
+harm, damage
+land, ground, soil
+global, international, worldwide
+district, area, region
+initial, first, primary, main
+subsequent, next, following
+concern, worry
+comfort, relief
+victory, success
+aggressive, violent
+view, opinion, viewpoint
+concept, idea, notion
+argument, quarrel, fight, debate
+anticipate, expect
+resolve, solve, settle
+evaluate, assess, judge, estimate
+error, mistake
+mathematics, math
+examination, exam, test
+firm, company, enterprise, corporation, business
+manufacturer, producer, maker
+buyer, customer, consumer
+fund, foundation
+trade, business
+purchase, buy
+wage, salary, pay
+expense, cost
+revenue, income, profit
+profession, job, occupation
+strategy, plan
+requirement, demand
+recruit, hire
+supply, provide
+technique, method, way
+manufacture, produce, make
+film, movie
+contest, competition, championship, tournament
+award, prize
+image, picture, photograph, photo
+theme, topic, subject
+council, committee
+elect, choose
+justice, fairness
+regulation, rule, law
+jail, prison
+threat, danger
+security, safety, protection, defense
+battle, war, fight
+aid, help
+survey, poll
+incident, accident, event
+massive, vast, huge, enormous, giant
+sufficient, adequate, enough
+severe, serious, intense
+crucial, vital, essential, necessary, important
+precise, exact, accurate
+clear, obvious, apparent, visible
+quick, fast, rapid
+stable, steady
+tale, story
+fortune, luck
+mind, brain
