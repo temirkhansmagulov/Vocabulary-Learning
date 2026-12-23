@@ -2452,3 +2452,23 @@ header .icon {
 main.wrap {
   overflow-x: clip;
 }
+
+/* the speed round: the card is at the bottom, so the answers are under the thumb and stay in one place */
+@media (max-width: 719px) {
+  .inlesson #stage:has(.card.speed) {
+    display: grid;
+    padding-bottom: 16px;
+  }
+  #stage:has(.card.speed) .wrap {
+    display: grid;
+    width: 100%;
+    margin: 0;
+  }
+  #stage:has(.card.speed) #st {
+    display: flex;
+    flex-direction: column;
+  }
+  #st > .card.speed {
+    margin-block: auto 0;
+  }
+}
