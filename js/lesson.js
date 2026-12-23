@@ -74,13 +74,11 @@ const sameSound = (a, b) => !!a.ipa && a.ipa === b.ipa;
 // The right card and three others in random order. score: how good a card is as a wrong option
 function withWrong(card, words, synonyms, score, rand) {
   const wrong = [];
-  const list = words
-    .filter((x) => !tooClose(card, x, synonyms))
-    .map((x) => [score(x) + rand(), x])
-    .sort((a, b) => b[0] - a[0]);
+  // the best ones come first, so only a few of them have to be compared
+  const list = words.map((x) => [score(x) + rand(), x]).sort((a, b) => b[0] - a[0]);
   for (const [, x] of list) {
     if (wrong.length === 3) break;
-    if (!wrong.some((w) => tooClose(w, x) || sameSound(w, x))) wrong.push(x);
+    if (!tooClose(card, x, synonyms) && !wrong.some((w) => tooClose(w, x) || sameSound(w, x))) wrong.push(x);
   }
   return shuffled([card, ...wrong], rand).map((x) => x.id);
 }

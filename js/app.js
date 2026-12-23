@@ -582,7 +582,8 @@
     exampled = (c) =>
       c.example ? `<div>${sentence(c)}${c.exampleRu ? `<p class="mut under">${esc(c.exampleRu)}</p>` : ''}</div>` : '';
   const pic = (c) => (c.picture ? `<div class="pic" aria-hidden="true">${c.picture}</div>` : ''),
-    headword = (c) => `<div class="headword"><p class="big" lang="en">${esc(c.word)}</p>${speaker(c)}</div>`,
+    headword = (c) =>
+      `<div class="headword"><p class="big${/\S{10}/.test(c.word) ? ' long' : ''}" lang="en">${esc(c.word)}</p>${speaker(c)}</div>`,
     en = (c) => `<div>${headword(c)}<p class="ipa" lang="en">${ipaPos(c)}</p></div>`;
   const cz = (c, open) =>
     esc(c.example).replace(/\[(.+?)\]/, (_, w) =>

@@ -315,6 +315,9 @@ header :focus-visible {
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+.big.long {
+  font-size: clamp(24px, 7vw, 48px);
+}
 .ipa {
   font-size: 20px;
   color: var(--mut);
