@@ -369,3 +369,168 @@ stable, steady
 tale, story
 fortune, luck
 mind, brain
+case, example, situation
+form, shape
+process, procedure
+value, price, cost
+position, place, location, situation
+activity, action, deed
+range, variety, choice, selection
+benefit, advantage
+limit, limitation, restriction, constraint
+source, origin
+feature, characteristic, attribute, quality
+growth, increase, rise
+aim, goal, target, objective, purpose
+option, choice, alternative
+basis, base, foundation
+possibility, chance, probability, opportunity
+circumstance, condition, situation
+notion, idea, concept
+outcome, result, consequence
+proportion, part, share, percentage
+gap, hole, space
+existence, life
+motion, movement
+concentration, attention
+prospect, chance
+sequence, order
+fault, guilt, mistake
+variation, change, difference
+proof, evidence
+trace, sign, track
+obligation, duty, responsibility
+boundary, border, limit
+wealth, fortune
+mode, way
+dimension, size, measurement
+burden, load
+segment, part, section, piece
+capability, ability, capacity, skill
+tendency, trend
+scope, range
+distinction, difference
+indication, sign, signal
+hint, clue
+substitute, replacement
+seem, appear, look
+remain, stay
+regard, consider
+propose, suggest, offer
+estimate, guess, calculate
+inform, tell, announce
+emerge, appear, arise
+employ, hire
+commit, do
+enable, allow
+recall, remember
+decrease, reduce, decline, fall
+guarantee, promise
+declare, announce, state
+acknowledge, admit, recognize
+construct, build
+emphasize, stress, highlight
+enhance, improve
+encounter, meet, face
+integrate, combine, incorporate
+retain, keep, maintain
+distribute, share, spread
+restrict, limit
+assure, promise, convince
+eliminate, remove, get rid of
+exclude, except
+alter, change, modify, adjust, adapt, convert, transform
+interpret, explain, translate
+sustain, support, maintain
+detect, discover, find, notice
+dismiss, fire
+ruin, destroy, damage, spoil
+possess, own, have
+dedicate, devote
+accomplish, achieve, complete
+govern, rule, control, regulate
+evolve, develop
+boost, increase, raise
+strengthen, support
+compose, write
+extract, remove
+reckon, think, suppose, guess
+comprise, consist of, include
+suspend, stop, delay
+unite, join, link, connect
+advise, recommend
+embrace, hug
+glance, look, gaze, stare
+rush, hurry
+suit, fit
+struggle, fight, try
+deal, agreement, contract
+approach, method, way
+response, reaction, answer
+comment, remark, note
+college, university
+statement, announcement
+trouble, problem, difficulty
+speech, talk
+proposal, suggestion, offer
+labor, work
+path, road, way, trail
+manner, way
+proper, correct, right
+internal, inner
+plenty, enough, many, a lot
+appearance, look
+selection, choice
+entry, entrance
+considerable, significant, large
+joint, common
+unable, incapable
+legislation, law
+assistance, help, aid, support
+acquisition, purchase
+dispute, argument, conflict
+uniform, form
+expansion, growth
+tune, melody, song
+adviser, consultant
+log, wood
+extensive, large, wide
+ally, friend, partner
+approval, permission
+involvement, participation
+conventional, traditional, usual, ordinary
+advocate, supporter
+absolute, complete, total
+journal, diary, magazine
+laboratory, lab
+personnel, staff, employees
+expenditure, expense, cost
+penalty, fine, punishment
+possession, property
+inquiry, question, investigation
+rear, back
+trick, joke
+pro, professional, expert
+interior, inside
+bias, prejudice
+guideline, advice, instruction
+vessel, ship, boat
+adjustment, change
+hypothesis, theory
+tender, gentle, soft
+venture, enterprise
+wide, broad
+confident, sure
+affect, influence
+become, get
+lift, pick up
+come in, enter
+against, versus
+save, rescue
+for instance, for example
+pretty, quite, fairly, rather
+ad, advertisement, advertising
+table, desk
+credit, loan
+cite, quote
+excuse, reason

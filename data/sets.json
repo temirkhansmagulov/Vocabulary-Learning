@@ -21,10 +21,12 @@
   {"id": "useful-verbs", "icon": "wrench", "name": {"en": "Useful verbs", "ru": "Полезные глаголы"}},
   {"id": "actions", "icon": "footprints", "name": {"en": "Movements and actions", "ru": "Движения и действия"}},
   {"id": "serious-verbs", "icon": "scale", "name": {"en": "Verbs for work and study", "ru": "Глаголы для работы и учёбы"}},
+  {"id": "change", "icon": "rocket", "name": {"en": "Change and control", "ru": "Изменения и управление"}},
   {"id": "technology", "icon": "monitor-smartphone", "name": {"en": "Communication and technology", "ru": "Общение и технологии"}},
   {"id": "culture", "icon": "clapperboard", "name": {"en": "Free time, culture and sport", "ru": "Отдых, культура и спорт"}},
   {"id": "society", "icon": "landmark", "name": {"en": "Society and events", "ru": "Общество и события"}},
   {"id": "phrasal-verbs", "icon": "puzzle", "name": {"en": "Phrasal verbs", "ru": "Фразовые глаголы"}},
   {"id": "everyday-phrases", "icon": "message", "name": {"en": "Everyday phrases", "ru": "Фразы на каждый день"}},
-  {"id": "concepts", "icon": "lightbulb", "name": {"en": "Ideas and linking words", "ru": "Понятия и слова-связки"}}
+  {"id": "concepts", "icon": "lightbulb", "name": {"en": "Ideas and linking words", "ru": "Понятия и слова-связки"}},
+  {"id": "key-ideas", "icon": "key", "name": {"en": "Key ideas", "ru": "Ключевые понятия"}}
 ]
