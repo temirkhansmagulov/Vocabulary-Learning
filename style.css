@@ -2051,3 +2051,8 @@ header .icon {
 #toast button {
   pointer-events: auto;
 }
+
+/* a tap on an answered option goes through to the card, which opens the next word */
+#st button:disabled {
+  pointer-events: none;
+}

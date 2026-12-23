@@ -2,9 +2,13 @@
 // Pure functions, covered by tests/run.js. The screens are in js/app.js, «new words».
 
 // A word goes through these steps in this order. The number of finished steps is saved for each word.
-const LESSON_STEPS = ['meet', 'meaning', 'hear', 'build', 'type'];
-// Difficult words skip the easiest task
-const HARD_STEPS = ['meet', 'hear', 'build', 'type'];
+// Listening and writing come in the reviews, see reviewKind.
+const LESSON_STEPS = ['meet', 'meaning', 'build'];
+// Difficult words get harder tasks
+const HARD_STEPS = ['meet', 'hear', 'type'];
+// How a word is asked in a review. n: how many times it was reviewed, 1 after the lesson.
+// First listening and choosing the meaning, then writing, with a card to recall every third time.
+const reviewKind = (n, canHear = true) => (n === 1 ? (canHear ? 'listen' : 'type') : n % 3 === 0 ? 'flip' : 'type');
 const HARD_SIZE = 6;
 const GROUP_SIZE = 3;
 

@@ -155,7 +155,7 @@
     return inTurn(lists).sort((a, b) => stepOf(b.id) - stepOf(a.id));
   }
   // How many steps of the lesson a new word has finished
-  const stepOf = (id) => begun[id]?.k || 0;
+  const stepOf = (id) => Math.min(begun[id]?.k || 0, LESSON_STEPS.length - 1);
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
   let view = 'today',
     q = [],
@@ -680,7 +680,7 @@
     if (what === 'rev')
       q = due()
         .filter((c) => !course || linked(c.id).some((id) => BY.get(id)?.course === course))
-        .map((c) => ({ id: c.id, k: P[c.id].n % 3 === 2 ? 'flip' : 'type' }));
+        .map((c) => ({ id: c.id, k: reviewKind(P[c.id].n, canHear()) }));
     if (what === 'hard') startHard();
     if (what === 'speed' && learn().length >= SPEED.needs) speed = { ready: false };
     if (what === 'new') startLesson(freshAll().slice(0, opt.day - day().n > 0 ? opt.day - day().n : 3));
@@ -753,12 +753,20 @@
       h = shown
         ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
         : `${kind('active', 'recall', tr('recall'))}${en(c)}${c.example ? sentence(c) : ''}<div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button></div>`;
+    else if (!shown && it.k === 'listen') h = listenCard(c, it);
     else if (!shown) h = typeCard(c);
     else
-      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
+      h = `<p class="verdict v${shown.g}"><b>${shown.g === 3 ? '✅ ' : shown.g === 2 ? '🟡 ' : '❌ '}${shown.g === 3 ? tr('right') : shown.g === 2 ? tr('almost') + ' ' + (shown.t || '') : tr('wrong')}</b>${shown.a && shown.g < 3 ? ` <span class="mut">${tr('youWrote', esc(shown.a))}</span>` : ''}${shown.chosen && shown.g < 3 ? ` <span class="mut">${chose(shown.chosen)}</span>` : ''}</p>${full(c)}<div class="end" style="display:grid;gap:10px">${myAnswer(shown)}<div class="g"><button class="pri" id="next" data-g="${shown.g}">${tr('next')}${ARROW}${due1(shown.g)}</button>${shown.g > 1 ? `<button class="easy" data-g="4">${lab('tooEasy')}${due1(4)}</button>` : ''}</div></div>`;
     $('st').innerHTML = hi + m + `<div class="card" ${it.k === 'flip' && !shown ? 'data-tap="peek"' : ''}>${h}</div>`;
     credit();
-    if (it.k === 'type') (shown ? $('next') : $('ans')).focus({ preventScroll: true });
+    if (shown && it.k !== 'flip') $('next')?.focus({ preventScroll: true });
+    else if (it.k === 'type') $('ans').focus({ preventScroll: true });
+  }
+  const chose = (id) => tr('youChose', `<span lang="en">${esc(cardOf(id).word)}</span> – ${esc(cardOf(id).russian)}`);
+  // The first review: the word is heard, its meaning is chosen
+  function listenCard(c, it) {
+    it.options ??= meaningOptions(c, pool(), (x) => !!P[x.id], SYNONYMS);
+    return `${kind('blue', 'sounds', tr('listenMeaning'))}<div class="hearit">${player(spoken(c), 'large')}</div><div class="end stack">${options(it, (x) => x.russian, 'ru')}<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div></div>`;
   }
   // Under a typed answer that was not accepted, and after it was accepted by hand
   const myAnswer = (res) =>
@@ -815,8 +823,8 @@
   }
   // The word is played when its card opens, except where that would give the answer away
   function sayQuestion() {
-    const it = lesson?.item;
-    if (it && view === 'today' && !it.res && ['meet', 'meaning', 'hear'].includes(it.k) && canHear())
+    const it = lesson?.item || (!shown && q[0]);
+    if (it && view === 'today' && !it.res && ['meet', 'meaning', 'hear', 'listen'].includes(it.k) && canHear())
       speak(spoken(BY.get(it.id)));
   }
   function nextQuestion() {
@@ -846,12 +854,12 @@
       was = (lesson.hard || begun)[it.id];
     if (it.res) return;
     undo = null;
-    it.res = { ok, was: { ...was }, ...info };
+    it.res = { ok, was: { ...was }, at: Date.now(), ...info };
     logAnswer(it.id, it.k, ok, !ok && info.chosen);
     if (!ok) {
       saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
       lesson.missed = it.id;
-    } else if (it.k !== lesson.steps.at(-1) || lesson.hard) saveSteps(it.id, { ...was, k: was.k + 1 });
+    } else if (it.k !== lesson.steps.at(-1) || lesson.hard) saveSteps(it.id, { ...was, k: stepsDone(it.id) + 1 });
     if (ok && it.k === lesson.steps.at(-1)) {
       const d = day();
       if (lesson.hard) {
@@ -884,7 +892,17 @@
         return `<button class="${right ? 'yes' : wrong ? 'no' : ''}" data-choose="${esc(id)}" ${it.res ? 'disabled' : ''} lang="${lang}">${right ? icon('check') + ' ' : wrong ? icon('close') + ' ' : ''}${esc(label(cardOf(id)))}</button>`;
       })
       .join('')}</div>`;
-  const dontKnow = (it) => (it.res ? '' : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`);
+  // After a right answer the next word comes by itself, and a tap brings it at once
+  const canSkip = () => {
+    const res = lesson?.item?.res;
+    return res?.ok && !res.stay && Date.now() - res.at > 250;
+  };
+  const dontKnow = (it) =>
+    it.res
+      ? it.res.ok && !it.res.stay
+        ? tip(tr('tapToGoOn'))
+        : ''
+      : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`;
   const asks = (c) =>
     `${pic(c)}<p class="ru">${esc(c.russian)} ${c.pos ? `<span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span>` : ''}</p>`;
   function slots(c, it) {
@@ -907,7 +925,7 @@
         ? `${kind('blue', 'sounds', tr('listenChoose'))}<div class="hearit">${player(spoken(c), 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
         : `${kind('blue', 'think', tr('chooseWord'))}${asks(c)}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${dontKnow(it)}</div>`,
     build: (c, it) =>
-      `${kind('blue', 'build', tr('buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${x}</button>`).join('')}</div>${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
+      `${kind('blue', 'build', tr('buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${x}</button>`).join('')}</div>${it.res ? dontKnow(it) : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
     type: (c, it) =>
       it.res
         ? `${kind('blue', 'write', tr('writeIt'))}${asks(c)}<p class="slots good" lang="en">${esc(c.word)}</p>`
@@ -919,11 +937,7 @@
     if (!res || (res.ok && !res.stay))
       return VIEWS[it.k](c, it) + (res ? `<p class="sr" role="status">${tr('right')}</p>` : '');
     const chosen = res.chosen && cardOf(res.chosen),
-      note = chosen
-        ? tr('youChose', `<span lang="en">${esc(chosen.word)}</span> – ${esc(chosen.russian)}`)
-        : res.a
-          ? tr('youWrote', esc(res.a))
-          : '';
+      note = chosen ? chose(res.chosen) : res.a ? tr('youWrote', esc(res.a)) : '';
     return `<p class="verdict v${res.mine ? 3 : res.ok ? 2 : 1}" role="status"><b>${res.mine ? `✅ ${tr('right')}` : res.ok ? `🟡 ${tr('almost')} ${res.t}` : `❌ ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack">${it.k === 'type' ? myAnswer(res) : ''}<button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
   }
   // The word grows with every finished step. A mistake doesn't take anything back.
@@ -931,7 +945,7 @@
     const { steps } = lesson,
       n = Math.max(1, stepsDone(it.id));
     return drawing(
-      GROWTH[LESSON_STEPS.indexOf(steps[n - 1])],
+      GROWTH[Math.round(((n - 1) / (steps.length - 1)) * (GROWTH.length - 1))],
       `growth ${it.res?.ok ? 'up' : ''}`,
       tr('growth', n, steps.length),
     );
@@ -954,6 +968,10 @@
   function choose(id) {
     const it = lesson?.item;
     if (it && !it.res) settle(id === it.id, { chosen: id });
+    if (it || shown || q[0]?.k !== 'listen') return;
+    shown = { g: id === q[0].id ? 3 : 1, chosen: id };
+    today();
+    speak(spoken(BY.get(q[0].id)));
   }
   function putLetter(i) {
     const it = lesson?.item;
@@ -966,7 +984,11 @@
   }
   // On a computer: 1–4 choose an answer, letters and Backspace build the word
   document.addEventListener('keydown', (e) => {
-    const it = lesson?.item || speed?.item;
+    const it = lesson?.item || speed?.item || (!shown && q[0]);
+    if (canSkip() && view === 'today' && ['Enter', ' '].includes(e.key) && !e.target.closest('button:enabled')) {
+      e.preventDefault();
+      return nextQuestion();
+    }
     if (!it || it.res || view !== 'today' || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea'))
       return;
     if (it.options?.[+e.key - 1]) (speed ? speedAnswer : choose)(it.options[+e.key - 1]);
@@ -1177,7 +1199,7 @@
     const it = q[0],
       c = BY.get(it.id);
     undo = JSON.stringify({ q, done, P, L, recent, sess, logged: true });
-    logAnswer(it.id, it.k, g > 1);
+    logAnswer(it.id, it.k, g > 1, g === 1 && shown?.chosen);
     q.shift();
     const d = day();
     d.r++;
@@ -1195,6 +1217,7 @@
     else done++;
     shown = null;
     today();
+    sayQuestion();
   }
 
   // ---------- the diary: free writing, not a task. entry: { id: when it was written, t: text, w: started words in it, e: when edited }
@@ -3080,6 +3103,7 @@
     cantListen() {
       muted = true;
       hush();
+      for (const it of q) if (it.k === 'listen') it.k = 'type';
       today();
       toast(tr('readingNow'));
     },
@@ -3414,6 +3438,8 @@
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
+    if (canSkip() && view === 'today' && e.target.closest('#st') && !b?.dataset.say && !b?.dataset.a)
+      return nextQuestion();
     if (!b) {
       // a tap on the card itself turns it over
       const card = e.target.closest('[data-tap]');

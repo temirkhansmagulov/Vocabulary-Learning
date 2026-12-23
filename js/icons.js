@@ -4,7 +4,7 @@ const LEAVES = (y, w = 8, h = 5) =>
   `<path d="M20 ${y}c-1-${h - 1}-${w - 3}-${h}-${w}-${h} 0 4 3 ${h} ${w} ${h}M20 ${y}c1-${h - 1} ${w - 3}-${h} ${w}-${h} 0 4-3 ${h}-${w} ${h}"/>`;
 const GROUND = '<path d="M9 34h22"/>';
 
-// A word in the new-word lesson: one drawing for each step in LESSON_STEPS
+// A word in the new-word lesson: it grows with every finished step
 const GROWTH = [
   `${GROUND}<ellipse class="f" cx="20" cy="28.3" rx="6.5" ry="4.6"/>`,
   `${GROUND}<path d="M20 34v-8"/>${LEAVES(26, 8, 6)}`,

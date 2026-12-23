@@ -50,7 +50,8 @@ assert(second.due - first.due > first.due - 100);
 assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
 
 // a drawing for every step and status
-assert.equal(run('GROWTH.length'), run('LESSON_STEPS.length'));
+assert.equal(run('[1, 2, 3, 4, 5, 6].map((n) => reviewKind(n)).join()'), 'listen,type,flip,type,type,flip');
+assert.equal(run('reviewKind(1, false)'), 'type');
 assert.equal(run('Object.keys(STATUS).join()'), run('Object.keys(TEXT.en.stage).join()'));
 
 // new words: groups, the order of questions, answer options and letters
