@@ -979,7 +979,8 @@
         reach();
       }
       $('st').innerHTML = hi + (mode === 'home' ? reminder() : m) + finish();
-      if ($('st').querySelector('.picks')) startBar();
+      if (mode === 'study') resultBar();
+      else if ($('st').querySelector('.picks')) startBar();
       if (mode === 'study' && !cheered) {
         cheered = true;
         celebrate();
@@ -1420,11 +1421,9 @@
       if (known) markHint('known');
       return `<div class="card"><div class="bigbadge">${badge('trophy')}</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     }
-    const top =
-      mode === 'study'
-        ? `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
-        : praise();
-    return `${top}<h2 class="ask">${tr(mode === 'study' ? 'whatNext' : 'whatNow')}</h2>${choices()}`;
+    if (mode === 'study')
+      return `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="taught">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p>${tasks().every(([y]) => y) ? `<p class="note good"><b>${tr('allDone')}</b></p>` : ''}</div>`;
+    return `${praise()}<h2 class="ask">${tr('whatNow')}</h2>${choices()}`;
   }
   // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
   // Nothing is in a fixed order, the button at the bottom only offers what is best to do next.
@@ -1510,13 +1509,20 @@
     $('bar').hidden = !html;
     document.body.classList.toggle('hasbar', !!html);
   }
+  const partButton = (part, label) =>
+    `<button class="${part.extra ? '' : 'pri'} startbig" data-do="${part.what}" data-all><b>${tr(label)}</b><span>${tr(PART[part.what])}${part.note ? ` · ${part.note}` : ''}</span></button>`;
   function startBar() {
     const part = nextPart();
-    if (!part) return bar();
-    const label = part.extra ? 'practiseMore' : part.label || (mode === 'study' ? 'nextPart' : 'start');
-    bar(
-      `<div class="wrap"><button class="${part.extra ? '' : 'pri'} startbig" data-do="${part.what}" data-all><b>${tr(label)}</b><span>${tr(PART[part.what])}${part.note ? ` · ${part.note}` : ''}</span></button></div>`,
-    );
+    bar(part ? `<div class="wrap">${partButton(part, part.extra ? 'practiseMore' : part.label || 'start')}</div>` : '');
+  }
+  // The page after a lesson or a review: on to the next part of the plan, or back to Today when the plan is done
+  function resultBar() {
+    const part = nextPart(),
+      go = !!part && !part.extra,
+      home = `<button class="${go ? '' : 'pri'} startbig" data-a="home" data-all><b>${tr('toToday')}</b></button>`,
+      more = part ? partButton(part, part.extra ? 'practiseMore' : part.label || 'nextPart') : '';
+    // the main button is always on the right
+    bar(`<div class="wrap two">${go ? home + more : more + home}</div>`);
   }
   const sayWord = (c) =>
     `<button class="sw" data-say="${esc(spoken(c))}"><span lang="en">${esc(c.word)}</span><span class="mut small">${esc(c.russian)}</span><span class="spk">${icon('sound')}</span></button>`;
@@ -4286,16 +4292,15 @@
     }
     if (!ready && !['reload', 'lang'].includes(b.dataset.a)) return;
     const d = b.dataset;
+    // A fast tap on the last word must not press the button that has just appeared at the bottom
+    if ('all' in d && Date.now() - barSince < 500) return;
     if (d.turn) {
       speak(d.say, d.turn === 'slow' ? 0.55 : 0.95);
       turnPlayer(b);
       if (d.turn === 'slow') hintOnce('slow');
     } else if (d.say) speak(d.say, slow && view.startsWith('sounds') ? 0.55 : 0.95);
-    else if (d.do) {
-      // A fast tap on the last word must not start the next part
-      if ('all' in d && Date.now() - barSince < 500) return;
-      begin(d.do, 'all' in d ? '' : undefined);
-    } else if (d.day)
+    else if (d.do) begin(d.do, 'all' in d ? '' : undefined);
+    else if (d.day)
       toast(
         tr(
           'dayInfo',
@@ -4333,8 +4338,11 @@
       if (typed !== undefined && $('name')) $('name').value = typed;
       scrollTo(0, y);
       document.querySelector(`[data-opt="${d.opt}"][data-v="${d.v}"]`)?.focus({ preventScroll: true });
-    } else if (d.go) go(d.go);
-    else if (d.g) grade(+d.g);
+    } else if (d.go) {
+      // The menu leads from the results to Today itself
+      if (d.go === 'today' && mode === 'study' && !q.length && !lesson && !speed) build();
+      go(d.go);
+    } else if (d.g) grade(+d.g);
     else if (d.replace) go(d.replace, true);
     else if (d.reveal) {
       const text = document.createElement('span');

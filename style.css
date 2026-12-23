@@ -2653,3 +2653,36 @@ main.wrap {
 #groups .pickrow {
   padding: 5px 8px;
 }
+
+/* the page after a lesson: its words in two columns, two buttons at the bottom */
+.taught {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+}
+.taught .sw {
+  align-content: start;
+  padding-left: 12px;
+}
+#bar .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#bar .two > :only-child {
+  grid-column: 1 / -1;
+}
+#bar .two button {
+  padding-inline: 8px;
+}
+.two .startbig:has(b:only-child) {
+  align-content: center;
+}
+#bar .two b {
+  font-size: 16px;
+}
+@media (max-width: 719px) {
+  body:has(#bar .two) #toast {
+    bottom: calc(190px + var(--below));
+  }
+}
