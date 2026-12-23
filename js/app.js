@@ -1047,8 +1047,9 @@
     const words = (x.w || []).map((id) => BY.get(id)).filter(Boolean);
     return `<article class="entry"><p class="mut small">${entryDate(x)}</p><p class="said" lang="en">${esc(x.t)}</p>${words.length ? `<p class="small mut">${drawing(STATUS.active)} ${tr('usedWords')} <span lang="en">${words.map((c) => esc(c.word)).join(', ')}</span></p>` : ''}<div class="row"><button class="quiet" data-edit="${x.id}">${lab('edit')}</button><button class="quiet" data-remove="${x.id}">${lab('remove')}</button></div></article>`;
   }
+  const newestFirst = () => [...diary].sort((a, b) => b.id - a.id);
   function diaryPage() {
-    const list = [...diary].sort((a, b) => b.id - a.id);
+    const list = newestFirst();
     $('pg').innerHTML =
       `<section><h2>${tr('diary')}</h2><p class="mut">${tr('diaryNote')}</p><form id="own" class="stack" style="margin-top:14px">${writing('txt', get('draft', ''))}<div class="row between"><button class="pri">${tr('save')}</button></div></form><div id="ideas">${ideasBox()}</div></section><section>${list.length ? list.slice(0, shownEntries).map(entryView).join('') : `<p class="mut">${tr('diaryEmpty')}</p>`}${list.length > shownEntries ? `<button data-a="moreEntries">${tr('showMore')}</button>` : ''}</section>`;
   }
@@ -1829,7 +1830,7 @@
           learn()
             .sort((a, b) => a.word.localeCompare(b.word, 'en'))
             .map((c) => ({ ...item(c), level: c.level, stage: stage(c) })),
-        diary: opt.reportDiary && diaryForReport().map((x) => ({ date: entryDate(x), text: x.t })),
+        diary: opt.reportDiary && newestFirst().map((x) => ({ date: entryDate(x), text: x.t })),
         history: historyBars(T() - Math.min(...Object.keys(L).map(Number), T()) < 84 ? 'week' : 'month', 12),
         calendar: calendar(26),
         totals: [
@@ -1842,11 +1843,9 @@
       theme,
     );
   }
-  const DIARY_DAYS = 30,
-    diaryForReport = () => diary.filter((x) => Date.now() - x.id < DIARY_DAYS * 864e5).sort((a, b) => b.id - a.id);
   function reportPage() {
     $('pg').innerHTML =
-      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><button class="pickrow" style="margin-top:8px" role="checkbox" aria-checked="${!!opt.reportDiary}" data-a="reportDiary">${box(!!opt.reportDiary)}<span><b>${tr('withDiary')}</b> <span class="mut small">${tr('withDiaryText', diaryForReport().length, DIARY_DAYS)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button></div><div id="sheet"></div></section>`;
+      `<section>${backLink('progress', tr('progress'))}<h2>${tr('myReport')}</h2><p class="mut">${tr('reportText')}</p><button class="pickrow" style="margin-top:14px" role="checkbox" aria-checked="${opt.reportWords !== false}" data-a="reportWords">${box(opt.reportWords !== false)}<span><b>${tr('withWords')}</b> <span class="mut small">${tr('withWordsText', learn().length)}</span></span></button><button class="pickrow" style="margin-top:8px" role="checkbox" aria-checked="${!!opt.reportDiary}" data-a="reportDiary">${box(!!opt.reportDiary)}<span><b>${tr('withDiary')}</b> <span class="mut small">${tr('withDiaryText', diary.length)}</span></span></button><div class="row" style="margin:14px 0 18px"><button class="pri" data-a="pdf">${lab('savePdf')}</button></div><div id="sheet"></div></section>`;
     const pages = reportPages(),
       shown = pages.slice(0, 4).map((page) => page(1));
     shown[0].setAttribute('role', 'img');
