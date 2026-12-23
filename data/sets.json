@@ -19,5 +19,6 @@
   {"id": "culture", "icon": "clapperboard", "name": {"en": "Free time, culture and sport", "ru": "Отдых, культура и спорт"}},
   {"id": "society", "icon": "landmark", "name": {"en": "Society and events", "ru": "Общество и события"}},
   {"id": "phrasal-verbs", "icon": "puzzle", "name": {"en": "Phrasal verbs", "ru": "Фразовые глаголы"}},
+  {"id": "everyday-phrases", "icon": "message", "name": {"en": "Everyday phrases", "ru": "Фразы на каждый день"}},
   {"id": "concepts", "icon": "lightbulb", "name": {"en": "Ideas and linking words", "ru": "Понятия и слова-связки"}}
 ]
