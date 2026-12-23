@@ -2566,3 +2566,88 @@ main.wrap {
     content: none;
   }
 }
+
+/* my words: the plant of every word */
+.plant {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--learned);
+  stroke-width: 2.4;
+}
+.plant.seed {
+  color: var(--new);
+}
+.plant.flower {
+  color: light-dark(#d0287a, #ffa8d2);
+}
+.plant.known {
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+}
+.nb .plant {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  vertical-align: middle;
+}
+.bigplant .plant {
+  width: 84px;
+  height: 84px;
+}
+.minerow {
+  width: 100%;
+}
+.minerow + .findadd {
+  margin-top: 12px;
+}
+.plants {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.plants button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  line-height: 1.2;
+}
+.plants button span:last-child {
+  font-size: 12px;
+  font-weight: 400;
+}
+.plants [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--link);
+}
+@media (max-width: 479px) {
+  .plants {
+    gap: 4px;
+  }
+  .plants button {
+    padding: 6px 0;
+    align-content: start;
+  }
+  .plants button span:last-child {
+    font-size: 11px;
+  }
+}
+.minehead {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.minehead h2 {
+  margin: 0;
+}
+#minesort {
+  flex: 1 1 150px;
+  width: auto;
+}
+.my .wm > span:last-child {
+  display: grid;
+}
+.my .now {
+  font-size: inherit;
+  color: var(--learning);
+}

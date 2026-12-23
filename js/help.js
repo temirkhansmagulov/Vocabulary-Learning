@@ -43,6 +43,12 @@ const HELP = {
           "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>The speaker</b> next to a word or a sentence plays it. Tap again to hear it slowly: the icon turns into a turtle.</li><li><b>Back</b>: tapped the wrong button? This returns to the question before, as if you had not answered. In lessons and reviews you can go back up to ten steps.</li><li><b>My answer was right</b>: counts your typed answer. You can tick a box to accept it from now on.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p><p>On a computer you can use the keyboard: the small number on an answer is its key, Space turns a card over, and Enter goes on.</p>",
         ],
         [
+          'mine',
+          'My words',
+          '<p>In <b>Words</b> open <b>My words</b> to see every word you have started. The plant shows how long you should remember it:</p><ul><li><b>Seed</b>: the lesson is not finished.</li><li><b>Sprout</b>: a few days.</li><li><b>Stem</b>: about a week or longer.</li><li><b>Bud</b>: about two weeks or longer.</li><li><b>Flower</b>: three weeks or longer. The word is learned.</li></ul><p>Right answers in the daily review make the plant grow. If you forget a word, the plant gets smaller, but by no more than two stages. Words you knew before have a check mark.</p>',
+          'mine',
+        ],
+        [
           'statuses',
           'What New, Learning, Learned and Active mean',
           '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you used it in your diary.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word on two different days, it becomes <b>Difficult</b>. Practice it in “Difficult words” on Today, or write about yourself with it in your diary. After three right reviews in a row it is no longer difficult.</p>',
@@ -158,6 +164,12 @@ const HELP = {
           'buttons',
           'Кнопки на карточках',
           '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Динамик</b> рядом со словом или предложением: послушать. Нажмите ещё раз, чтобы услышать медленно: значок станет черепахой.</li><li><b>Назад</b>: нажали не туда? Кнопка вернёт предыдущий вопрос, как будто вы ещё не отвечали. В уроках и повторении можно вернуться до десяти раз.</li><li><b>Мой ответ правильный</b>: засчитывает то, что вы написали. Можно отметить, чтобы этот ответ принимался всегда.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p><p>На компьютере можно отвечать с клавиатуры: маленькая цифра на ответе – это его клавиша, пробел переворачивает карточку, Enter – дальше.</p>',
+        ],
+        [
+          'mine',
+          'Мои слова',
+          '<p>В разделе «Слова» откройте <b>Мои слова</b>: там собрано всё, что вы начали учить. Растение показывает, сколько слово продержится в памяти:</p><ul><li><b>Семечко</b>: урок ещё не закончен.</li><li><b>Росток</b>: несколько дней.</li><li><b>Стебель</b>: около недели или дольше.</li><li><b>Бутон</b>: около двух недель или дольше.</li><li><b>Цветок</b>: три недели или дольше. Слово выучено.</li></ul><p>Растение растёт от верных ответов в ежедневном повторении. Если вы забыли слово, оно станет меньше, но не больше чем на две стадии. Слова, которые вы знали раньше, отмечены галочкой.</p>',
+          'mine',
         ],
         [
           'statuses',

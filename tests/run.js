@@ -64,6 +64,14 @@ const second = run('step(first, 3, first.due, 0.5)');
 assert(second.due - first.due > first.due - 100);
 assert.equal(run('step(first, 1, first.due, 0.5)').due, first.due + 1);
 
+// the plant of a word: grows with the memory, a forgotten word loses two stages at most, and grows again
+assert.equal(run('[1, 6.9, 7, 14, 20.9, 21, 300].map((s) => plant({ s })).join()'), '1,1,2,3,3,4,4');
+assert.equal(run('plant(step(null, 3, 100, 0.5))'), 1);
+assert.equal(run('plant(step({ s: 60, d: 5, last: 40, n: 6, l: 0, row: 6, at: 1 }, 1, 100, 0.5))'), 2);
+assert.equal(run('plant(step(step({ s: 60, d: 5, last: 40, n: 6, l: 0, at: 1 }, 1, 100, 0.5), 1, 100, 0.5))'), 2);
+assert.equal(run('plant(step(step({ s: 60, d: 5, last: 40, n: 6, l: 0, at: 1 }, 1, 100, 0.5), 1, 101, 0.5))'), 1);
+assert.equal(run('GROWTH.length'), 5);
+
 // a drawing for every step and status
 assert.equal(run('[1, 2, 3, 4, 5, 6].map((n) => reviewKind(n)).join()'), 'listen,type,flip,type,type,flip');
 assert.equal(run('reviewKind(1, false)'), 'type');

@@ -4,13 +4,20 @@ const LEAVES = (y, w = 8, h = 5) =>
   `<path d="M20 ${y}c-1-${h - 1}-${w - 3}-${h}-${w}-${h} 0 4 3 ${h} ${w} ${h}M20 ${y}c1-${h - 1} ${w - 3}-${h} ${w}-${h} 0 4-3 ${h}-${w} ${h}"/>`;
 const GROUND = '<path d="M9 34h22"/>';
 
-// A word in the new-word lesson: it grows with every finished step
+// The plant of a word: seed, sprout, stem, bud, flower, see plant() in js/memory.js
 const GROWTH = [
   `${GROUND}<ellipse class="f" cx="20" cy="28.3" rx="6.5" ry="4.6"/>`,
   `${GROUND}<path d="M20 34v-8"/>${LEAVES(26, 8, 6)}`,
   `${GROUND}<path d="M20 34V16"/>${LEAVES(29)}${LEAVES(19, 7, 6)}`,
   `${GROUND}<path d="M20 34V18"/>${LEAVES(29)}<path class="f" d="M20 6c5.5 4 5.5 10 0 13-5.5-3-5.5-9 0-13"/>`,
   `${GROUND}<path d="M20 34V21"/>${LEAVES(30)}<path class="f" d="M20 2.500a4 4 0 0 1 3.9 4.9 4 4 0 1 1 1.4 7.3 4 4 0 1 1-5.3 4.2 4 4 0 1 1-5.3-4.2 4 4 0 1 1 1.4-7.300A4 4 0 0 1 20 2.500z"/><circle class="hole" cx="20" cy="12.8" r="2.8"/>`,
+];
+
+// The lesson with new words: a finished step moves the plant from the seed to the sprout. Reviews grow the rest.
+const SPROUTING = [
+  GROWTH[0],
+  `${GROUND}<ellipse class="f" cx="20" cy="29.5" rx="5.5" ry="3.8"/><path d="M20 26v-5c0-3 1.500-4.500 4.500-4.500"/>`,
+  GROWTH[1],
 ];
 
 const STATUS = {

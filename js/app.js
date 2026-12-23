@@ -1126,7 +1126,9 @@
     const { steps } = lesson,
       n = Math.max(1, stepsDone(it.id));
     return drawing(
-      GROWTH[Math.round(((n - 1) / (steps.length - 1)) * (GROWTH.length - 1))],
+      lesson.hard
+        ? GROWTH[plant(P[it.id])]
+        : SPROUTING[Math.round(((n - 1) / (steps.length - 1)) * (SPROUTING.length - 1))],
       `growth ${it.res?.ok ? 'up' : ''}`,
       tr('growth', n, steps.length),
     );
@@ -1633,6 +1635,8 @@
     return WORDS.filter((c) => (of ? c.course === of[0] && c.level === of[1] : c.set === id));
   };
   const listName = (id) => levelIn(id)?.[1] || topicName(setOf(id));
+  // The words of a list by its route
+  const listOf = (id) => (id === 'all' ? found() : id === 'mine' ? mineList() : inSet(id));
   const wordRoute = (c) => 'word/' + encodeURIComponent(c.id);
   const backLink = (parent, text) => `<button class="quiet up" data-a="up" data-parent="${parent}">‹ ${text}</button>`;
   const progressBar = (n, of) =>
@@ -1657,7 +1661,7 @@
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div>${k.levels.length ? `<div class="seg" style="margin-top:12px">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : ''}<button class="lrow topic verbrow" data-go="verbs">${badge('verbs')}<span><b>${tr('verbsTitle')}</b><span class="mut small">${tr('verbsNote')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
+      `<section><button class="lrow topic minerow" data-go="mine">${plantBadge('flower')}<span><b>${tr('myWords')}</b><span class="mut small">${mineSum()}</span></span></button><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div>${k.levels.length ? `<div class="seg" style="margin-top:12px">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : ''}<button class="lrow topic verbrow" data-go="verbs">${badge('verbs')}<span><b>${tr('verbsTitle')}</b><span class="mut small">${tr('verbsNote')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
         mine && !byLevel
           ? group(
               icon('pin') + ' ' + tr('myTopics'),
@@ -1776,8 +1780,11 @@
     chosen
       ? `<button class="wr pick" role="checkbox" aria-checked="${chosen.has(c.id)}" data-mark="${esc(c.id)}">${box(chosen.has(c.id))}<span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b></span><span class="mut small">${esc(c.russian)}</span></button>`
       : `<div class="wr"><button class="wm" data-go="${esc(wordRoute(c))}"><span class="wp" aria-hidden="true">${c.picture}</span><span lang="en"><b>${esc(c.word)}</b>${c.ipa ? ` <span class="mut small">/${esc(c.ipa)}/</span>` : ''}</span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button><div class="wt">${hideRu ? `<button class="quiet" data-reveal="${esc(c.id)}">${lab('showTranslation')}</button>` : `<span>${esc(c.russian)}</span>`}<span class="nb">${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}</span></div></div>`;
-  const rows = (a) =>
-    `${a.slice(0, shownRows).map(wordRow).join('')}${a.length > shownRows ? `<p style="padding-top:14px"><button data-a="wide">${tr('showMore')} (${a.length - shownRows})</button></p>` : ''}`;
+  const rows = (a) => `${a.slice(0, shownRows).map(wordRow).join('')}${moreRows(a)}`;
+  const moreRows = (a) =>
+    a.length > shownRows
+      ? `<p style="padding-top:14px"><button data-a="wide">${tr('showMore')} (${a.length - shownRows})</button></p>`
+      : '';
   const selectButton = () => `<button data-a="select" aria-pressed="${!!chosen}">${lab('select')}</button>`,
     pickBar = () =>
       chosen
@@ -1803,6 +1810,61 @@
         .join(
           '',
         )}</div><p class="mut small" style="margin-top:10px">${tr('started', n, a.length)} ${fresh ? tr('newAtLevel', fresh) : ''}</p>${progressBar(n, a.length)}<div class="row" style="margin-top:14px"><button class="pri" data-go="cards/${id}">${lab('openCards')}</button>${n < a.length ? `<button data-quick="${id}">${lab('quickCheck')}</button>` : ''}${!level && courseOf(k).sets.length > 1 ? `<button data-topic="${id}" data-course="${esc(k)}" aria-pressed="${!!mine}">${mine ? icon('check') + ' ' + tr('inMyTopics') : `${icon('pin')} ${tr(myTopics(k) ? 'addTopic' : 'onlyTopic')}`}</button>` : ''}${level ? '' : `<button data-settopic="${esc(id)}">${lab('editTopic')}</button>`}</div>${n < a.length && !fresh ? `<p class="note small" style="margin-top:12px">${tr('topicOtherLevel')} <button class="quiet" data-go="goals">${tr('change')}</button></p>` : ''}</section><section><div class="row" style="justify-content:space-between"><h2 style="margin:0">${tr('list')}</h2><div class="row">${chosen ? '' : hideButton()}${selectButton()}</div></div>${chosen ? '' : tip(tr('tapWord'))}${rows(a)}${pickBar()}</section>`;
+  }
+
+  // ---------- my words: everything the learner has started, with the plant that shows how well it is remembered
+  const PLANTS = ['seed', 'sprout', 'stem', 'bud', 'flower', 'known'];
+  let mineStage = '',
+    mineSort = 'due';
+  const plantOf = (c) => {
+      const p = P[c.id];
+      return !p ? 'seed' : p.known ? 'known' : PLANTS[plant(p)];
+    },
+    plantPic = (k, label = '') =>
+      k === 'known'
+        ? `<span class="plant known" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${icon('check')}</span>`
+        : drawing(GROWTH[PLANTS.indexOf(k)], `plant ${k}`, label),
+    plantBadge = (k) => `<span class="tic hue-pink">${drawing(GROWTH[PLANTS.indexOf(k)])}</span>`;
+  // Words of an unfinished lesson are seeds
+  const mine = once(() => WORDS.filter((c) => (P[c.id] || stepOf(c.id)) && leads(c)));
+  function mineSum() {
+    const all = mine(),
+      n = all.filter((c) => plantOf(c) === 'flower').length;
+    return all.length ? tr('mineSum', all.length, n) : tr('mineNote');
+  }
+  function mineList() {
+    const a = mine().filter((c) => !mineStage || plantOf(c) === mineStage),
+      by = {
+        // an unfinished lesson can be continued today
+        due: (c) => (P[c.id] ? Math.max(P[c.id].due, T()) : T() + 0.5),
+        new: (c) => (P[c.id] ? -P[c.id].at : -Infinity),
+        weak: (c) => (P[c.id] ? (P[c.id].known ? 1e6 : plant(P[c.id]) * 1e4 + P[c.id].s) : 0),
+        az: () => 0,
+      }[mineSort];
+    const key = new Map(a.map((c) => [c, by(c)]));
+    return a.sort(
+      (x, y) => (key.get(x) === key.get(y) ? 0 : key.get(x) - key.get(y)) || x.word.localeCompare(y.word, 'en'),
+    );
+  }
+  function minePage() {
+    const all = mine(),
+      a = mineList();
+    neighbors = a.map((c) => c.id);
+    if (!all.length)
+      return ($('pg').innerHTML =
+        `<section>${backLink('words', tr('words'))}<h2>${tr('myWords')}</h2><div class="bigplant">${plantPic('seed')}</div><p>${tr('mineEmpty')}</p><p style="margin-top:14px"><button class="pri" data-go="today">${tr('toToday')}${ARROW}</button></p></section>`);
+    const tab = (k) => {
+      const n = all.filter((c) => plantOf(c) === k).length;
+      return `<button data-plant="${k}" aria-pressed="${mineStage === k}" ${n || mineStage === k ? '' : 'disabled'}>${plantPic(k)}<b>${n}</b><span>${tr('plants')[k]}</span></button>`;
+    };
+    const when = (c) => {
+      const n = P[c.id] && P[c.id].due - T();
+      return n === undefined ? tr('mineUnfinished') : n > 0 ? tr('mineIn', n) : `<b class="now">${tr('mineToday')}</b>`;
+    };
+    const row = (c) =>
+      `<div class="wr my"><button class="wm" data-go="${esc(wordRoute(c))}">${plantPic(plantOf(c), tr('plants')[plantOf(c)])}<span><b lang="en">${esc(c.word)}</b><span>${esc(c.russian)}</span><span class="mut small">${when(c)}</span></span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button></div>`;
+    $('pg').innerHTML =
+      `<section>${backLink('words', tr('words'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${tr('plantNotes')[mineStage || 'all']}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -1894,7 +1956,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}${p || stepOf(id) ? ` <span class="nb small">${plantPic(plantOf(c))} ${tr('plants')[plantOf(c)]}</span>` : ''}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -1913,21 +1975,22 @@
   }
 
   function cardsPage(id) {
-    const a = id === 'all' ? found() : inSet(id),
+    const a = listOf(id),
       d = decks.get(id) || { i: 0, rev: false, turn: false };
     decks.set(id, d);
     deck = Object.assign(d, { a, id });
     d.i = Math.min(d.i, Math.max(0, a.length - 1));
     neighbors = a.map((c) => c.id);
-    if (!a.length) return go('all', true);
+    if (!a.length) return go(id === 'mine' ? 'mine' : 'all', true);
     cards();
   }
   function cards() {
     const c = deck.a[deck.i],
       russian = deck.rev !== deck.turn,
-      parent = deck.id === 'all' ? 'all' : 'set/' + deck.id;
+      whole = { all: tr('allWords'), mine: tr('myWords') }[deck.id],
+      parent = whole ? deck.id : 'set/' + deck.id;
     $('pg').innerHTML =
-      `<section>${backLink(parent, deck.id === 'all' ? tr('allWords') : esc(listName(deck.id)))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end">${tip(tr('swipeCard'))}</div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${icon('flip')} ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
+      `<section>${backLink(parent, whole || esc(listName(deck.id)))}<div class="meter" style="color:inherit"><span>${tr('of', deck.i + 1, deck.a.length)}</span>${progressBar(deck.i + 1, deck.a.length)}</div><div class="card deck" data-tap="over" data-swipe>${russian ? back(c) : front(c)}<div class="end">${tip(tr('swipeCard'))}</div></div><div class="row" style="margin-top:12px"><button class="quiet" data-a="rev">${icon('flip')} ${tr('startWith', deck.rev)}</button><button class="quiet" data-go="${esc(wordRoute(c))}">${tr('more')}${ARROW}</button></div></section>`;
     bar(
       `<div class="wrap deckbar"><button data-a="prev" aria-label="${tr('previousWord')}" title="${tr('previousWord')}" ${deck.i ? '' : 'disabled'}>${icon('left')}</button><button data-a="over">${tr(russian ? 'showEnglish' : 'showTranslation')}</button><button class="pri" data-a="nextc" ${deck.i < deck.a.length - 1 ? '' : 'disabled'}>${tr('next')} ${icon('right')}</button></div>`,
     );
@@ -2471,7 +2534,7 @@
     )
     .join(
       '',
-    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${s.hard.length ? `<p style="margin-top:12px">${drawing(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
+    )}<div class="bar">${chip('new')}<span></span><b>${s.by('new')}</b></div><p class="mut small" style="margin-top:10px">${tr('stagesText')}</p>${mine().length ? `<button class="lrow topic minerow" style="margin-top:14px" data-go="mine">${plantBadge('flower')}<span><b>${tr('myWords')}</b><span class="mut small">${mineSum()}</span></span></button>` : ''}${s.hard.length ? `<p style="margin-top:12px">${drawing(STATUS.hard)} <b>${tr('hardWords')}</b> <span lang="en">${s.hard.map((c) => c.word).join(', ')}</span></p>` : ''}</section>
   <section><h2>${tr('goals')}</h2>${GOALS.map(([k, ls, f, txt]) => {
     const v = f(),
       nx = ls.find((n) => n > v),
@@ -2670,19 +2733,21 @@
   function printList() {
     const { page, id } = parse(view);
     if (chosen && !chosen.size) return toast(tr('chooseFirst'));
-    const list = page === 'set' ? inSet(id) : found(),
+    const list = listOf(page === 'set' ? id : page),
       f = filters,
       about =
         page === 'set'
           ? [listName(id)]
-          : [
-              f.course && nameOf(courseOf(f.course)),
-              f.set && topicName(setOf(f.set)),
-              f.level,
-              f.stage && tr('stage')[f.stage],
-              f.pos && tr('pos')[f.pos],
-              f.q.trim() && `“${f.q.trim()}”`,
-            ].filter(Boolean);
+          : page === 'mine'
+            ? [tr('myWords'), mineStage && tr('plants')[mineStage]].filter(Boolean)
+            : [
+                f.course && nameOf(courseOf(f.course)),
+                f.set && topicName(setOf(f.set)),
+                f.level,
+                f.stage && tr('stage')[f.stage],
+                f.pos && tr('pos')[f.pos],
+                f.q.trim() && `“${f.q.trim()}”`,
+              ].filter(Boolean);
     printing = {
       ids: list.filter((c) => !chosen || chosen.has(c.id)).map((c) => c.id),
       title: about.join(' · ') || tr('title'),
@@ -3518,6 +3583,7 @@
   const PAGE = {
     words,
     all: allPage,
+    mine: minePage,
     set: setPage,
     cards: cardsPage,
     word: wordPage,
@@ -3549,7 +3615,7 @@
   function exists(route) {
     const { page, id } = parse(route);
     if (page === 'set') return !!setOf(id) || (!!levelIn(id) && inSet(id).length > 0);
-    if (page === 'cards') return id === 'all' || !!setOf(id) || (!!levelIn(id) && inSet(id).length > 0);
+    if (page === 'cards') return ['all', 'mine'].includes(id) || !!setOf(id) || (!!levelIn(id) && inSet(id).length > 0);
     if (page === 'word' || page === 'edit') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
     if (page === 'import') return !id || !!courseOf(id);
@@ -3574,7 +3640,7 @@
   }
   const show = drawn(() => {
     const { page, id } = parse(view),
-      tab = ['all', 'set', 'cards', 'word', 'edit', 'add', 'verbs', 'print'].includes(page)
+      tab = ['all', 'mine', 'set', 'cards', 'word', 'edit', 'add', 'verbs', 'print'].includes(page)
         ? 'words'
         : page === 'report'
           ? 'progress'
@@ -3603,7 +3669,7 @@
     const n = history.state?.n || 0;
     if (route !== view) history[replace ? 'replaceState' : 'pushState']({ n: replace ? n : n + 1 }, '', '#' + route);
     if (route !== view) chosen = null;
-    if (parse(route).page === 'set') shownRows = 60;
+    if (['set', 'mine'].includes(parse(route).page)) shownRows = 60;
     view = route;
     show();
     scrollTo(0, 0);
@@ -4145,7 +4211,12 @@
           L[d.day]?.r || 0,
         ),
       );
-    else if (d.period) {
+    else if (d.plant) {
+      mineStage = mineStage === d.plant ? '' : d.plant;
+      shownRows = 60;
+      decks.delete('mine');
+      redraw(`[data-plant="${d.plant}"]`);
+    } else if (d.period) {
       period = d.period;
       const y = scrollY;
       progress();
@@ -4381,6 +4452,11 @@
       shownRows = 60;
       decks.delete('all');
       list();
+    } else if (t.id === 'minesort') {
+      mineSort = t.value;
+      shownRows = 60;
+      decks.delete('mine');
+      redraw('#minesort');
     } else if (t.id === 'jump') {
       $('r-' + t.value)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       t.value = '';

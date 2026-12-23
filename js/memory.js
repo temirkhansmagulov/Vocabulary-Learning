@@ -1,7 +1,7 @@
 // When to show a word again: the FSRS-5 memory model with its published default weights.
 // step(progress, grade, day, seed) returns new progress. Grades: 1 missed, 2 hard, 3 good, 4 easy.
 // s: days until recall falls to 90%, d: difficulty 1-10, last/due: day numbers, n: reviews, l: times forgotten,
-// row: right answers in a row on different days. Forgetting or remembering twice in one day counts once.
+// row: right answers in a row on different days, f: how grown the plant was before the word was forgotten. Forgetting or remembering twice in one day counts once.
 const W = [
   0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605,
   2.2698, 0.2315, 2.9898, 0.51655, 0.6621,
@@ -9,6 +9,10 @@ const W = [
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)),
   R = (t, s) => Math.pow(1 + ((19 / 81) * t) / s, -0.5),
   D0 = (g) => cl(W[4] - Math.exp(W[5] * (g - 1)) + 1, 1, 10);
+// The plant of a word: 1 sprout, 2 stem, 3 bud, 4 flower. It shows how many days the word should stay in memory.
+// A forgotten word loses two stages at most: it is learned again faster than a new one.
+const PLANT_DAYS = [7, 14, 21];
+const plant = (p) => Math.max(1, (p.f || 0) - 2, 1 + PLANT_DAYS.filter((n) => p.s >= n).length);
 function step(p, g, d0, k) {
   let s,
     d,
@@ -46,6 +50,7 @@ function step(p, g, d0, k) {
     row,
     at: p?.at ?? d0,
     known: p?.known,
+    f: p && g === 1 && newDay ? plant(p) : p?.f,
   };
 }
 
