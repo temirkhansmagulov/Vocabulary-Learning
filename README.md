@@ -2,7 +2,8 @@
 
 https://temirkhansmagulov.github.io/Vocabulary-Learning/
 
-What the words of the app mean exactly (started, learned, due, study day…): [DEFINITIONS.md](DEFINITIONS.md)
+What the words of the app mean exactly (started, learned, due, study day…): [DEFINITIONS.md](DEFINITIONS.md). Why it is the way it is:
+[DECISIONS.md](DECISIONS.md).
 
 ## Where things are
 

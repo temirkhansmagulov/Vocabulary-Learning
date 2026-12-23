@@ -1,0 +1,64 @@
+# Decisions
+
+Why the app is the way it is. What the words mean is in [DEFINITIONS.md](DEFINITIONS.md), where things are in the code is in the
+[README](README.md).
+
+Add an entry when a choice could reasonably have been different: what was chosen, why, and what was tried or rejected. Newest first
+in every section. When a decision changes, don't delete the old one, write what replaced it.
+
+## Principles
+
+1. **Never lose the learner's progress by surprise.** Everything that deletes can be undone, and nothing touches more than its name says.
+2. **Every activity can end, and there is always a way out.** No endless rounds, no screen without a way back.
+3. **One word, one meaning, one place in the code** that decides it. Totals are counted, never saved.
+4. **The learner decides, the default suits a beginner.** Most people never open the settings.
+5. **Fewer buttons.** A feature stays if we can name a real person who would miss it.
+6. **Compact, but not fanatically so.** Saving space must help the learner.
+7. **No guilt.** No withering plants, no lost streaks, no points for coming back.
+8. **Emojis are pictures of words.** Everything else has line icons from one file.
+
+## Learning
+
+| Decision | Why | Rejected |
+|---|---|---|
+| After three mistakes a word is left for the next day (Dec 2026) | A lesson could go on forever. More tries on the same day stop helping, a night in between does | A limit on the number of questions: it would cut off words that go well |
+| An unfinished lesson can be continued, started again, or left for other words. The big button continues without asking (Dec 2026) | People could not get rid of a lesson they didn't want | Dropping it silently |
+| Known words are checked once, unless the learner chooses to keep reviewing or never ask. Five a day at most (Dec 2026) | A word that looks familiar is often not known. Words marked in one evening must not all come back together | Leaving them out completely, reviewing them forever, asking after every tap |
+| The speed review asks each word once and ends when there are no more (Dec 2026) | Repeating the same words had no meaning, and the score said nothing | Going round until the lives are gone |
+| A forgotten word loses two stages of its plant at most (Dec 2026) | It is learned again faster than a new word | Back to the seed |
+| A lesson has three steps: meet, meaning, build. Listening and writing come in the reviews | A new word needs a few easy successes first | All kinds of questions on the first day |
+| Two meanings of a word are two cards, and the second waits a week | Together they get mixed up | One card with all the meanings |
+
+## Courses and progress
+
+| Decision | Why | Rejected |
+|---|---|---|
+| A course can't be started again on its own (Dec 2026) | One word, some words or everything are enough. After a break the reviews adapt by themselves | A reset button next to “Delete course”. It also deleted the progress of other courses, because their words are linked |
+| No “Make a copy” (Dec 2026) | The original of a ready-made course is always kept, and a copy has the same progress, so it only filled the list | |
+| Identical words of different courses share progress | A word is learned once, not once in every course. A learner can unlink a word | Separate progress for every course |
+| When a course is deleted, words that another course has keep their progress there (Dec 2026) | See principle 1 | |
+| A pasted table is read by its content, not only by its lines (Dec 2026) | Phones paste a table from an AI as one line | Asking the learner to fix it |
+| All progress stays on the device, without accounts | It is free, private and works offline. The price: the learner has to save a copy | A server with a login |
+| The backup is about the learner, a course file is about the words | A course can be shared without showing anyone's progress | One file for everything |
+
+## Screens
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Answers are right under the word, at the top of the screen (Dec 2026) | With a gap the eyes run around the page | Tried on the same evening: the whole card at the bottom, the word in the middle, the word at the top with the answers at the bottom |
+| Buttons that are tapped once per screen, such as Start, are at the bottom | They are under the thumb | |
+| After a lesson there is a page with the results and two buttons (Dec 2026) | A clear end, then one obvious next step | A window over Today, which has to be closed first |
+| Today: new words and speed review above, daily review and difficult words below, always in this order (Dec 2026) | The lower two are often empty. Buttons that jump around are hard to find | An order that depends on the day |
+| Speed review is red, difficult words are amber (Dec 2026) | Red goes with the clock and the lives | Two reddish cards |
+| My words is on the Progress page, under the same name (Dec 2026) | It is about the learner, while Words is a dictionary. One name for the summary and the list | A card on the Words page |
+| The kinds of sound practice are on the first page of Sounds (Dec 2026) | One tap less | A separate page to choose from |
+| Back in every exercise, up to ten steps in lessons and reviews (Dec 2026) | A wrong tap must not count | Undo in some places only |
+| The timer stops where it is after an answer (Dec 2026) | An empty bar looked as if the time had run out | |
+| Messages can be swiped or tapped away (Dec 2026) | They covered buttons | Letting taps through to what is under them |
+| Answers are in rows, not in a 2×2 grid | Many translations would need three or more lines | |
+
+## Not decided yet
+
+- Progress: remove the Milestones section and keep its messages, show Long-term memory only when it has enough answers, move My words up.
+- Help: a short list “What the app can do” at the top.
+- Later: a grammar app with modal verbs, a listening mode.
