@@ -143,8 +143,8 @@ interface. Translations of the words are in `data/words.csv`.
 
 ## Opening a new level
 
-When there are enough B2 words, change `"choose": false` to `true` for B2 in `data/levels.json`. It then appears in Learning goals.
-Until then B2 words are taught together with the level named in `"with"`. `"start": true` marks the levels ticked for new learners.
+A level with few words can wait: `"choose": false, "with": "B1"` in `data/levels.json` teaches its words together with B1. When there
+are enough, change it to `"choose": true` and remove `"with"`, as was done for B2. `"start": true` marks the levels ticked for new learners.
 
 ## Courses and files
 
