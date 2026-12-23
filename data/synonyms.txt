@@ -16,7 +16,7 @@ however, but
 movie, film
 photo, picture, photograph
 get up, wake up, stand up
-get back, come back, return, give back
+get back, come back, go back, return, give back
 difficult, hard
 receive, get
 job, work
@@ -95,3 +95,17 @@ actually, really
 exactly, precisely
 surprised, amazed
 expensive, dear
+let, allow
+shut, close
+ring, call
+put, set, lay
+rise, climb, go up
+continue, go on, carry on, keep on
+get out, go out, get off
+hurry up, hurry
+take care of, look after
+save up, save
+sign up, register
+how's it going, what's up
+no problem, you're welcome
+it's up to you, it depends

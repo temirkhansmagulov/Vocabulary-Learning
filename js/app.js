@@ -8,6 +8,7 @@
     WORDS = [],
     SOUNDS = {},
     SYNONYMS = [],
+    VERBS = [], // the irregular ones
     BY = new Map(),
     PREVIOUS = new Map(), // card id -> the earlier card with the same spelling
     LINKS = new Map(); // card id -> ids of identical words in different courses, they share progress
@@ -39,6 +40,7 @@
     share();
     drills = get('drills', []);
     fixes = get('fixes', {});
+    verbState = get('verbs', {});
   }
   const mixes = new Map(); // sorting asks for the same words again and again
   const mixd = (w) => {
@@ -176,6 +178,8 @@
     deck = null,
     drills = [],
     fixes = {}, // corrected questions of the sound practice
+    verbState = {},
+    test = null, // the practice of verb forms
     drill = null,
     slow = false;
   const learn = () => WORDS.filter((c) => P[c.id] && leads(c)),
@@ -550,6 +554,12 @@
       open ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
     );
   // The two sides of a card in a deck
+  // go – went – gone
+  const forms = (c) => {
+    const v = verbOf(c, VERBS);
+    return v ? `<div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div>` : '';
+  };
+  const formsLine = (v) => `${esc(v.verb)} – <b>${esc(showForm(v.past))}</b> – <b>${esc(showForm(v.participle))}</b>`;
   const front = (c) => `${pic(c)}${en(c)}${defined(c)}${c.example ? sentence(c) : ''}`;
   const back = (c) => `${pic(c)}<p class="ru">${esc(c.russian)}</p><p class="sent">${esc(c.exampleRu)}</p>`;
   // Other cards with the same spelling. In lessons only meanings the learner has already started, as plain text;
@@ -578,7 +588,7 @@
       .join('')}</div>`;
   };
   const full = (c) =>
-    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}${noted(c)}${otherMeanings(c)}`;
+    `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}${noted(c)}${otherMeanings(c)}`;
 
   // ---------- задачи дня, неделя, достижения
   const counted = (x) => !!x && (x.c || x.r + x.n >= 10);
@@ -616,7 +626,7 @@
     const x = L[T()],
       t = tasks();
     if (!learn().length) return;
-    const did = x && (x.r + x.n >= 10 || x.h || (x.r && t[0][0]) || (x.n && x.n >= opt.day));
+    const did = x && (x.r + x.n + (x.v || 0) >= 10 || x.h || (x.r && t[0][0]) || (x.n && x.n >= opt.day));
     if (did && !day().c) {
       day().c = 1;
       put('log', L);
@@ -864,7 +874,8 @@
     if (item.k === 'meaning')
       item.options = meaningOptions(c, pool(), (x) => !!P[x.id] || lesson.ids.includes(x.id), SYNONYMS);
     if (item.k === 'hear') item.options = wordOptions(c, pool(), SYNONYMS);
-    if (item.k === 'build') Object.assign(item, { tiles: letterTiles(c.word), used: [] });
+    if (item.k === 'build')
+      Object.assign(item, { tiles: (isLong(c.word) ? wordTiles : letterTiles)(c.word), used: [] });
     return item;
   }
   // The word is played when its card opens, except where that would give the answer away
@@ -930,7 +941,7 @@
   // Notes about reading are on the card itself, the others behind «More»
   const aboutReading = (c) => /чита|слышн|ударение/.test(c.note);
   const wordCard = (c) =>
-    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}</div></details>`;
+    `${pic(c)}${headword(c)}<p class="ru">${esc(c.russian)}</p>${exampled(c)}${forms(c)}${aboutReading(c) ? noted(c) : ''}${otherMeanings(c)}<details class="info"><summary>${tr('aboutWord')}</summary><div><p class="ipa">${ipaPos(c)}</p>${defined(c)}${aboutReading(c) ? '' : noted(c)}</div></details>`;
   const options = (it, label, lang, cls = '') =>
     `<div class="opts ${cls}">${it.options
       .map((id) => {
@@ -953,6 +964,12 @@
   const asks = (c) =>
     `${pic(c)}<p class="ru">${esc(c.russian)} ${c.pos ? `<span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span>` : ''}</p>`;
   function slots(c, it) {
+    if (isLong(c.word))
+      return `<p class="slots long ${it.res ? 'good' : ''}" lang="en">${c.word
+        .trim()
+        .split(/\s+/)
+        .map((w, i) => `<i>${it.used[i] === undefined ? '' : esc(it.tiles[it.used[i]])}</i>`)
+        .join('')}</p>`;
     let n = 0;
     return `<p class="slots ${it.res ? 'good' : ''}" lang="en" aria-label="${esc(it.used.map((i) => it.tiles[i]).join('')) || tr('answer')}">${c.word
       .split(' ')
@@ -972,7 +989,7 @@
         ? `${kind('blue', 'sounds', tr('listenChoose'))}<div class="hearit">${player(spoken(c), 'large')}</div>${it.res ? `<p class="ru">${esc(c.russian)}</p>` : ''}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${it.res ? '' : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="cantListen">${lab('cantListen')}</button></div>`}</div>`
         : `${kind('blue', 'think', tr('chooseWord'))}${asks(c)}<div class="end stack">${options(it, (x) => x.word, 'en', 'two')}${dontKnow(it)}</div>`,
     build: (c, it) =>
-      `${kind('blue', 'build', tr('buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${x}</button>`).join('')}</div>${it.res ? dontKnow(it) : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
+      `${kind('blue', 'build', tr(isLong(c.word) ? 'buildPhrase' : 'buildWord'))}${asks(c)}${slots(c, it)}<div class="end stack"><div class="tiles2 ${isLong(c.word) ? 'long' : ''}" lang="en">${it.tiles.map((x, i) => `<button data-tile="${i}" ${it.res || it.used.includes(i) ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>${it.res ? dontKnow(it) : `<div class="row between">${dontKnow(it)}<button class="quiet" data-a="erase" ${it.used.length ? '' : 'disabled'}>${lab('eraseLetter')}</button></div>`}</div>`,
     type: (c, it) =>
       it.res
         ? `${kind('blue', 'write', tr('writeIt'))}${asks(c)}<p class="slots good" lang="en">${esc(c.word)}</p>`
@@ -1024,8 +1041,17 @@
     const it = lesson?.item;
     if (!it || it.res || it.used.includes(i)) return;
     it.used.push(i);
-    const word = [...BY.get(it.id).word].filter(isLetter).join(''),
-      mine = it.used.map((n) => it.tiles[n]).join('');
+    const { word } = BY.get(it.id),
+      mine = it.used.map((n) => it.tiles[n]);
+    if (isLong(word)) {
+      const words = word.trim().split(/\s+/);
+      if (mine.length < words.length) today();
+      else settle(mine.join(' ') === words.join(' '), { a: mine.join(' ') });
+      return;
+    }
+    buildWord([...word].filter(isLetter).join(''), mine.join(''));
+  }
+  function buildWord(word, mine) {
     if (mine.length < word.length) today();
     else settle(mine === word, { a: mine });
   }
@@ -1445,7 +1471,7 @@
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
     $('pg').innerHTML =
-      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div>${k.levels.length ? `<div class="seg" style="margin-top:12px">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : ''}</section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
+      `<section><div class="findadd"><button class="pri wide" data-go="all">${lab('allWords')}<small>${tr('allWordsHint')}, ${tr('cards', WORDS.length)}</small></button><button class="addone" data-go="add" aria-label="${tr('addWord')}" title="${tr('addWord')}">${icon('plus')}</button></div>${k.levels.length ? `<div class="seg" style="margin-top:12px">${choice('wordsBy', 'topic', tr('topicsTitle'), !byLevel)}${choice('wordsBy', 'level', tr('levels'), byLevel)}</div>` : ''}<button class="lrow topic verbrow" data-go="verbs">${badge('verbs')}<span><b>${tr('verbsTitle')}</b><span class="mut small">${tr('verbsNote')}</span></span></button></section>${COURSES.length > 1 ? `<section><h2>${tr('courses')}</h2><div class="row">${COURSES.map((x) => `<button data-look="${esc(x.id)}" aria-pressed="${x === k}">${esc(nameOf(x))}</button>`).join('')}</div></section>` : ''}${
         mine && !byLevel
           ? group(
               icon('pin') + ' ' + tr('myTopics'),
@@ -1457,6 +1483,102 @@
             )
           : group(byLevel ? tr('levels') : tr('topicsTitle'), sets)
       }`;
+  }
+
+  // ---------- verbs: forms, practice, spelling of -ed. The order of questions is decided in js/verbs.js
+  const cardOfVerb = (v) => BY.get(`${MAIN}/${v.card || v.verb}`),
+    doneVerbs = () => VERBS.filter((v) => verbState[v.verb]?.s >= VERB_WRITE + 2).length;
+  function verbsPage(id) {
+    if (id === 'practice') return drawTest();
+    test = null;
+    const tabs = `<div class="seg" style="margin:14px 0">${[
+      ['', tr('irregular')],
+      ['ed', tr('edRules')],
+    ]
+      .map(([to, name]) => `<button data-replace="verbs${to && '/' + to}" aria-pressed="${id === to}">${name}</button>`)
+      .join('')}</div>`;
+    const row = (v) => {
+      const c = cardOfVerb(v);
+      return `<div class="vrow"><button class="ws" data-say="${esc(sayForms(v))}" aria-label="${tr('listen')}: ${esc(v.verb)}">${icon('sound')}</button><p lang="en">${formsLine(v)}</p><span class="mut small">${c ? esc(c.russian) : ''}</span>${verbState[v.verb]?.s >= VERB_WRITE + 2 ? `<span class="good">${icon('check')}</span>` : ''}</div>`;
+    };
+    $('pg').innerHTML = `<section>${backLink('words', tr('words'))}<h2>${tr('verbsTitle')}</h2>${tabs}${
+      id === 'ed'
+        ? `<p class="mut">${tr('edText')}</p>${ED_RULES[language].map(([title, note, examples]) => `<div class="edrule"><b>${title}</b><p lang="en">${examples}</p>${note ? `<p class="mut small">${note}</p>` : ''}</div>`).join('')}<button data-go="sounds/ending-ed">${tr('edSound')}${ARROW}</button>`
+        : `<p class="mut">${tr('verbsText')}</p><button class="pri wide" style="margin:14px 0" data-go="verbs/practice">${lab('practice')}${ARROW}<small>${tr('verbsDone', doneVerbs(), VERBS.length)}</small></button>${Object.entries(
+            tr('patterns'),
+          )
+            .map(
+              ([key, name]) =>
+                `<h3 class="helpgroup">${name}</h3>${VERBS.filter((v) => verbPattern(v) === key)
+                  .map(row)
+                  .join('')}`,
+            )
+            .join('')}`
+    }</section>`;
+  }
+  function startTest() {
+    const started = (v) => !!P[cardOfVerb(v)?.id];
+    test = {
+      items: verbRound(VERBS, verbState, T(), started).map((v) => verbQuestion(v, verbState[v.verb]?.s || 0)),
+      i: 0,
+      ok: 0,
+      missed: [],
+    };
+  }
+  function drawTest() {
+    if (!test) startTest();
+    const { items, i, ok, missed } = test,
+      it = items[i],
+      leave = `<button data-a="leaveTest" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button>`;
+    const next = (text) =>
+      bar(`<div class="wrap"><button class="pri startbig" data-a="nextVerb"><b>${text}</b></button></div>`);
+    if (!it) {
+      $('pg').innerHTML =
+        `<section><p class="big">${tr('testScore', ok, items.length)}</p><p style="margin:10px 0">${tr(missed.length ? 'verbsAgain' : 'verbsAllRight')}</p>${missed.map((v) => `<div class="vrow"><button class="ws" data-say="${esc(sayForms(v))}" aria-label="${tr('listen')}: ${esc(v.verb)}">${icon('sound')}</button><p lang="en">${formsLine(v)}</p></div>`).join('')}<div class="row" style="margin-top:18px"><button class="quiet" data-a="leaveTest">${tr('verbsTitle')}</button></div></section>`;
+      return next(tr('practiseAgain'));
+    }
+    const v = VERBS.find((x) => x.verb === it.verb),
+      c = cardOfVerb(v),
+      res = it.res,
+      say = it.example.replace(/[\[\]]/g, '');
+    const gap = esc(it.example).replace(/\[(.+?)\]/, (_, w) =>
+      res ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
+    );
+    $('pg').innerHTML =
+      `<section><div class="meter" style="color:inherit"><span>${tr('of', i + 1, items.length)}</span>${progressBar(i + (res ? 1 : 0), items.length)}${leave}</div><div class="card vtest">${
+        res
+          ? `<p class="verdict v${res.ok ? 3 : 1}" role="status"><b>${res.ok ? `✅ ${tr('right')}` : `❌ ${tr('wrongPick')}`}</b>${res.ok || !hasLetters(res.a) ? '' : ` <span class="mut">${tr(it.write ? 'youWrote' : 'youChose', esc(res.a))}</span>`}</p><div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div>`
+          : kind('blue', it.write ? 'write' : 'think', tr(it.write ? 'writeForm' : 'chooseForm')) +
+            `<p><b class="base" lang="en">${esc(it.verb)}</b> <span class="mut">${c ? esc(c.russian) : ''}</span></p>`
+      }<div class="heard">${res ? player(say, 'mini') : ''}<p class="sent" lang="en">${gap}</p></div><p class="mut ${res ? 'under' : ''}">${esc(it.translation)}</p>${
+        res
+          ? ''
+          : it.write
+            ? `<form id="vtry" class="end stack"><input id="vans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" class="quiet" data-a="noVerb">${lab('giveUp')}</button></div></form>`
+            : `<div class="end stack"><div class="opts two">${it.options.map((x) => `<button data-form="${esc(x)}" lang="en">${esc(x)}</button>`).join('')}</div><button class="quiet" data-a="noVerb">${lab('giveUp')}</button></div>`
+      }</div></section>`;
+    if (res) next(tr('next'));
+    else bar();
+    if (it.write && !res) $('vans').focus({ preventScroll: true });
+  }
+  function answerVerb(typed) {
+    const it = test?.items[test.i];
+    if (!it || it.res) return;
+    const ok = it.accepted.includes(cleanTyped(typed)),
+      v = VERBS.find((x) => x.verb === it.verb);
+    it.res = { ok, a: typed };
+    if (ok) test.ok++;
+    else test.missed.push(v);
+    verbState = { ...verbState, [it.verb]: verbStep(verbState[it.verb], ok, T()) };
+    put('verbs', verbState);
+    const c = cardOfVerb(v),
+      d = day();
+    if (c && P[c.id]) logAnswer(c.id, it.form ? 'verb-participle' : 'verb-past', ok);
+    d.v = (d.v || 0) + 1;
+    put('log', L);
+    mark();
+    drawTest();
+    speak(it.example.replace(/[\[\]]/g, ''));
   }
 
   // Choosing many words in a list, to move or delete them. null: not choosing
@@ -1573,7 +1695,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -2224,7 +2346,7 @@
       'log',
       more(d.log || {}, L, (x) => x.r + x.n),
     );
-    for (const k of ['used', 'checked', 'miles', 'names', 'fixes']) put(k, { ...d[k], ...now[k] });
+    for (const k of ['used', 'checked', 'miles', 'names', 'fixes', 'verbs']) put(k, { ...d[k], ...now[k] });
     put('apart', [...new Set([...(d.apart || []), ...apart])]);
     // Diary entries from both places; of two versions of one entry the later edited stays
     const entries = new Map();
@@ -3099,6 +3221,7 @@
     edit: formPage,
     add: formPage,
     help,
+    verbs: verbsPage,
   };
   const scrolls = new Map();
   function parse(route) {
@@ -3116,6 +3239,7 @@
     if (page === 'word' || page === 'edit') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
     if (page === 'import') return !id || !!courseOf(id);
+    if (page === 'verbs') return ['', 'practice', 'ed'].includes(id);
     if (page === 'help') return !id || HELP[language].some(([, list]) => list.some(([key]) => key === id));
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
     return page === 'today' || page in PAGE;
@@ -3124,7 +3248,10 @@
   let updateReady = false;
   function offerUpdate() {
     const busy =
-      document.body.classList.contains('inlesson') || ['edit', 'add', 'import'].includes(parse(view).page) || drill;
+      document.body.classList.contains('inlesson') ||
+      ['edit', 'add', 'import'].includes(parse(view).page) ||
+      drill ||
+      test;
     $('update').hidden = !updateReady || !ready || !!busy;
     if (updateReady)
       $('update').innerHTML =
@@ -3132,7 +3259,7 @@
   }
   function show() {
     const { page, id } = parse(view),
-      tab = ['all', 'set', 'cards', 'word', 'edit', 'add'].includes(page)
+      tab = ['all', 'set', 'cards', 'word', 'edit', 'add', 'verbs'].includes(page)
         ? 'words'
         : page === 'report'
           ? 'progress'
@@ -3147,6 +3274,7 @@
     $('stage').hidden = page !== 'today';
     $('pg').hidden = page === 'today';
     if (page !== 'today') clearTimeout(speedTimer);
+    if (view !== 'verbs/practice') test = null;
     if (page !== 'import') pending = null;
     if (page !== 'edit' && page !== 'add') form = null;
     if (page !== 'set' && page !== 'all') chosen = null;
@@ -3291,6 +3419,18 @@
       put('log', L);
       put('recent', recent);
       today();
+    },
+    nextVerb() {
+      if (test.i >= test.items.length) startTest();
+      else test.i++;
+      drawTest();
+      scrollTo(0, 0);
+    },
+    noVerb() {
+      answerVerb('–');
+    },
+    leaveTest() {
+      go('verbs', true);
     },
     hide(b) {
       markHint(b.dataset.key, T());
@@ -3632,6 +3772,7 @@
     else if (d.speed !== undefined) startSpeed(!!d.speed);
     else if (d.tile) putLetter(+d.tile);
     else if (d.pick) pick(+d.pick);
+    else if (d.form) answerVerb(d.form);
     else if (d.drill) startDrill(d.drill);
     else if (d.sound) openSound(d.sound);
     else if (d.opt) {
@@ -3789,6 +3930,8 @@
     if (e.target.id === 'try') {
       const a = $('ans').value;
       if (hasLetters(a)) answer(a);
+    } else if (e.target.id === 'vtry') {
+      if (hasLetters($('vans').value)) answerVerb($('vans').value.trim());
     } else if (e.target.id === 'dict') checkHeard($('heard').value);
     else if (e.target.id === 'own') own();
     else if (e.target.id === 'change') changeEntry();
@@ -3922,6 +4065,7 @@
       const content = await res.json();
       SOUNDS = content.sounds;
       SYNONYMS = content.synonyms;
+      VERBS = content.verbs;
       STARTER = {
         id: MAIN,
         name: MAIN_NAME,

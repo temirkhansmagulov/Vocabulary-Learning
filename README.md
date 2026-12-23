@@ -7,6 +7,7 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | To change | Edit |
 |---|---|
 | Words, translations, examples, pictures | `data/words.csv` |
+| Irregular verbs: forms and practice sentences | `data/verbs.csv`. `\|` separates two right forms, `/` forms for different persons. `card` is needed only if the word's id differs from the verb |
 | Topic names, icons and their order | `data/sets.json` |
 | Levels: descriptions, and which ones learners can choose | `data/levels.json` |
 | Synonyms that get a hint, not a mistake | `data/synonyms.txt` |
@@ -22,6 +23,8 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | Screens and lessons | `js/app.js` |
 | Word lists, search and filters | `js/app.js`, from “слова: страницы”; the diary is there too |
 | The lesson with new words: steps, order, answer options | `js/lesson.js` (screens in `js/app.js`, “new words”) |
+| Practice of verb forms, -ed rules | `js/verbs.js` (screens in `js/app.js`, “verbs”) |
+| What the Start button offers | `nextPart` in `js/app.js` |
 | Answer checking | `js/answers.js` |
 | Review schedule | `js/memory.js` |
 | How progress is saved | `js/storage.js`, courses and answers in `js/database.js` |
@@ -44,11 +47,11 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | `set` | The topic, an id from `data/sets.json` |
 | `level` | `A1`, `A2`, `B1` or `B2`. It belongs to the card, so two meanings of a word can have different levels |
 | `word` | The English word. Fixing its spelling is safe |
-| `pos` | `n`, `v`, `adj`, `adv`, `conj`, `prep`, `pron` or `phr` (phrasal verb) |
+| `pos` | `n`, `v`, `adj`, `adv`, `conj`, `prep`, `pron`, `phr` (phrasal verb) or `say` (phrase) |
 | `ipa` | American transcription. If empty, it is made automatically, so check it |
 | `russian`, `definition` | Translation and an easy English definition |
 | `example`, `example_ru` | One sentence with the word in `[brackets]`, and its translation |
-| `note` | Forms and phrases (optional) |
+| `note` | Useful phrases, opposites and warnings (optional). Forms of irregular verbs come from `data/verbs.csv` |
 | `picture` | One emoji (optional) |
 | `also_accept` | Other correct spellings, separated by `\|` (optional) |
 

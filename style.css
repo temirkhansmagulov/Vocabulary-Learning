@@ -1412,7 +1412,8 @@ main.wrap {
   flex: none;
 }
 
-#drill .meter button {
+#pg .meter button {
+  box-shadow: none;
   color: var(--link);
 }
 
@@ -2170,6 +2171,7 @@ header .icon {
 
 /* the bar at the bottom: the next part on Today, moving through the cards */
 #bar {
+  margin-top: auto;
   position: sticky;
   bottom: 0;
   z-index: 3;
@@ -2257,4 +2259,63 @@ header .icon {
 }
 .helpgroup {
   margin: 22px 0 6px;
+}
+
+/* verb forms */
+.verbrow {
+  margin-top: 14px;
+}
+.forms p {
+  font-size: 18px;
+}
+.vrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.vrow p {
+  flex: 1.5;
+}
+.vrow > .small {
+  flex: 1;
+}
+.edrule {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+.edrule + button {
+  margin-top: 16px;
+}
+.edrule p {
+  margin-top: 4px;
+}
+.vtest {
+  gap: 10px;
+  padding: 18px;
+  min-height: 0;
+  border: 1.5px solid var(--line);
+  margin-top: 12px;
+}
+/* phrases built from words */
+.slots.long {
+  gap: 8px 10px;
+  font-size: 22px;
+}
+.slots.long i {
+  width: auto;
+  min-width: 54px;
+  padding: 0 4px;
+}
+.tiles2.long button {
+  width: auto;
+  min-width: 50px;
+  padding: 0 14px;
+  font-size: 19px;
+}
+.base {
+  font-size: 30px;
+  margin-right: 6px;
 }

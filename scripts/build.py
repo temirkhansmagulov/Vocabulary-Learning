@@ -20,7 +20,7 @@ PAGE = ROOT / "index.html"
 
 COLUMNS = ["id", "set", "level", "word", "pos", "ipa", "russian", "definition", "example", "example_ru", "note", "picture", "also_accept"]
 REQUIRED = ["word", "russian", "definition", "example", "example_ru"]
-POS = {"n", "v", "adj", "adv", "conj", "prep", "pron", "phr"}
+POS = {"n", "v", "adj", "adv", "conj", "prep", "pron", "phr", "say"}
 
 errors, warnings = [], []
 
@@ -102,6 +102,31 @@ def check_words(rows, extra, set_ids, level_ids):
         card.update({c: r[c] for c in extra if r.get(c)})
         words.append(card)
     return words
+
+
+def read_verbs(words):
+    """Irregular verbs. «|» separates forms that are both right, «/» forms for different persons (was / were)."""
+    cards, verbs = {w["id"]: w for w in words}, []
+    for row in csv.DictReader(read_text(DATA / "verbs.csv").splitlines()):
+        r = {k: (v or "").strip() for k, v in row.items() if k}
+        where = f"verbs.csv ({r['verb'] or 'no verb'})"
+        for c in ("verb", "past", "participle", "past_example", "past_example_ru", "participle_example", "participle_example_ru"):
+            if not r[c]:
+                errors.append(f"{where}: '{c}' is empty")
+        if (r["card"] or r["verb"]) not in cards:
+            errors.append(f"{where}: there is no card '{r['card'] or r['verb']}' in words.csv")
+        for form, example in (("past", "past_example"), ("participle", "participle_example")):
+            gap = re.findall(r"\[([^\[\]]+)\]", r[example])
+            if len(gap) != 1 or gap[0] not in re.split(r"\||/| ", r[form]):
+                errors.append(f"{where}: '{example}' needs exactly one [{r[form]}]")
+        if any(v["verb"] == r["verb"] for v in verbs):
+            errors.append(f"{where}: this verb is there twice")
+        verb = {"verb": r["verb"], "past": r["past"], "participle": r["participle"],
+                "examples": [[r["past_example"], r["past_example_ru"]], [r["participle_example"], r["participle_example_ru"]]]}
+        if r["card"]:
+            verb["card"] = r["card"]
+        verbs.append(verb)
+    return verbs
 
 
 def topic_icons():
@@ -286,6 +311,7 @@ def main():
         if not any(w["set"] == i for w in words):
             errors.append(f"set '{i}' has no words")
     check_removed(words)
+    verbs = read_verbs(words)
     sounds = check_sounds(sounds, words)
     synonyms = [[w.strip().lower() for w in l.split(",") if w.strip()]
                 for l in read_text(DATA / "synonyms.txt").splitlines() if l.strip() and l[0] != "#"]
@@ -305,7 +331,7 @@ def main():
     def lines(items):  # one item per line, so Git shows exactly which words changed
         return "[\n" + ",\n".join(json.dumps(i, ensure_ascii=False, separators=(",", ":")) for i in items) + "\n]"
 
-    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"words":{lines(words)}}}\n', "utf-8")
+    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"verbs":{lines(verbs)},\n"words":{lines(words)}}}\n', "utf-8")
     page = stamp_page()
     PAGE.write_text(page, "utf-8")
     WORKER.write_text(stamp_worker(page), "utf-8")

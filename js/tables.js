@@ -92,7 +92,7 @@ ${Object.values(AI_COLUMNS).join(' | ')}
 
 Rules:
 - translation: the most common meaning of the word, in Russian. Two or three close translations can go together, with commas.
-- part of speech: n, v, adj, adv, prep, conj, pron or phr
+- part of speech: n, v, adj, adv, prep, conj, pron, phr (phrasal verb) or say (phrase)
 - transcription: American, IPA, without slashes
 - definition: short and in very simple English, without the word itself
 - example: one natural sentence that ${level} learners understand, with the word in [square brackets]

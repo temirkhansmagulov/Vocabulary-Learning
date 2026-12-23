@@ -6,7 +6,19 @@ const assert = require('assert');
 
 const root = path.join(__dirname, '..');
 const ctx = vm.createContext({ localStorage: {}, structuredClone });
-for (const f of ['memory', 'storage', 'i18n', 'answers', 'help', 'lesson', 'icons', 'report', 'courses', 'tables'])
+for (const f of [
+  'memory',
+  'storage',
+  'i18n',
+  'answers',
+  'help',
+  'lesson',
+  'icons',
+  'report',
+  'courses',
+  'tables',
+  'verbs',
+])
   vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
@@ -135,6 +147,51 @@ for (const [n, size] of [
 
 // less and less time for a word, but never under three seconds
 assert.equal(run('[0, 14, 15, 30, 45, 60, 500].map(speedTime).join()'), '5,5,4.5,4,3.5,3,3');
+
+// irregular verbs: every question has one right answer among the options, and practice gets harder
+ctx.verbs = content.verbs;
+ctx.words = content.words;
+for (const v of content.verbs) {
+  ctx.v = v;
+  for (const right of [0, 1, 2, 3]) {
+    const q = run(`verbQuestion(v, ${right})`);
+    assert(q.options.length >= 3 && new Set(q.options).size === q.options.length, `${v.verb}: ${q.options}`);
+    assert.equal(q.options.filter((x) => q.accepted.includes(x)).length, 1, `${v.verb}: ${q.options}`);
+    assert.equal(q.write, right > 1);
+    assert.equal(run('checkAnswer')(q.answer, { word: q.answer, example: '' }), 'right');
+  }
+}
+assert.equal(
+  run("['go', 'cut', 'eat', 'write', 'fly', 'read', 'begin'].map(regularForm).join()"),
+  'goed,cutted,eated,writed,flied,readed,beginned',
+);
+assert.equal(
+  run("['go', 'cut', 'eat', 'write', 'fly', 'be', 'see'].map(ingForm).join()"),
+  'going,cutting,eating,writing,flying,being,seeing',
+);
+const formsFor = (id) => run(`verbOf(words.find((x) => x.id === '${id}'), verbs)?.past`);
+assert.deepEqual(['come back', 'lie', 'lie down', 'wake up', 'light', 'light-v'].map(formsFor), [
+  'came',
+  undefined,
+  'lay',
+  'woke',
+  undefined,
+  'lit',
+]);
+ctx.state = { be: { s: 1, d: 5 }, have: { s: 1, d: 99 } };
+assert.equal(
+  run("verbRound(verbs, state, 10, (v) => v.verb === 'quit', 4).map((v) => v.verb).join()"),
+  'be,quit,do,go',
+);
+assert.deepEqual({ ...run('verbStep(undefined, true, 10)') }, { s: 1, d: 11 });
+assert.deepEqual({ ...run('verbStep({ s: 7 }, true, 10)') }, { s: 8, d: 40 });
+assert.deepEqual({ ...run('verbStep({ s: 5 }, false, 10)') }, { s: 1, d: 11 });
+assert.equal(run('ED_RULES.ru.length'), run('ED_RULES.en.length'));
+
+// long phrases are built from words, with two extra ones
+const phrase = [...run("wordTiles('make yourself at home')")];
+assert.equal(phrase.length, 6);
+for (const w of ['make', 'yourself', 'at', 'home']) assert(phrase.includes(w));
 
 // diary pages in the report: every line fits, no word is lost, no page is empty
 ctx.entries = [

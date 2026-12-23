@@ -6,7 +6,7 @@ const STORE = 'words_';
 // recent: last answers, diary: diary entries, opt: settings,
 // checked: sets already quick-checked, miles: milestones reached, drills: results of sound practice,
 // begun: new words whose lesson isn't finished: { k: finished steps, m: mistakes },
-// fixes: corrected questions of sound practice,
+// fixes: corrected questions of sound practice, verbs: practice of irregular verbs, see js/verbs.js,
 // apart: pairs of identical words the learner has unlinked, names: names of courses, for progress whose course is gone
 const KEYS = [
   'p',
@@ -22,6 +22,7 @@ const KEYS = [
   'apart',
   'names',
   'fixes',
+  'verbs',
 ];
 
 function load(key, fallback) {

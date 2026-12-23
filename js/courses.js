@@ -24,7 +24,8 @@ const PARTS = {
   conj: /^(conj|conjunction|союз)$/,
   prep: /^(prep|preposition|предл|предлог)$/,
   pron: /^(pron|pronoun|мест|местоимение)$/,
-  phr: /^(phr|phrasal verb|phrase|фраз|фразовый глагол|фраза)$/,
+  phr: /^(phr|phrasal verb|фраз|фразовый глагол)$/,
+  say: /^(say|phrase|saying|idiom|expression|фраза|выражение|идиома)$/,
 };
 const partOf = (s) => {
   const x = tidy(s, 30).toLowerCase().replace(/\.$/, '');

@@ -129,6 +129,7 @@ const ICONS = {
 };
 // Icons that a topic can have, with the color of the badge. Learners choose from them, data/sets.json names them too.
 const TOPIC_ICONS = {
+  message: 'lime',
   coffee: 'orange',
   house: 'teal',
   'shopping-basket': 'coral',
@@ -177,6 +178,10 @@ const TOPIC_ICONS = {
   key: 'gold',
 };
 Object.assign(ICONS, {
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  // Lucide «repeat-2»
+  verbs:
+    '<path d="m2 9 3-3 3 3"/><path d="M13 18H7a2 2 0 0 1-2-2V6"/><path d="m22 15-3 3-3-3"/><path d="M11 6h6a2 2 0 0 1 2 2v10"/>',
   coffee:
     '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
   house:
@@ -262,6 +267,7 @@ Object.assign(ICONS, {
 const HUES = {
   review: 'blue',
   new: 'green',
+  verbs: 'orange',
   speed: 'violet',
   hard: 'coral',
   goal: 'coral',

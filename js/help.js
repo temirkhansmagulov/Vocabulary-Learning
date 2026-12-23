@@ -54,6 +54,12 @@ const HELP = {
           'words',
         ],
         [
+          'verbs',
+          'Verb forms',
+          "<p>Verbs like go – went – gone don't follow the rules, so their forms have to be remembered. They are on the cards of these verbs and in <b>Words</b>, <b>Verb forms</b>.</p><p>In the practice you first choose the right form, and after two right answers you write it. A verb you know well comes back after more and more days. This practice is separate from the daily review, so do it when you have time. Ten answers count as a day of study.</p><p>For all other verbs, <b>-ed rules</b> shows how to write the past: stop – stopped, study – studied.</p>",
+          'verbs',
+        ],
+        [
           'courses',
           'Courses and your own words',
           '<p>The words are in courses. You begin with the starter course, and you can add your own: open ⚙️ <b>Settings</b>, then <b>Manage courses</b>, and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>Only have the words? The import page writes a prompt for ChatGPT, Claude or another AI. Paste its answer back and check every word before you save.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>You can change any course:</p><ul><li>The + button in Words adds one word. It is also on the page of a course.</li><li><b>Edit</b> and <b>Delete</b> are on the page of each word. An edited word has a button that shows the original.</li><li><b>Select</b> in a list lets you move or delete many words.</li><li><b>Edit the topic</b> is on the page of a topic.</li></ul><p>The original course is always kept, so you can go back to it. Your changes are only on this device. Export the course after big ones.</p>',
@@ -163,6 +169,12 @@ const HELP = {
           'Темы и списки слов',
           '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2. Нажмите «Уровни», чтобы увидеть слова по уровням.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
           'words',
+        ],
+        [
+          'verbs',
+          'Формы глаголов',
+          '<p>Глаголы вроде go – went – gone не подчиняются правилам, поэтому их формы нужно запомнить. Они есть на карточках этих глаголов и в разделе «Слова», «Формы глаголов».</p><p>В тренировке вы сначала выбираете правильную форму, а после двух верных ответов пишете её. Чем лучше вы знаете глагол, тем реже он появляется. Эта тренировка не входит в ежедневное повторение, занимайтесь ей, когда есть время. После десяти ответов день засчитается.</p><p>Для остальных глаголов есть «Правила -ed»: там показано, как писать прошедшее время: stop – stopped, study – studied.</p>',
+          'verbs',
         ],
         [
           'courses',

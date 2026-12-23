@@ -123,6 +123,21 @@ function letterTiles(word, rand = Math.random) {
   return tiles;
 }
 
+// A long phrase is built from its words: make yourself at home. Two small words are extra.
+const isLong = (word) => word.trim().split(/\s+/).length > 2;
+function wordTiles(phrase, rand = Math.random) {
+  const words = phrase.trim().split(/\s+/),
+    lower = words.map((x) => x.toLowerCase()),
+    extra = shuffled(
+      ['to', 'of', 'a', 'up', 'in', 'it', 'for', 'on', 'the', 'my', 'be'].filter((x) => !lower.includes(x)),
+      rand,
+    ).slice(0, 2);
+  let tiles;
+  do tiles = shuffled([...words, ...extra], rand);
+  while (tiles.join(' ').startsWith(words.join(' ')));
+  return tiles;
+}
+
 // Words of a speed round in random order, in both directions. With few words some come again the other way round.
 function speedPlan(ids, rand = Math.random) {
   const first = shuffled(ids, rand)
