@@ -752,4 +752,14 @@ vm.runInContext(fs.readFileSync(path.join(root, 'js', 'backup.js'), 'utf8'), ctx
   console.log('backup and Excel tests passed');
 })();
 
+// DEFINITIONS.md says the same as the code
+const numbers = fs.readFileSync(path.join(root, 'DEFINITIONS.md'), 'utf8').split('## Numbers')[1],
+  source = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8');
+const rowsOf = [...numbers.matchAll(/^\| `([\w.]+)` \| ([\d, ]+) \|$/gm)];
+assert(rowsOf.length >= 13);
+for (const [, name, value] of rowsOf) {
+  const here = source.match(new RegExp(`\\b${name} = (\\d+)`))?.[1];
+  assert.equal(value, here ?? String([].concat(run(name)).join(', ')), `DEFINITIONS.md: ${name}`);
+}
+
 console.log(`tests passed, ${[content, ...content.courses].reduce((n, c) => n + c.words.length, 0)} words checked`);

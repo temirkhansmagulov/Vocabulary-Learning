@@ -12,6 +12,8 @@ const cl = (x, a, b) => Math.min(b, Math.max(a, x)),
 // The plant of a word: 1 sprout, 2 stem, 3 bud, 4 flower. It shows how many days the word should stay in memory.
 // A forgotten word loses two stages at most: it is learned again faster than a new one.
 const PLANT_DAYS = [7, 14, 21];
+const LEARNED_DAYS = PLANT_DAYS[2]; // a flower is a learned word
+const STUDY_DAY = 10; // so many answers make a study day
 const plant = (p) => Math.max(1, (p.f || 0) - 2, 1 + PLANT_DAYS.filter((n) => p.s >= n).length);
 function step(p, g, d0, k) {
   let s,

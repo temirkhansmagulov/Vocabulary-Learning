@@ -252,7 +252,7 @@
   const stage = (c) => {
     const p = P[c.id];
     if (!p) return stepOf(c.id) ? 'learning' : 'new'; // a word of an unfinished lesson is started too
-    return used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
+    return used[c.id] ? 'active' : p.s >= LEARNED_DAYS || p.known ? 'learned' : 'learning';
   };
   const hardWords = () => learn().filter((c) => isHard(P[c.id]));
   const SIGNS = {
@@ -783,8 +783,8 @@
     `${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}${noted(c)}${otherMeanings(c)}${reportLink(c)}`;
 
   // ---------- задачи дня, неделя, достижения
-  const counted = (x) => !!x && (x.c || x.r + x.n >= 10);
-  const solid = () => learn().filter((c) => P[c.id].s >= 21 && !P[c.id].known).length;
+  const counted = (x) => !!x && (x.c || x.r + x.n >= STUDY_DAY);
+  const solid = () => learn().filter((c) => P[c.id].s >= LEARNED_DAYS && !P[c.id].known).length;
   const weeks = () => {
     const w = {};
     for (const d in L) if (counted(L[d])) w[wk(+d)] = (w[wk(+d)] || 0) + 1;
@@ -817,7 +817,7 @@
     // засчитать день: 10 ответов или одна законченная задача
     const x = L[T()];
     if (!x || x.c || !learn().length) return;
-    if (x.r + x.n + (x.v || 0) >= 10 || x.h || (x.r && !due().length) || (x.n && x.n >= opt.day)) {
+    if (x.r + x.n + (x.v || 0) >= STUDY_DAY || x.h || (x.r && !due().length) || (x.n && x.n >= opt.day)) {
       day().c = 1;
       put('log', L);
       toast('🎉 ' + tr('dayCounts'));

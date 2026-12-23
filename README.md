@@ -2,6 +2,8 @@
 
 https://temirkhansmagulov.github.io/Vocabulary-Learning/
 
+What the words of the app mean exactly (started, learned, due, study day…): [DEFINITIONS.md](DEFINITIONS.md)
+
 ## Where things are
 
 | To change | Edit |
@@ -16,7 +18,7 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 | Interface texts and languages | `js/i18n.js` |
 | The Help page | `js/help.js` |
 | Colors, color themes and layout | `style.css` (a new theme also goes in `THEMES` in `js/app.js` and `colours` in `js/i18n.js`) |
-| Icons, their colors, drawings of word growth and status | `js/icons.js`; which button has which icon is in `BUTTONS` in `js/app.js`, topic icons are in `data/sets.json`. Emojis are only pictures of words and parts of messages |
+| Icons, their colors, drawings of word growth and status | `js/icons.js`; which button has which icon is in `BUTTONS` in `js/app.js`, topic icons are in `data/sets.json`. Emojis are only pictures of words |
 | The PDF report | `js/report.js` |
 | Word lists as a PDF | `js/print.js` |
 | Ideas for the diary | `js/prompts.js` |
