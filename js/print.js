@@ -2,7 +2,7 @@
 
 // words: [{ word, ipa, russian, example, exampleRu, group }]. A group is a heading, for example a topic.
 // Options: examples: with example sentences; blank: a line to write on instead of the translation.
-// Two columns of words on a page. Numbers are places inside a column.
+// Two halves on a page, each with three columns: word, pronunciation, translation. Numbers are places inside a half.
 const LIST_GAP = 44;
 const LIST_WIDTH = (PAGE_W - 160 - LIST_GAP) / 2;
 const LIST_PLACES = { word: 42, ipa: 212, russian: 336 };
@@ -61,11 +61,9 @@ function wordListPages(words, { examples = false, blank = false } = {}, measure)
       example: examples ? fit((c.example || '').replace(/[\[\]]/g, ''), full - W1, 18, 400) : [],
       exampleRu: examples && !blank ? fit(c.exampleRu, full - W1, 16, 400) : [],
     };
-    // a line to write on needs room, so the transcription goes under the word
-    row.top =
-      (blank ? row.word.length + row.ipa.length : Math.max(row.word.length, row.ipa.length, row.russian.length)) * 24;
-    row.line = row.top + 2;
-    if (blank && examples) row.top += 9;
+    row.top = Math.max(row.word.length, row.ipa.length, row.russian.length) * 24;
+    row.line = row.top + 4;
+    if (blank) row.top += examples ? 10 : 12; // room for writing
     row.height = row.top + row.example.length * 24 + row.exampleRu.length * 21 + 12;
     if (c.group && c.group !== group) place({ group: c.group, height: 50 }, row.height); // no heading alone at the bottom
     group = c.group || '';
@@ -103,11 +101,11 @@ function listPage(d, accent, scale, rows, number) {
       first = r.y + 24;
     text(r.n, L + word - 10, first, 14, { color: MUT, align: 'right' });
     lines(r.word, word, first, 24, 20, { weight: 700 });
-    lines(r.ipa, d.blank ? word : ipa, first + (d.blank ? r.word.length * 24 : 0), 24, 16, { color: MUT });
+    lines(r.ipa, ipa, first, 24, 16, { color: MUT });
     lines(r.russian, russian, first, 24, 18);
     if (d.blank) {
       x.fillStyle = MUT;
-      x.fillRect(L + ipa, r.y + r.line, LIST_WIDTH - ipa, 1);
+      x.fillRect(L + russian, r.y + r.line, LIST_WIDTH - russian, 1);
     }
     lines(r.example, word, r.y + r.top + 21, 24, 18);
     lines(r.exampleRu, word, r.y + r.top + r.example.length * 24 + 18, 21, 16, { color: MUT });
