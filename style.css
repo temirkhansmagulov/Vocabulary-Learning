@@ -2121,14 +2121,6 @@ header .icon {
 .note button:not(.quiet) {
   background: var(--bg);
 }
-/* a message must not catch the taps meant for what is under it */
-#toast {
-  pointer-events: none;
-}
-#toast button {
-  pointer-events: auto;
-}
-
 /* a tap on an answered option goes through to the card, which opens the next word */
 #st button:disabled {
   pointer-events: none;
@@ -2720,7 +2712,13 @@ main.wrap {
   overflow-wrap: anywhere;
 }
 
-/* a tap on an answer that is already used goes on, like a tap anywhere on the card */
-#st :is(.opts, .tiles2) button:disabled {
-  pointer-events: none;
+/* a message can be swiped away or closed with a tap */
+#toast {
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+.droplist {
+  max-height: 30vh;
+  overflow: auto;
 }

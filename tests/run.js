@@ -24,6 +24,9 @@ for (const f of [
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
+// every script can be read by a browser, or the app would not start
+for (const f of fs.readdirSync(path.join(root, 'js')))
+  new vm.Script(fs.readFileSync(path.join(root, 'js', f), 'utf8'), { filename: f });
 const content = JSON.parse(fs.readFileSync(path.join(root, 'content.json'), 'utf8'));
 ctx.content = content;
 const check = (typed, id) => {

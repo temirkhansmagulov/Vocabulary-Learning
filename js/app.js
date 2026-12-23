@@ -273,6 +273,35 @@
     tt = setTimeout(() => ($('toast').hidden = true), back ? 9000 : 4500);
   }
 
+  // A message can be swiped away in any direction, or closed with a tap
+  {
+    const box = $('toast');
+    let from = null;
+    const move = (x, y, fade = 1) => {
+      box.style.translate = x || y ? `${x}px ${y}px` : '';
+      box.style.opacity = fade === 1 ? '' : fade;
+    };
+    box.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      from = [e.clientX, e.clientY];
+      box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      const [x, y] = [e.clientX - from[0], e.clientY - from[1]];
+      move(x, y, Math.max(0.2, 1 - Math.hypot(x, y) / 160));
+    });
+    const end = (e) => {
+      if (!from) return;
+      const far = Math.hypot(e.clientX - from[0], e.clientY - from[1]);
+      from = null;
+      move(0, 0);
+      if (e.type === 'pointerup' && (far < 6 || far > 36)) box.hidden = true;
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+  }
+
   // ---------- hints that are shown once, at the moment when they are useful
   const seenHint = (key) => !!opt.hints?.[key];
   function markHint(key, value = 1) {
@@ -681,9 +710,9 @@
     importHere: 'plus',
     chooseFile: 'openFile',
     exportCourse: 'save',
-    copyCourse: 'copy',
     seeWords: 'words',
     dropCourse: 'remove',
+    dropCourses: 'remove',
     edit: 'edit',
     remove: 'remove',
     wholeAlphabet: 'play',
@@ -2709,7 +2738,7 @@
       missing = (d.uses || []).filter((k) => !courseOf(k.id) && !(d.own || []).some((x) => x.id === k.id));
     chosenBackup = d;
     $('sheetbox').innerHTML =
-      `<h2>${tr('restoreAsk')}</h2><p class="mut small">${esc(file.name)}</p><table class="cmpt"><tr><td></td><th scope="col">${tr('inBackup')}</th><th scope="col">${tr('onDevice')}</th></tr>${line(tr('backupDate'), new Date(d.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), tr('today'))}${line(tr('yourName'), esc(u.opt?.name || '–'), esc(opt.name || '–'))}${line(tr('backupWords'), Object.keys(u.p).length, Object.keys(P).length)}${line(tr('studyDays'), days(u.log), days(L))}</table>${d.own?.length ? `<div class="stack">${tick('r-user', true, tr('myProgress'), '')}${tick('r-courses', true, tr('courses'), esc(d.own.map((k) => (typeof k.name === 'string' ? k.name : k.name?.en)).join(', ')))}</div>` : ''}<fieldset class="stack"><label class="pickrow"><input type="radio" name="how" value="add" checked><span><b>${tr('restoreAdd')}</b> <span class="mut small">${tr('restoreText')}</span></span></label><label class="pickrow"><input type="radio" name="how" value="replace"><span><b>${tr('restoreReplace')}</b> <span class="mut small">${tr('restoreReplaceText')}</span></span></label></fieldset>${missing.map((k) => `<p class="note small">⏳ ${tr('lostCourse', esc(typeof k.name === 'string' ? k.name : k.name?.en), k.words)}</p>`).join('')}<div class="row"><button class="pri" data-a="applyBackup">${lab('restoreNow')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+      `<h2>${tr('restoreAsk')}</h2><p class="mut small">${esc(file.name)}</p><table class="cmpt"><tr><td></td><th scope="col">${tr('inBackup')}</th><th scope="col">${tr('onDevice')}</th></tr>${line(tr('backupDate'), new Date(d.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }), tr('today'))}${line(tr('yourName'), esc(u.opt?.name || '–'), esc(opt.name || '–'))}${line(tr('backupWords'), Object.keys(u.p).length, Object.keys(P).length)}${line(tr('studyDays'), days(u.log), days(L))}</table>${d.own?.length ? `<div class="stack">${tick('r-user', true, tr('myProgress'), '')}${tick('r-courses', true, tr('courses'), esc(d.own.map((k) => (typeof k.name === 'string' ? k.name : k.name?.en)).join(', ')))}</div>` : ''}<fieldset class="stack"><label class="pickrow"><input type="radio" name="how" value="add" checked><span><b>${tr('restoreAdd')}</b> <span class="mut small">${tr('restoreText')}</span></span></label><label class="pickrow"><input type="radio" name="how" value="replace"><span><b>${tr('restoreReplace')}</b> <span class="mut small">${tr('restoreReplaceText')}</span></span></label></fieldset>${missing.map((k) => `<p class="note small">${icon('clock')} ${tr('lostCourse', esc(typeof k.name === 'string' ? k.name : k.name?.en), k.words)}</p>`).join('')}<div class="row"><button class="pri" data-a="applyBackup">${lab('restoreNow')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
     $('sheetbox').showModal();
   }
   // Courses first, then progress. Adding: for each word and day the version with more study stays.
@@ -3050,7 +3079,10 @@
     const count = {};
     for (const id in P) {
       const k = id.split('/')[0];
-      if (!courseOf(k)) count[k] = (count[k] || 0) + 1;
+      // a copy of a course: the same word has the same progress in a course that is here
+      const same = () =>
+        COURSES.some((x) => P[`${x.id}/${inner(id)}`]?.at === P[id].at && P[`${x.id}/${inner(id)}`].n >= P[id].n);
+      if (!courseOf(k) && !same()) count[k] = (count[k] || 0) + 1;
     }
     return Object.entries(count).map(([id, n]) => ({ id, n, name: names[id] || id }));
   }
@@ -3058,11 +3090,13 @@
     const row = (k) => {
       const all = wordsOf(k.id),
         n = all.filter((c) => P[c.id]).length;
+      if (ticked)
+        return `<button class="pickrow" role="checkbox" aria-checked="${ticked.has(k.id)}" data-course1="${esc(k.id)}">${box(ticked.has(k.id))}<span><b>${esc(nameOf(k))}</b> <span class="mut small">${tr('cards', all.length)}</span></span></button>`;
       return `<button class="lrow topic" data-go="course/${esc(encodeURIComponent(k.id))}">${badge(k.starter ? 'words' : 'book')}<span><b>${esc(nameOf(k))}</b><span class="mut small">${tr('cards', all.length)} · ${tr('started', n, all.length)}</span>${changed(k) ? `<span class="small warn">${tr('notExported')}</span>` : ''}</span></button>`;
     };
     const lost = lostCourses();
     $('pg').innerHTML =
-      `<section>${backLink('settings', tr('settings'))}<h2>${tr('manageCourses')}</h2><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">⏳ ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
+      `<section>${backLink('settings', tr('settings'))}<div class="row minehead"><h2>${tr('manageCourses')}</h2>${COURSES.length > 1 ? `<button data-a="markCourses" aria-pressed="${!!ticked}">${lab('select')}</button>` : ''}</div><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">${icon('clock')} ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
   <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
   <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${[
     ...READY.values(),
@@ -3073,6 +3107,10 @@
         `<section><h2>${esc(nameOf(k))}</h2><p class="mut">${tr('starterGone')}</p><div class="row" style="margin-top:12px"><button data-a="getCourse" data-id="${k.id}">${tr('getCourse')}</button></div></section>`,
     )
     .join('')}`;
+    if (ticked)
+      bar(
+        `<div class="wrap two"><button class="startbig" data-a="markCourses" data-all><b>${tr('cancel')}</b></button><button class="no startbig" data-a="askDropMarked" ${ticked.size ? '' : 'disabled'}><b>${icon('remove')} ${tr('dropSelected', ticked.size)}</b></button></div>`,
+      );
   }
   // Words of a course whose cards are not complete yet
   const AI_WORDS = 40; // for one prompt; longer answers of an AI get cut
@@ -3120,7 +3158,7 @@
       n = all.filter((c) => P[c.id]).length;
     $('pg').innerHTML =
       `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}${READY.get(id)?.credit ? `<br><br>${esc(text(READY.get(id).credit))}` : ''}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
-  ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button><button data-copy="${esc(id)}">${lab('copyCourse')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr(n ? 'startAgain' : 'dropCourse')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
+  ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr(n ? 'startAgain' : 'dropCourse')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
   }
   // Puts all courses together: cards, topics and links between identical words
   function setUp() {
@@ -3192,6 +3230,7 @@
   function freeName(name, except) {
     const taken = COURSES.filter((k) => k.id !== except).map((k) => nameOf(k));
     if (!taken.includes(name)) return name;
+    name = name.replace(/( \(\d+\))+$/, ''); // the next one after «IELTS (2)» is «IELTS (3)»
     let n = 2;
     while (taken.includes(`${name} (${n})`)) n++;
     return `${name} (${n})`;
@@ -3237,30 +3276,49 @@
     redraw('[data-export]');
     toast(tr('checkFile'));
   }
-  function askDrop(id) {
-    const k = courseOf(id),
-      n = wordsOf(id).filter((c) => P[c.id]).length;
+  // Progress that stays without a course: the words that no other course has
+  const onlyIn = (ids) =>
+    ids.flatMap(wordsOf).filter((c) => P[c.id] && linked(c.id).every((x) => ids.includes(BY.get(x)?.course)));
+  function askDrop(ids) {
+    const list = ids.map(courseOf),
+      n = new Set(onlyIn(ids).map((c) => linked(c.id)[0])).size;
     $('sheetbox').innerHTML =
-      `<h2>${tr('dropAsk', esc(nameOf(k)))}</h2><p>${tr('dropText', n)} ${tr('keptFor', KEEP_DAYS)}</p><div class="row"><button class="no" data-dropped="${esc(id)}">${lab('dropCourse')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+      `<h2>${list.length > 1 ? tr('dropMany', list.length) : tr('dropAsk', esc(nameOf(list[0])))}</h2>${list.length > 1 ? `<ul class="droplist">${list.map((k) => `<li>${esc(nameOf(k))}</li>`).join('')}</ul>` : ''}<p>${tr('dropText', n)} ${tr('keptFor', KEEP_DAYS)}</p><div class="row"><button class="no" data-a="dropCourses">${lab(list.length > 1 ? 'dropCourses' : 'dropCourse')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    dropping = ids;
     $('sheetbox').showModal();
   }
-  async function dropCourse(id) {
+  let dropping = [], // the courses that the window asks about
+    ticked = null; // courses ticked on the page of courses, null: not choosing
+  async function dropCourses() {
+    const ids = dropping,
+      stays = new Set(onlyIn(ids).map((c) => c.id)),
+      keys = [];
     $('sheetbox').close();
-    const k = courseOf(id),
-      record = recordOf(k),
-      key = await bin('course', k.name, { record, on: isOn(id) });
-    try {
-      if (k.starter) await database.put('courses', { ...record, mask: {}, dropped: true });
-      else await database.remove('courses', id);
-    } catch {
-      return toast(tr('courseNotSaved'));
+    for (const id of ids) {
+      const k = courseOf(id),
+        record = recordOf(k);
+      try {
+        const key = await bin('course', k.name, { record, on: isOn(id) });
+        if (k.starter) await database.put('courses', { ...record, mask: {}, dropped: true });
+        else await database.remove('courses', id);
+        keys.push(key);
+      } catch {
+        toast(tr('courseNotSaved'));
+        break;
+      }
+      // A word that another course has keeps its progress there
+      for (const c of wordsOf(id)) if (!stays.has(c.id)) for (const store of [P, begun, used]) delete store[c.id];
+      COURSES = COURSES.filter((x) => x !== k);
     }
-    COURSES = COURSES.filter((x) => x !== k);
+    put('p', P);
+    put('begun', begun);
+    put('used', used);
+    ticked = null;
     if (COURSES.length && !onCourses().length) setGoal(COURSES[0].id, { on: true });
     build();
     setUp();
     go('courses', true);
-    toast(tr('dropped'), key);
+    if (keys.length) toast(tr('dropped', keys.length), keys.every((x) => x) && keys.join());
   }
   const newRecord = (id) => ({ id, mask: {}, edited: 0, exported: 0, known: READY.get(id).words.map((w) => w.id) });
   async function getStarter(id = MAIN) {
@@ -3809,6 +3867,7 @@
     if (page !== 'today') clearTimeout(speedTimer);
     if (view !== 'verbs/practice') test = null;
     if (page !== 'import') pending = null;
+    if (page !== 'courses') ticked = null;
     if (page !== 'edit' && page !== 'add') form = null;
     if (page !== 'set' && page !== 'all') chosen = null;
     bar();
@@ -4230,6 +4289,13 @@
       $('toast').hidden = true; // it would cover the bar
       redraw('[data-a="select"]');
     },
+    markCourses() {
+      ticked = ticked ? null : new Set();
+      $('toast').hidden = true;
+      redraw('[data-a="markCourses"]');
+    },
+    askDropMarked: () => askDrop([...ticked]),
+    dropCourses,
     markAll() {
       const all = neighbors.every((id) => chosen.has(id));
       chosen = new Set(all ? [] : neighbors);
@@ -4426,7 +4492,9 @@
     } else if (d.remove) removeEntry(+d.remove);
     else if (d.untrash) {
       $('toast').hidden = true;
-      restoreItem(+d.untrash);
+      (async () => {
+        for (const key of d.untrash.split(',')) await restoreItem(+key);
+      })();
     } else if (d.forever)
       database
         .remove('trash', +d.forever)
@@ -4487,10 +4555,11 @@
       $('sheetbox').close();
       begin('rev', d.review);
     } else if (d.export) exportCourse(d.export);
-    else if (d.copy) finishImport(copyOf(courseOf(d.copy)), true);
-    else if (d.drop) askDrop(d.drop);
-    else if (d.dropped) dropCourse(d.dropped);
-    else if (d.apart || d.together) {
+    else if (d.drop) askDrop([d.drop]);
+    else if (d.course1) {
+      if (!ticked.delete(d.course1)) ticked.add(d.course1);
+      redraw(`[data-course1="${CSS.escape(d.course1)}"]`);
+    } else if (d.apart || d.together) {
       const id = d.apart || d.together;
       // both cards keep the progress they had together
       if (d.apart)
