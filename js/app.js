@@ -427,7 +427,9 @@
   const plain = (c) => c.example.replace(/[\[\]]/g, '');
   // A voice can't know which «live» or «read» is meant, but it reads «to live» the right way
   const spoken = (c) =>
-    (c.pos === 'v' && /^(live|read|close|use|refuse|excuse|house|record)$/.test(c.word) ? 'to ' : '') + c.word;
+    c.word === 'resume' && c.pos === 'n'
+      ? 'résumé'
+      : (c.pos === 'v' && /^(live|read|close|use|refuse|excuse|house|record)$/.test(c.word) ? 'to ' : '') + c.word;
   // One round button: the first tap plays at normal speed, the next one slowly, then normally again.
   // The icon shows which one the next tap will be. A new card starts from the beginning.
   const player = (text, size = '') =>
@@ -1621,7 +1623,7 @@
       .map((x) => x.split(' '));
   // These are read in two ways, so a voice may say the other one
   const TWO_SOUNDS =
-    /^(read|live|close|wind|use|lead|tear|minute|desert|refuse|excuse|house|separate|perfect|invite|graduate)$/;
+    /^(read|live|close|wind|use|lead|tear|minute|desert|refuse|excuse|house|separate|perfect|invite|graduate|resume)$/;
   // Stress in these depends on the meaning
   const TWO_STRESSES =
     /^(address|conduct|contract|decrease|export|import|increase|object|permit|present|produce|progress|project|protest|record|refund|research|transport|update|upset)$/;
