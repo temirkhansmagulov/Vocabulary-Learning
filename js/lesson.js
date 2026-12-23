@@ -11,6 +11,9 @@ const HARD_STEPS = ['meet', 'hear', 'type'];
 const reviewKind = (n, canHear = true) => (n === 1 ? (canHear ? 'listen' : 'type') : n % 3 === 0 ? 'flip' : 'type');
 const HARD_SIZE = 6;
 const GROUP_SIZE = 3;
+// After so many mistakes in one lesson a word is put aside: more tries don't help today, a night of sleep does.
+// So a lesson always ends. The word is taught again from its card on another day.
+const ENOUGH = 3;
 
 // The speed round needs some started words. With the timer it goes on until the lives are gone, and the time for a word
 // gets shorter: half a second less after every «step» right answers. Without the timer it has a fixed number of words.

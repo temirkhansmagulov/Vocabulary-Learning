@@ -1,16 +1,16 @@
 // Keeps the whole app on the device, so it works without the internet. scripts/build.py writes VERSION and FILES.
 // A new version is loaded in the background. Then js/app.js offers a button that opens it.
-const VERSION = 'fa447052';
+const VERSION = 'd6bb758a';
 const FILES = [
-  'index.html?v=689b5a80',
+  'index.html?v=8109e42a',
   'content.json?v=1d389645',
-  'style.css?v=953b5e37',
+  'style.css?v=7fcbd80f',
   'js/memory.js?v=3221b4ec',
   'js/storage.js?v=b2bc3a07',
-  'js/i18n.js?v=e46fa1d7',
+  'js/i18n.js?v=5194e3cb',
   'js/answers.js?v=9680f261',
-  'js/icons.js?v=fcdd79b6',
-  'js/lesson.js?v=35bcb6b8',
+  'js/icons.js?v=ac15a920',
+  'js/lesson.js?v=0472bb51',
   'js/database.js?v=eb3abaeb',
   'js/courses.js?v=131f3147',
   'js/tables.js?v=e2673645',
@@ -18,11 +18,11 @@ const FILES = [
   'js/effects.js?v=8e104f02',
   'js/prompts.js?v=e8562ffb',
   'js/contact.js?v=f9e35ec3',
-  'js/help.js?v=a6fd0929',
+  'js/help.js?v=da308187',
   'js/report.js?v=d47fd51e',
   'js/print.js?v=f39fb44b',
   'js/backup.js?v=1dde667f',
-  'js/app.js?v=32d92d6c',
+  'js/app.js?v=dd99db9c',
 ];
 const CACHE = 'english-words-' + VERSION;
 const HOME = new URL('./', self.location).href;

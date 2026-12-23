@@ -203,7 +203,8 @@
   const inOrder = (a, b) =>
     levelRank(a) - levelRank(b) || (courseOf(a.course).starter ? mixd(a.id) - mixd(b.id) : a.n - b.n);
   const freshAll = once(() => {
-    const all = waiting().filter((c) => !tooEarly(c)),
+    // begun[id].t: the day when a word that was put aside comes back
+    const all = waiting().filter((c) => !tooEarly(c) && !(begun[c.id]?.t > T())),
       ordered = onCourses().map((k) => all.filter((c) => c.course === k.id).sort(inOrder));
     return inTurn(ordered).sort((a, b) => stepOf(b.id) - stepOf(a.id));
   });
@@ -218,6 +219,7 @@
     mode = 'home', // home, study, check
     lesson = null, // the lesson with new words, see «new words»
     taught = [], // words finished in this lesson
+    aside = [], // words with too many mistakes in this lesson
     speed = null, // the speed round
     muted = false, // no listening questions until the lesson ends
     cheered = false, // the end of this lesson was celebrated
@@ -860,6 +862,7 @@
     lesson = null;
     speed = null;
     taught = [];
+    aside = [];
     muted = false;
     cheered = false;
   }
@@ -883,11 +886,32 @@
         )}</div><div class="row" style="margin-top:14px"><button data-a="closeSound">${tr('cancel')}</button></div>`;
     $('sheetbox').showModal();
   }
+  // An unfinished lesson: go on, start it again from the cards, or take other words. The big button goes on without asking.
+  const unfinished = () => freshAll().filter((c) => stepOf(c.id));
+  function askLesson() {
+    const n = unfinished().length,
+      row = (how, sign, note) =>
+        `<button class="lrow topic" data-lesson="${how}">${badge(sign)}<span><b>${tr('lessonWays')[how]}</b><span class="mut small">${note}</span></span></button>`;
+    $('sheetbox').innerHTML =
+      `<h2>${tr('lessonOpen')}</h2><div class="lrows">${row('goOn', 'new', tr('newContinue', n))}${row('again', 'again', tr('lessonAgainNote'))}${row('other', 'shuffle', tr('lessonOtherNote'))}</div><div class="row" style="margin-top:14px"><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  function lessonWay(how) {
+    $('sheetbox').close();
+    // again: the steps are forgotten, the words come first. other: these words are new again tomorrow.
+    const old = how === 'goOn' ? [] : unfinished();
+    for (const c of old) setBegun(c.id, how === 'other' ? { k: 0, t: T() + 1 } : null);
+    if (how === 'again') first = old.map((c) => c.id);
+    begin('new', '');
+    first = [];
+  }
+  let first = [];
   // course: only the words of this course, '' for all; without it the learner is asked if there is a choice
   const begin = drawn((what, course) => {
     if (opt.last !== what) put('opt', Object.assign(opt, { last: what }));
     if (what === 'rev' && course === undefined && dueByCourse().length > 1) return askReview();
     if (what === 'new' && !freshAll().length) return go('goals');
+    if (what === 'new' && course === undefined && unfinished().length) return askLesson();
     build();
     mode = 'study';
     if (what === 'rev')
@@ -896,7 +920,10 @@
         .map((c) => ({ id: c.id, k: reviewKind(P[c.id].n, canHear()) }));
     if (what === 'hard') startHard();
     if (what === 'speed' && learn().length >= SPEED.needs) speed = { ready: false };
-    if (what === 'new') startLesson(freshAll().slice(0, lessonSize()));
+    if (what === 'new') {
+      const others = freshAll().filter((c) => !first.includes(c.id));
+      startLesson([...first.map((id) => BY.get(id)), ...others].slice(0, Math.max(first.length, lessonSize())));
+    }
     if (mode === 'study' && !q.length && !lesson && !speed) mode = 'home';
     go('today');
     if (view === 'today') scrollTo(0, 0);
@@ -950,6 +977,7 @@
         checked,
         lesson,
         taught,
+        aside,
         hard: !!taught.hard,
         ...more,
       }),
@@ -983,7 +1011,7 @@
       else if ($('st').querySelector('.picks')) startBar();
       if (mode === 'study' && !cheered) {
         cheered = true;
-        celebrate();
+        if (taught.length || !aside.length) celebrate();
       }
       news = [];
       credit();
@@ -1033,7 +1061,17 @@
   function startLesson(cards, more = {}) {
     if (!cards.length) return;
     const ids = cards.map((c) => c.id);
-    lesson = { ids, steps: LESSON_STEPS, groups: groupWords(ids), asked: [], missed: null, item: null, ...more };
+    lesson = {
+      ids,
+      steps: LESSON_STEPS,
+      groups: groupWords(ids),
+      asked: [],
+      missed: null,
+      item: null,
+      wrong: {},
+      ...more,
+    };
+    lesson.again = lesson.hard ? [] : ids.filter((id) => begun[id]?.t); // put aside earlier: the card comes first
     lesson.item = nextItem();
   }
   // Difficult words go through the same screens, but their steps are not saved and the revision plan stays as it is
@@ -1044,7 +1082,7 @@
     startLesson(cards, { steps: HARD_STEPS, hard: {} });
   }
   const stepsDone = (id) => (lesson.hard ? lesson.hard[id]?.k || 0 : P[id] ? lesson.steps.length : stepOf(id)),
-    isDone = (id) => stepsDone(id) >= lesson.steps.length;
+    isDone = (id) => aside.includes(id) || stepsDone(id) >= lesson.steps.length;
   function saveSteps(id, value) {
     if (lesson.hard) lesson.hard[id] = value;
     else {
@@ -1061,9 +1099,10 @@
     while (groups.length && groups[0].every(isDone)) groups.shift();
     if (!groups.length) return null;
     const left = groups[0].filter((id) => !isDone(id)),
-      id = left.find((id) => !stepsDone(id)) ?? nextWord(left, stepsDone, asked, missed),
+      first = (id) => !stepsDone(id) || lesson.again.includes(id),
+      id = left.find(first) ?? nextWord(left, stepsDone, asked, missed),
       c = BY.get(id),
-      item = { id, k: lesson.steps[stepsDone(id)] };
+      item = { id, k: lesson.steps[first(id) ? 0 : stepsDone(id)] };
     if (item.k === 'meaning')
       item.options = meaningOptions(c, pool(), (x) => !!P[x.id] || lesson.ids.includes(x.id), SYNONYMS);
     if (item.k === 'hear') item.options = wordOptions(c, pool(), SYNONYMS);
@@ -1108,7 +1147,10 @@
     undos.at(-1).answer = logAnswer(it.id, it.k, ok, !ok && info.chosen);
     cue(ok ? 'right' : 'wrong');
     if (!ok) {
-      saveSteps(it.id, { ...was, m: (was.m || 0) + 1 });
+      lesson.wrong[it.id] = (lesson.wrong[it.id] || 0) + 1;
+      const enough = lesson.wrong[it.id] >= ENOUGH;
+      if (enough) aside.push(it.id);
+      saveSteps(it.id, { ...was, m: (was.m || 0) + 1, ...(enough && { t: T() + 1 }) });
       lesson.missed = it.id;
     } else if (it.k !== lesson.steps.at(-1) || lesson.hard) saveSteps(it.id, { ...was, k: stepsDone(it.id) + 1 });
     if (ok && it.k === lesson.steps.at(-1)) {
@@ -1157,20 +1199,22 @@
       : `<button class="quiet" data-a="give">${lab('giveUp')}</button>`;
   const asks = (c) =>
     `${pic(c)}<p class="ru">${esc(c.russian)} ${c.pos ? `<span class="mut small" style="font-weight:400">${tr('pos')[c.pos]}</span>` : ''}</p>`;
+  // One place in the word. A tap takes the letter out, and the next one goes there.
+  const slot = (it, i) => {
+    const x = it.tiles[it.used[i]];
+    return x === undefined ? '<i></i>' : it.res ? `<i>${esc(x)}</i>` : `<i data-out="${i}">${esc(x)}</i>`;
+  };
   function slots(c, it) {
     if (isLong(c.word))
       return `<p class="slots long ${it.res ? 'good' : ''}" lang="en">${c.word
         .trim()
         .split(/\s+/)
-        .map((w, i) => `<i>${it.used[i] === undefined ? '' : esc(it.tiles[it.used[i]])}</i>`)
+        .map((w, i) => slot(it, i))
         .join('')}</p>`;
     let n = 0;
     return `<p class="slots ${it.res ? 'good' : ''}" lang="en" aria-label="${esc(it.used.map((i) => it.tiles[i]).join('')) || tr('answer')}">${c.word
       .split(' ')
-      .map(
-        (w) =>
-          `<span>${[...w].map((x) => (isLetter(x) ? `<i>${it.used.length > n ? it.tiles[it.used[n++]] : (n++, '')}</i>` : `<b>${x}</b>`)).join('')}</span>`,
-      )
+      .map((w) => `<span>${[...w].map((x) => (isLetter(x) ? slot(it, n++) : `<b>${x}</b>`)).join('')}</span>`)
       .join('')}</p>`;
   }
   const VIEWS = {
@@ -1196,7 +1240,7 @@
       return VIEWS[it.k](c, it) + (res ? `<p class="sr" role="status">${tr('right')}</p>` : '');
     const chosen = res.chosen && cardOf(res.chosen),
       note = chosen ? chose(res.chosen) : res.a ? tr('youWrote', esc(res.a)) : '';
-    return `<p class="verdict v${res.mine ? 3 : res.ok ? 2 : 1}" role="status"><b>${res.mine ? `${icon('check')} ${tr('right')}` : res.ok ? `${icon('check')} ${tr('almost')} ${res.t}` : `${icon('close')} ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${wordCard(c)}<div class="end stack">${it.k === 'type' ? myAnswer(res) : ''}<button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
+    return `<p class="verdict v${res.mine ? 3 : res.ok ? 2 : 1}" role="status"><b>${res.mine ? `${icon('check')} ${tr('right')}` : res.ok ? `${icon('check')} ${tr('almost')} ${res.t}` : `${icon('close')} ${tr('lookAgain')}`}</b>${note ? ` <span class="mut">${note}</span>` : ''}</p>${aside.includes(it.id) ? `<p class="note small enough">${tr(lesson.hard ? 'enoughHard' : 'enough')}</p>` : ''}${wordCard(c)}<div class="end stack">${it.k === 'type' ? myAnswer(res) : ''}<button class="pri" id="next" data-a="nextQuestion">${tr('next')}${ARROW}</button></div>`;
   }
   // The word grows with every finished step. A mistake doesn't take anything back.
   function growth(it) {
@@ -1213,7 +1257,7 @@
   function drawLesson() {
     const { ids, item } = lesson,
       finished = ids.filter(isDone).length,
-      steps = ids.reduce((n, id) => n + stepsDone(id), 0),
+      steps = ids.reduce((n, id) => n + (isDone(id) ? lesson.steps.length : stepsDone(id)), 0),
       tiles = document.activeElement?.closest?.('.tiles2');
     $('st').innerHTML =
       `<div class="meter"><span>${tr('counter', tr(lesson.hard ? 'practiceName' : 'session'), finished, ids.length)}</span><i><b style="width:${(steps / ids.length / lesson.steps.length) * 100}%"></b></i>${goBack(undos.length)}<button data-a="home" aria-label="${tr('leave')}" title="${tr('leave')}">${icon('close')}</button></div><div class="card" tabindex="-1">${lessonCard(item)}${growth(item)}</div>`;
@@ -1235,12 +1279,19 @@
     today();
     speak(spoken(BY.get(q[0].id)));
   }
+  // Leaves a gap for the next letter, or simply makes the word shorter at its end
+  function takeOut(i, { used } = lesson.item) {
+    used[i] = null;
+    while (used.length && used.at(-1) === null) used.pop();
+  }
   function putLetter(i) {
     const it = lesson?.item;
     if (!it || it.res || it.used.includes(i)) return;
-    it.used.push(i);
+    const gap = it.used.indexOf(null);
+    it.last = gap < 0 ? it.used.length : gap;
+    it.used[it.last] = i;
     const { word } = BY.get(it.id),
-      mine = it.used.map((n) => it.tiles[n]);
+      mine = it.used.filter((n) => n !== null).map((n) => it.tiles[n]);
     if (isLong(word)) {
       const words = word.trim().split(/\s+/);
       if (mine.length < words.length) today();
@@ -1405,7 +1456,7 @@
   function finish() {
     if (!COURSES.length) return `<div class="card">${noCourses()}</div>`;
     const d = day();
-    const start = !learn().length && !d.n && !Object.keys(checked).length;
+    const start = !learn().length && !d.n && !Object.keys(checked).length && !Object.keys(begun).length;
     if (meeting() && courseOf(MAIN) && !goal(MAIN).levels)
       setGoal(MAIN, {
         levels: courseOf(MAIN)
@@ -1422,7 +1473,7 @@
       return `<div class="card"><div class="bigbadge">${badge('trophy')}</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     }
     if (mode === 'study')
-      return `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="taught">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p>${tasks().every(([y]) => y) ? `<p class="note good"><b>${tr('allDone')}</b></p>` : ''}</div>`;
+      return `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="taught">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}${aside.length ? `<p>${tr(P[aside[0]] ? 'asideHard' : 'aside', aside.length)}</p><div class="taught">${aside.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p>${tasks().every(([y]) => y) ? `<p class="note good"><b>${tr('allDone')}</b></p>` : ''}</div>`;
     return `${praise()}<h2 class="ask">${tr('whatNow')}</h2>${choices()}`;
   }
   // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
@@ -1919,7 +1970,7 @@
         // an unfinished lesson can be continued today
         due: (c) =>
           !P[c.id]
-            ? T() + 0.5
+            ? Math.max(T() + 0.5, begun[c.id]?.t || 0)
             : knownDone(P[c.id], knownMode())
               ? Infinity
               : waits(c)
@@ -1947,6 +1998,7 @@
     };
     const when = (c) => {
       const n = P[c.id] && P[c.id].due - T();
+      if (begun[c.id]?.t > T()) return tr('mineIn', begun[c.id].t - T());
       if (n !== undefined && knownDone(P[c.id], knownMode())) return tr('mineDone');
       if (n !== undefined && waits(c)) return tr('mineSoon');
       return n === undefined ? tr('mineUnfinished') : n > 0 ? tr('mineIn', n) : `<b class="now">${tr('mineToday')}</b>`;
@@ -3833,6 +3885,7 @@
     met() {
       keep();
       saveSteps(lesson.item.id, { k: 1 });
+      lesson.again = lesson.again.filter((id) => id !== lesson.item.id);
       nextQuestion();
     },
     // A known word gives its place in the lesson to another one
@@ -3853,7 +3906,7 @@
       toast(tr('readingNow'));
     },
     erase() {
-      lesson.item.used.pop();
+      if (lesson.item.used.length) takeOut(lesson.item.used.length - 1);
       today();
     },
     no() {
@@ -3896,10 +3949,11 @@
       const u = undos.pop();
       if (!u) return;
       const x = JSON.parse(u.was);
-      ({ q, done, recent, sess, begun, checked, lesson, taught, speed = null } = x);
+      ({ q, done, recent, sess, begun, checked, lesson, taught, aside, speed = null } = x);
       ({ P, L } = u);
       taught.hard = x.hard;
-      if (lesson?.item?.k === 'build') lesson.item.used.pop(); // without the last letter there is no answer yet
+      // without the last letter there is no answer yet
+      if (lesson?.item?.k === 'build' && lesson.item.used.length) takeOut(lesson.item.last);
       if (u.answer) forgetAnswer(u.answer);
       shown = null;
       Object.entries({ p: P, log: L, recent, begun, checked }).forEach(([k, v]) => put(k, v));
@@ -4186,6 +4240,8 @@
       const it = lesson.item,
         { a, was } = it.res;
       saveSteps(it.id, was);
+      lesson.wrong[it.id]--;
+      aside = aside.filter((id) => id !== it.id);
       lesson.missed = null;
       delete it.res;
       forgetAnswer();
@@ -4281,6 +4337,11 @@
     const b = e.target.closest('button');
     if (canSkip() && view === 'today' && e.target.closest('#st') && !b?.dataset.say && !b?.dataset.a)
       return nextQuestion();
+    const letter = e.target.closest('[data-out]');
+    if (letter) {
+      takeOut(+letter.dataset.out);
+      return today();
+    }
     if (!b) {
       // a tap on the card itself turns it over
       const card = e.target.closest('[data-tap]');
@@ -4296,6 +4357,7 @@
       turnPlayer(b);
       if (d.turn === 'slow') hintOnce('slow');
     } else if (d.say) speak(d.say, slow && view.startsWith('sounds') ? 0.55 : 0.95);
+    else if (d.lesson) lessonWay(d.lesson);
     else if (d.do) begin(d.do, 'all' in d ? '' : undefined);
     else if (d.day)
       toast(

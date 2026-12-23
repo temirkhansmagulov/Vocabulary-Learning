@@ -2706,3 +2706,16 @@ main.wrap {
   --c: light-dark(#d42a2a, #ff8f8a);
   --t: light-dark(#ffe4e2, color-mix(in srgb, #ff6b66 24%, #1c2433));
 }
+
+/* a letter in the word goes back with a tap */
+.slots [data-out] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.slots [data-out]:active {
+  color: var(--link);
+}
+.taught .sw {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}

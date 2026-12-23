@@ -268,6 +268,8 @@ const HUES = {
   words: 'blue',
   remove: 'grey',
   seedling: 'lime',
+  again: 'orange',
+  shuffle: 'violet',
   folder: 'grey',
   alphabet: 'blue',
   chart: 'coral',
