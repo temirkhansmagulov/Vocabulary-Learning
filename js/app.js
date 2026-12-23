@@ -599,7 +599,8 @@
       stoppedAt = Date.now();
     }
     const wait = Math.max(stoppedAt + 150, effects.until) - Date.now();
-    if (wait > 0) setTimeout(start, wait);
+    // Starting the voice can hold up a phone, so the tap is shown first. An iPhone has to start at once.
+    if (wait > 0 || !onIphone) setTimeout(start, Math.max(wait, 30));
     else start();
   }
   const cue = (name) => opt.sounds !== false && effects.play(name),
@@ -1191,6 +1192,11 @@
     const res = lesson?.item?.res;
     return res?.ok && !res.stay && Date.now() - res.at > 250;
   };
+  // In the speed round a mistake is shown for two seconds, and a tap goes on earlier
+  const canHurry = () => {
+    const res = speed?.item?.res;
+    return !!res && !res.ok && Date.now() - res.at > 350;
+  };
   const dontKnow = (it) =>
     it.res
       ? it.res.ok && !it.res.stay
@@ -1330,9 +1336,14 @@
       return act[card.dataset.tap]();
     }
     const it = lesson?.item || speed?.item || (!shown && q[0]);
-    if (canSkip() && view === 'today' && ['Enter', ' '].includes(e.key) && !e.target.closest('button:enabled')) {
+    if (
+      (canSkip() || canHurry()) &&
+      view === 'today' &&
+      ['Enter', ' '].includes(e.key) &&
+      !e.target.closest('button:enabled')
+    ) {
       e.preventDefault();
-      return nextQuestion();
+      return speed ? nextSpeed() : nextQuestion();
     }
     if (!it || it.res || view !== 'today' || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea'))
       return;
@@ -1355,7 +1366,10 @@
     speed = {
       ready: true,
       timed,
-      plan: speedPlan(learn().map((c) => c.id)),
+      plan: speedPlan(
+        learn().map((c) => c.id),
+        timed ? Infinity : SPEED.words,
+      ),
       asked: 0,
       ok: 0,
       lives: SPEED.lives,
@@ -1365,12 +1379,7 @@
     nextSpeed();
   }
   function nextSpeed() {
-    const { plan, asked, lives, timed } = speed;
-    // With the timer there are always more words, but not the ones that were just asked
-    if (timed && asked >= plan.length) {
-      const last = plan.slice(-SPEED.needs / 4).map((x) => x.id);
-      plan.push(...speedPlan(learn().map((c) => c.id)).filter((x) => !last.includes(x.id)));
-    }
+    const { plan, asked, lives } = speed;
     const it = lives && plan[asked];
     if (it) {
       const c = BY.get(it.id);
@@ -1397,7 +1406,7 @@
     if (!it || it.res) return;
     const ok = chosen === it.id;
     if (!speed.timed) keep({ speed });
-    it.res = { ok, chosen, after: (Date.now() - it.from) / 1000 };
+    it.res = { ok, chosen, at: Date.now(), after: (Date.now() - it.from) / 1000 };
     speed.asked++;
     cue(ok ? 'right' : 'wrong');
     const logged = logAnswer(it.id, it.back ? 'speed-word' : 'speed-meaning', ok, !ok && chosen);
@@ -1420,14 +1429,14 @@
         `<div class="card short">${kind('red', 'speed', tr('speedRound'))}<p>${tr('speedRules', SPEED)}</p>${opt.speedBest ? `<p>${icon('trophy')} ${tr('speedBest', opt.speedBest)}</p>` : ''}<div class="end stack"><button class="pri" data-speed="1">${tr('start')}${ARROW}</button><button data-speed="">${tr('noTimer')}</button><button class="quiet" data-a="home">${tr('cancel')}</button></div></div>`;
     else if (speed.over)
       $('st').innerHTML =
-        `<div class="card short">${kind('red', 'speed', tr('speedRound'))}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `${icon('trophy')} <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
+        `<div class="card short">${kind('red', 'speed', tr('speedRound'))}${speed.lives && speed.timed ? `<p class="note good"><b>${tr('speedAll', plan.length)}</b></p>` : ''}<p class="big">${speed.timed ? tr('rightAnswers', ok) : tr('testScore', ok, plan.length)}</p><p>${speed.record ? `${icon('trophy')} <b>${tr('speedRecord')}</b>` : opt.speedBest ? tr('speedBest', opt.speedBest) : ''}</p>${speed.missed.length ? `<p>${tr('speedMissed')}</p><div class="row">${speed.missed.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<div class="end stack"><button class="pri" data-speed="${speed.timed ? 1 : ''}">${lab('practiseAgain')}</button><button data-a="home">${tr('continue')}</button></div></div>`;
     else {
       const c = BY.get(it.id),
         n = asked + (it.res ? 0 : 1);
       // after an answer the clock stops where it is
       if (speed.timed && !it.res) Object.assign(it, { from: Date.now(), limit: speedTime(ok) });
       $('st').innerHTML =
-        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => icon('heart', x > lives ? 'gone' : '')).join('')}</span>${goBack(undos.length)}${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i style="animation-duration:${it.limit}s${it.res ? `;animation-delay:-${it.res.after}s;animation-play-state:paused` : ''}"></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}${it.res && !it.res.chosen ? `<p class="bad" role="status">${icon('clock')} ${tr('timeOver')}</p>` : ''}</div></div>`;
+        `<div class="meter"><span>${speed.timed ? tr('rightAnswers', ok) : tr('of', n, plan.length)}</span><i ${speed.timed ? 'class="none"' : ''}><b style="width:${(asked / plan.length) * 100}%"></b></i><span class="lives" role="img" aria-label="${tr('lives', lives)}">${[1, 2, 3].map((x) => icon('heart', x > lives ? 'gone' : '')).join('')}</span>${goBack(undos.length)}${leave}</div><div class="card speed" tabindex="-1">${speed.timed ? `<div class="clock" aria-hidden="true"><i style="animation-duration:${it.limit}s${it.res ? `;animation-delay:-${it.res.after}s;animation-play-state:paused` : ''}"></i></div>` : ''}<p class="big" ${it.back ? '' : 'lang="en"'}>${esc(it.back ? c.russian : c.word)}</p>${it.back ? `<p class="mut small">${tr('pos')[c.pos] || ''}</p>` : ''}<div class="end stack">${options(it, (x) => (it.back ? x.word : x.russian), it.back ? 'en' : 'ru')}${it.res && !it.res.chosen ? `<p class="bad" role="status">${icon('clock')} ${tr('timeOver')}</p>` : ''}${it.res && !it.res.ok ? tip(tr('tapToGoOn')) : ''}</div></div>`;
       if (it.res) speedTimer = setTimeout(nextSpeed, it.res.ok ? 450 : 1900);
       else if (speed.timed && view === 'today' && !document.hidden)
         speedTimer = setTimeout(speedAnswer, speedTime(ok) * 1000);
@@ -4335,8 +4344,8 @@
   };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (canSkip() && view === 'today' && e.target.closest('#st') && !b?.dataset.say && !b?.dataset.a)
-      return nextQuestion();
+    if ((canSkip() || canHurry()) && view === 'today' && e.target.closest('#st') && !b?.dataset.say && !b?.dataset.a)
+      return speed ? nextSpeed() : nextQuestion();
     const letter = e.target.closest('[data-out]');
     if (letter) {
       takeOut(+letter.dataset.out);

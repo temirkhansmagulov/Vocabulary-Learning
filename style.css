@@ -2719,3 +2719,8 @@ main.wrap {
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+
+/* a tap on an answer that is already used goes on, like a tap anywhere on the card */
+#st :is(.opts, .tiles2) button:disabled {
+  pointer-events: none;
+}

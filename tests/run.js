@@ -184,15 +184,15 @@ assert(run('isHard(p)'));
 go(3, 12);
 assert(!run('isHard(p)'));
 
-// a speed round: as many questions as planned, no question twice
-for (const [n, size] of [
-  [20, 30],
-  [10, 20],
-  [300, 30],
+// a speed round: every word once, without the timer 30 words at most
+for (const [n, most, size] of [
+  [20, 30, 20],
+  [300, 30, 30],
+  [300, Infinity, 300],
 ]) {
-  const plan = run(`speedPlan(ids(${n}))`);
+  const plan = run(`speedPlan(ids(${n}), ${most})`);
   assert.equal(plan.length, size);
-  assert.equal(new Set(plan.map((x) => x.id + x.back)).size, size);
+  assert.equal(new Set(plan.map((x) => x.id)).size, size);
 }
 
 // less and less time for a word, but never under three seconds

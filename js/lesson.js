@@ -15,7 +15,7 @@ const GROUP_SIZE = 3;
 // So a lesson always ends. The word is taught again from its card on another day.
 const ENOUGH = 3;
 
-// The speed round needs some started words. With the timer it goes on until the lives are gone, and the time for a word
+// The speed round needs some started words. With the timer it goes on until the lives or the words are gone, and the time for a word
 // gets shorter: half a second less after every «step» right answers. Without the timer it has a fixed number of words.
 const SPEED = { seconds: 5, fastest: 3, step: 15, lives: 3, words: 30, needs: 20 };
 const speedTime = (ok) => Math.max(SPEED.fastest, SPEED.seconds - Math.floor(ok / SPEED.step) / 2);
@@ -139,11 +139,8 @@ function wordTiles(phrase, rand = Math.random) {
   return tiles;
 }
 
-// Words of a speed round in random order, in both directions. With few words some come again the other way round.
-function speedPlan(ids, rand = Math.random) {
-  const first = shuffled(ids, rand)
-    .slice(0, SPEED.words)
+// Words of a speed round in random order, in both directions. Every word comes once: when there are no more, the round is over.
+const speedPlan = (ids, most = Infinity, rand = Math.random) =>
+  shuffled(ids, rand)
+    .slice(0, most)
     .map((id) => ({ id, back: rand() < 0.5 }));
-  const again = shuffled(first, rand).map(({ id, back }) => ({ id, back: !back }));
-  return [...first, ...again].slice(0, SPEED.words);
-}
