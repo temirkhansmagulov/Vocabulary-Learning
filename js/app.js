@@ -430,16 +430,23 @@
   } catch {}
   let stoppedAt = 0;
   let speaking = null; // also keeps the browser from throwing the phrase away before it is spoken
-  function speak(t, rate = 0.95, again = false) {
+  let kept = ''; // the voice that has started once is used until the app is closed, so all words sound the same
+  function speak(t, rate = 0.95, again = false, waited = 0) {
     const S = window.speechSynthesis;
     if (!S) return toast(tr('noVoice'));
-    const vs = S.getVoices(),
-      us = vs.filter((v) => /en[-_]US/i.test(v.lang)),
+    const vs = S.getVoices();
+    // Without the list the first words would get another voice. An iPhone has to start at once.
+    if (!vs.length && !onIphone && waited < 6) {
+      const u = (speaking = {});
+      return setTimeout(() => speaking === u && speak(t, rate, again, waited + 1), 100);
+    }
+    const us = vs.filter((v) => /en[-_]US/i.test(v.lang)),
       // the second try takes a voice stored on the device
       v =
         (again
           ? us.find((v) => v.localService && v.name !== speaking?.voice?.name)
-          : us.find((v) => /samantha|google|natural|aria|jenny/i.test(v.name))) ||
+          : us.find((v) => v.voiceURI === kept) ||
+            us.find((v) => /samantha|google|natural|aria|jenny/i.test(v.name))) ||
         us[0] ||
         vs.find((v) => /^en/i.test(v.lang)),
       u = new SpeechSynthesisUtterance(t);
@@ -449,6 +456,7 @@
     let started = false;
     u.onstart = () => {
       started = true;
+      if (v) kept = v.voiceURI;
       if (onIphone && !opt.soundTip) {
         opt.soundTip = 1;
         put('opt', opt);
