@@ -70,10 +70,30 @@
     setName = (id) => topicName(setOf(id));
   // ---------- identical words of different courses: every one of them has the same progress
   const linked = (id) => LINKS.get(id) || [id];
+  // A page needs the same lists of words many times. While it is drawn, each list is made only once.
+  let lists = null;
+  const once = (make) => () => {
+    if (!lists) return make();
+    if (!lists.has(make)) lists.set(make, make());
+    return lists.get(make);
+  };
+  const drawn =
+    (draw) =>
+    (...a) => {
+      const first = !lists;
+      lists ||= new Map();
+      try {
+        return draw(...a);
+      } finally {
+        if (first) lists = null;
+      }
+    };
   function setP(id, value) {
+    lists?.clear();
     for (const x of linked(id)) P[x] = value;
   }
   function setBegun(id, value) {
+    lists?.clear();
     for (const x of linked(id))
       if (value) begun[x] = value;
       else delete begun[x];
@@ -104,6 +124,7 @@
     isOn = (k) => !!goal(k).on,
     onCourses = () => COURSES.filter((c) => isOn(c.id));
   function setGoal(k, change) {
+    lists?.clear();
     opt.courses = { ...opt.courses, [k]: { ...goal(k), ...change } };
     put('opt', opt);
   }
@@ -115,17 +136,35 @@
     myTopics = (k) => {
       const a = (goal(k).topics || []).filter((id) => setOf(id));
       return a.length ? a : null; // null: all topics
-    },
-    levelRank = (c) => courseOf(c.course).levels.findIndex((l) => l.id === c.level);
-  function levelFits(c) {
-    if (!c.level) return true;
-    const l = courseOf(c.course).levels.find((x) => x.id === c.level),
-      as = l?.choose ? l.id : l?.with; // a level that can't be chosen yet is taught with another one
-    return myLevels(c.course).includes(as);
+    };
+  // The goals of a course, ready for thousands of quick questions. They are read again after a change.
+  let rules = new Map(),
+    rulesOf;
+  function rule(k) {
+    if (rulesOf !== opt.courses) {
+      rules = new Map();
+      rulesOf = opt.courses;
+    }
+    if (!rules.has(k)) {
+      const { levels } = courseOf(k),
+        mine = myLevels(k);
+      rules.set(k, {
+        on: isOn(k),
+        // a level that can't be chosen yet is taught with another one
+        levels: new Set(levels.filter((l) => mine.includes(l.choose ? l.id : l.with)).map((l) => l.id)),
+        topics: myTopics(k),
+        rank: new Map(levels.map((l, i) => [l.id, i])),
+      });
+    }
+    return rules.get(k);
   }
-  const topicFits = (c) => !myTopics(c.course) || myTopics(c.course).includes(c.set),
-    fits = (c) => isOn(c.course) && levelFits(c) && topicFits(c),
-    waiting = () => WORDS.filter((c) => !P[c.id] && fits(c) && leads(c));
+  const levelRank = (c) => rule(c.course).rank.get(c.level) ?? -1,
+    levelFits = (c) => !c.level || rule(c.course).levels.has(c.level),
+    fits = (c) => {
+      const { on, topics } = rule(c.course);
+      return on && levelFits(c) && (!topics || topics.includes(c.set));
+    },
+    waiting = once(() => WORDS.filter((c) => !P[c.id] && fits(c) && leads(c)));
   function toggleCourse(k) {
     if (isOn(k) && onCourses().length === 1) return toast(tr('oneCourse'));
     setGoal(k, { on: !isOn(k) });
@@ -163,11 +202,11 @@
   // The learner's own courses: levels, then the order of the file.
   const inOrder = (a, b) =>
     levelRank(a) - levelRank(b) || (courseOf(a.course).starter ? mixd(a.id) - mixd(b.id) : a.n - b.n);
-  function freshAll() {
+  const freshAll = once(() => {
     const all = waiting().filter((c) => !tooEarly(c)),
-      lists = onCourses().map((k) => all.filter((c) => c.course === k.id).sort(inOrder));
-    return inTurn(lists).sort((a, b) => stepOf(b.id) - stepOf(a.id));
-  }
+      ordered = onCourses().map((k) => all.filter((c) => c.course === k.id).sort(inOrder));
+    return inTurn(ordered).sort((a, b) => stepOf(b.id) - stepOf(a.id));
+  });
   // How many steps of the lesson a new word has finished
   const stepOf = (id) => Math.min(begun[id]?.k || 0, LESSON_STEPS.length - 1);
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
@@ -190,11 +229,12 @@
     test = null, // the practice of verb forms
     drill = null,
     slow = false;
-  const learn = () => WORDS.filter((c) => P[c.id] && leads(c)),
-    due = () =>
+  const learn = once(() => WORDS.filter((c) => P[c.id] && leads(c))),
+    due = once(() =>
       learn()
         .filter((c) => P[c.id].due <= T())
-        .sort((a, b) => R(T() - P[a.id].last, P[a.id].s) - R(T() - P[b.id].last, P[b.id].s));
+        .sort((a, b) => R(T() - P[a.id].last, P[a.id].s) - R(T() - P[b.id].last, P[b.id].s)),
+    );
   const stage = (c) => {
     const p = P[c.id];
     return !p ? 'new' : used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
@@ -667,11 +707,9 @@
   }
   function mark() {
     // засчитать день: 10 ответов или одна законченная задача
-    const x = L[T()],
-      t = tasks();
-    if (!learn().length) return;
-    const did = x && (x.r + x.n + (x.v || 0) >= 10 || x.h || (x.r && t[0][0]) || (x.n && x.n >= opt.day));
-    if (did && !day().c) {
+    const x = L[T()];
+    if (!x || x.c || !learn().length) return;
+    if (x.r + x.n + (x.v || 0) >= 10 || x.h || (x.r && !due().length) || (x.n && x.n >= opt.day)) {
       day().c = 1;
       put('log', L);
       toast('🎉 ' + tr('dayCounts'));
@@ -770,7 +808,7 @@
     $('sheetbox').showModal();
   }
   // course: only the words of this course, '' for all; without it the learner is asked if there is a choice
-  function begin(what, course) {
+  const begin = drawn((what, course) => {
     if (opt.last !== what) put('opt', Object.assign(opt, { last: what }));
     if (what === 'rev' && course === undefined && dueByCourse().length > 1) return askReview();
     if (what === 'new' && !freshAll().length) return go('goals');
@@ -787,7 +825,7 @@
     go('today');
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
-  }
+  });
   // Quick check: one topic, or 50 words mixed from the learner's goals
   function quick(set) {
     build();
@@ -822,13 +860,14 @@
       ? `<button class="goback" data-a="${what}" aria-label="${tr('back')}" title="${tr('backText')}">${icon('left')}<span>${tr('back')}</span></button>`
       : '';
   // Remembers everything an answer can change. JSON, because the cards themselves are changed later.
+  // In P the progress of a word is always replaced as a whole, and in L only today changes.
   function keep(more = {}) {
     undos.push({
+      P: { ...P },
+      L: { ...L, [T()]: { ...day() } },
       was: JSON.stringify({
         q,
         done,
-        P,
-        L,
         recent,
         sess,
         begun,
@@ -841,7 +880,7 @@
     });
     undos = undos.slice(-STEPS_BACK);
   }
-  function today() {
+  const today = drawn(() => {
     wide();
     bar();
     if (lesson) return drawLesson();
@@ -894,7 +933,7 @@
     credit();
     if (shown && it.k !== 'flip') $('next')?.focus({ preventScroll: true });
     else if (it.k === 'type') $('ans').focus({ preventScroll: true });
-  }
+  });
   const chose = (id) => tr('youChose', `<span lang="en">${esc(cardOf(id).word)}</span> – ${esc(cardOf(id).russian)}`);
   // The first review: the word is heard, its meaning is chosen
   function listenCard(c, it) {
@@ -1014,7 +1053,7 @@
       sound = canHear() && it.k !== 'hear';
     if (sound) speak(spoken(BY.get(it.id)));
     if (ok && !info.stay) hintOnce('skip');
-    if (ok && !info.stay) lessonTimer = setTimeout(nextQuestion, (sound ? 1200 : 900) + word.length * 40);
+    if (ok && !info.stay) lessonTimer = setTimeout(nextQuestion, (sound ? 900 : 600) + word.length * 40);
   }
   // Notes about reading are on the card itself, the others behind «More»
   const aboutReading = (c) => /чита|слышн|ударение/.test(c.note);
@@ -1453,7 +1492,7 @@
     editing = null, // id of the entry that is being changed
     shownEntries = 15;
   // The words last met come first, the ones never used before the others
-  const ideaWords = () => learn().sort((a, b) => !!used[a.id] - !!used[b.id] || P[b.id].last - P[a.id].last);
+  const ideaWords = () => [...learn()].sort((a, b) => !!used[a.id] - !!used[b.id] || P[b.id].last - P[a.id].last);
   // A learned word that the learner uses in the diary becomes Active
   function useWords(text) {
     const found = learn().filter((c) => usedInText(text, c));
@@ -2868,6 +2907,7 @@
   }
   // Puts all courses together: cards, topics and links between identical words
   function setUp() {
+    rulesOf = null; // the goals are read again
     const parts = COURSES.map(placed);
     SETS = parts.flatMap((x) => x.sets);
     WORDS = parts.flatMap((x) => x.words);
@@ -3532,7 +3572,7 @@
       $('update').innerHTML =
         `<span>${tr('updateReady')}</span><button data-a="update">${tr('update')}</button><button data-a="later" aria-label="${tr('close')}">${icon('close')}</button>`;
   }
-  function show() {
+  const show = drawn(() => {
     const { page, id } = parse(view),
       tab = ['all', 'set', 'cards', 'word', 'edit', 'add', 'verbs', 'print'].includes(page)
         ? 'words'
@@ -3556,7 +3596,7 @@
     bar();
     page === 'today' ? today() : PAGE[page](id);
     wide();
-  }
+  });
   function go(route, replace) {
     if (!exists(route)) route = 'words';
     scrolls.set(view, scrollY);
@@ -3699,7 +3739,8 @@
       const u = undos.pop();
       if (!u) return;
       const x = JSON.parse(u.was);
-      ({ q, done, P, L, recent, sess, begun, checked, lesson, taught, speed = null } = x);
+      ({ q, done, recent, sess, begun, checked, lesson, taught, speed = null } = x);
+      ({ P, L } = u);
       taught.hard = x.hard;
       if (lesson?.item?.k === 'build') lesson.item.used.pop(); // without the last letter there is no answer yet
       if (u.answer) forgetAnswer(u.answer);
@@ -3760,8 +3801,6 @@
       const saved = !lesson?.hard && lesson?.ids.some((id) => !P[id] && stepOf(id));
       build();
       go('today');
-      today();
-      scrollTo(0, 0);
       if (saved) toast('💾 ' + tr('lessonSaved'));
     },
     newTask,

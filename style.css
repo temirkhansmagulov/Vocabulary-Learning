@@ -146,6 +146,14 @@ button {
 button:active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: none;
+  filter: brightness(0.92);
+}
+/* no waiting for a second tap */
+button,
+summary,
+label,
+.card {
+  touch-action: manipulation;
 }
 button:disabled {
   opacity: 0.5;
@@ -2394,13 +2402,13 @@ header .icon {
 /* animations: short, they never move what is tapped next for long. Settings can switch them off. */
 @media (prefers-reduced-motion: no-preference) {
   .motion .card.enter {
-    animation: enter 0.2s ease-out;
+    animation: enter 0.14s ease-out;
   }
   .motion .card.enter.left {
     --from: -26px;
   }
   .motion .card.turned {
-    animation: turned 0.24s ease-out;
+    animation: turned 0.18s ease-out;
   }
   .motion .opts .yes:disabled,
   .motion .slots.good,
