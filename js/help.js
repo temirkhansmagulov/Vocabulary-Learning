@@ -30,7 +30,7 @@ const HELP = {
         [
           'check',
           'The quick check',
-          "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>The app sometimes shows known words again to make sure you still remember them.</p><p>You can check more words at any time with “What do I already know?” in Learning goals or on a topic page. You can stop whenever you like and your answers are saved.</p>",
+          "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>A word you marked as known comes up once in your reviews, to make sure you really remember it. If you do, you are done with it. If not, you learn it like the others. In <b>Learning goals</b> you can choose to keep reviewing these words or never see them. Marked a word by mistake? Tap “Learn this word” on its page.</p><p>You can check more words at any time with “What do I already know?” in Learning goals or on a topic page. You can stop whenever you like and your answers are saved.</p>",
         ],
       ],
     ],
@@ -153,7 +153,7 @@ const HELP = {
         [
           'check',
           'Быстрая проверка',
-          '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Знакомые слова иногда будут появляться снова, чтобы убедиться, что вы их помните.</p><p>Проверить другие слова можно в любое время: кнопка «Что я уже знаю?» есть в «Целях обучения» и на странице каждой темы. Проверку можно прервать, ответы сохранятся.</p>',
+          '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Слово, которое вы отметили как знакомое, один раз появится в повторении, чтобы убедиться, что вы его помните. Если помните, больше оно не вернётся. Если нет, вы будете учить его как остальные. В «Целях обучения» можно выбрать, чтобы такие слова повторялись и дальше или не появлялись совсем. Отметили слово по ошибке? Нажмите «Учить это слово» на его странице.</p><p>Проверить другие слова можно в любое время: кнопка «Что я уже знаю?» есть в «Целях обучения» и на странице каждой темы. Проверку можно прервать, ответы сохранятся.</p>',
         ],
       ],
     ],

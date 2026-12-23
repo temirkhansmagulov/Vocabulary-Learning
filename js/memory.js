@@ -54,6 +54,22 @@ function step(p, g, d0, k) {
   };
 }
 
+// Words marked as known before learning (p.known). The learner decides what happens to them:
+// once: they are asked one time, review: like other words, never: not at all.
+// again: a mistake in the speed round brings the word back for one more check. A mistake in a review ends p.known.
+const KNOWN_MODES = ['once', 'review', 'never'];
+const KNOWN_A_DAY = 5; // many words are marked in one evening, they must not all come back together
+const knownDone = (p, mode) => !!p.known && (mode === 'never' || (mode === 'once' && p.n > 1 && !p.again));
+// words: [[id, progress]] of all words. Returns the ids of the known ones to ask today.
+function knownToday(words, mode, today) {
+  const asked = words.filter(([, p]) => p.last === today && p.n > 1 && (p.known || (p.known === false && !p.row)));
+  return words
+    .filter(([, p]) => p.known && p.due <= today && !knownDone(p, mode))
+    .sort(([, x], [, y]) => !!y.again - !!x.again || x.due - y.due)
+    .slice(0, Math.max(0, KNOWN_A_DAY - asked.length))
+    .map(([id]) => id);
+}
+
 // A difficult word was forgotten at least twice. Three right revisions in a row take it off the list.
 const isHard = (p) => !!p && p.l >= 2 && !(p.row >= 3);
 

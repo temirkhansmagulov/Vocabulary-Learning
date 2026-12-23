@@ -230,11 +230,19 @@
     drill = null,
     slow = false;
   const learn = once(() => WORDS.filter((c) => P[c.id] && leads(c))),
-    due = once(() =>
-      learn()
-        .filter((c) => P[c.id].due <= T())
-        .sort((a, b) => R(T() - P[a.id].last, P[a.id].s) - R(T() - P[b.id].last, P[b.id].s)),
-    );
+    knownMode = () => (KNOWN_MODES.includes(opt.known) ? opt.known : KNOWN_MODES[0]),
+    due = once(() => {
+      const known = new Set(
+        knownToday(
+          learn().map((c) => [c.id, P[c.id]]),
+          knownMode(),
+          T(),
+        ),
+      );
+      return learn()
+        .filter((c) => (P[c.id].known ? known.has(c.id) : P[c.id].due <= T()))
+        .sort((a, b) => R(T() - P[a.id].last, P[a.id].s) - R(T() - P[b.id].last, P[b.id].s));
+    });
   const stage = (c) => {
     const p = P[c.id];
     return !p ? 'new' : used[c.id] ? 'active' : p.s >= 21 || p.known ? 'learned' : 'learning';
@@ -273,6 +281,9 @@
   function reminder() {
     const strip = (key, text, name, buttons) =>
       `<div class="strip">${icon(name)}<p>${text}</p>${buttons}<button data-a="hide" data-key="${key}" aria-label="${tr('close')}">${icon('close')}</button></div>`;
+    // Once for learners who marked words as known before there was a choice
+    if (!seenHint('known') && learn().some((c) => P[c.id].known))
+      return strip('known', tr('knownNews'), 'check', `<button data-a="knownSettings">${tr('change')}</button>`);
     if (!installed() && matchMedia('(pointer:coarse)').matches && !seenHint('install')) {
       if (installer)
         return strip('install', tr('installNow'), 'phone', `<button data-a="install">${tr('install')}</button>`);
@@ -397,6 +408,19 @@
     build();
     redraw('#none');
     toast(tr('isReset'), key);
+  }
+  // A word marked as known by mistake: it joins the learned words as a sprout and is asked tomorrow
+  async function learnKnown(id) {
+    const ids = linked(id),
+      key = await bin('part', BY.get(id).word, {
+        p: Object.fromEntries(ids.map((x) => [x, P[x]])),
+        begun: {},
+        used: {},
+      });
+    setP(id, step(null, 2, T(), spread(id)));
+    put('p', P);
+    redraw('#none');
+    toast(tr('willLearn'), key);
   }
   function askResetCourse(id) {
     const mine = wordsOf(id).filter((c) => P[c.id]),
@@ -576,6 +600,7 @@
     dontKnowIt: 'close',
     knowIt: 'check',
     hint: 'hint',
+    learnKnown: 'new',
     openCards: 'cards',
     cardsShort: 'cards',
     hideAll: 'hide',
@@ -1278,7 +1303,7 @@
     else {
       speed.lives--;
       if (!speed.missed.includes(it.id)) speed.missed.push(it.id);
-      setP(it.id, { ...P[it.id], due: Math.min(P[it.id].due, T() + 1) });
+      setP(it.id, { ...P[it.id], due: Math.min(P[it.id].due, T() + 1), ...(P[it.id].known && { again: 1 }) });
       put('p', P);
     }
     today();
@@ -1339,8 +1364,11 @@
       return `<div class="card"><div class="pic" aria-hidden="true">👋</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${courseOf(MAIN) ? `<div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>` : ''}${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
     if (start && mode === 'home')
       return `<div class="card"><div class="bigbadge">${badge('think')}</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(50, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
-    if (mode === 'check')
-      return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', learn().filter((c) => P[c.id].known).length, opt.day)}</p><div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
+    if (mode === 'check') {
+      const known = learn().filter((c) => P[c.id].known).length;
+      if (known) markHint('known');
+      return `<div class="card"><div class="pic" aria-hidden="true">🎉</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
+    }
     const top =
       mode === 'study'
         ? `<div class="card short"><p class="kind k-learned"><span aria-hidden="true">🎉</span> ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="row">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p></div>`
@@ -1832,11 +1860,20 @@
       n = all.filter((c) => plantOf(c) === 'flower').length;
     return all.length ? tr('mineSum', all.length, n) : tr('mineNote');
   }
+  // A known word that is due, but there are enough of them for today
+  const waits = (c) => P[c.id].known && P[c.id].due <= T() && !due().includes(c);
   function mineList() {
     const a = mine().filter((c) => !mineStage || plantOf(c) === mineStage),
       by = {
         // an unfinished lesson can be continued today
-        due: (c) => (P[c.id] ? Math.max(P[c.id].due, T()) : T() + 0.5),
+        due: (c) =>
+          !P[c.id]
+            ? T() + 0.5
+            : knownDone(P[c.id], knownMode())
+              ? Infinity
+              : waits(c)
+                ? T() + 0.6
+                : Math.max(P[c.id].due, T()),
         new: (c) => (P[c.id] ? -P[c.id].at : -Infinity),
         weak: (c) => (P[c.id] ? (P[c.id].known ? 1e6 : plant(P[c.id]) * 1e4 + P[c.id].s) : 0),
         az: () => 0,
@@ -1859,12 +1896,14 @@
     };
     const when = (c) => {
       const n = P[c.id] && P[c.id].due - T();
+      if (n !== undefined && knownDone(P[c.id], knownMode())) return tr('mineDone');
+      if (n !== undefined && waits(c)) return tr('mineSoon');
       return n === undefined ? tr('mineUnfinished') : n > 0 ? tr('mineIn', n) : `<b class="now">${tr('mineToday')}</b>`;
     };
     const row = (c) =>
       `<div class="wr my"><button class="wm" data-go="${esc(wordRoute(c))}">${plantPic(plantOf(c), tr('plants')[plantOf(c)])}<span><b lang="en">${esc(c.word)}</b><span>${esc(c.russian)}</span><span class="mut small">${when(c)}</span></span></button><button class="ws" data-say="${esc(spoken(c))}" aria-label="${tr('listen')}: ${esc(c.word)}">${icon('sound')}</button></div>`;
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${tr('plantNotes')[mineStage || 'all']}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
+      `<section>${backLink('words', tr('words'))}<div class="row minehead"><h2>${tr('myWords')}: ${all.length}</h2>${a.length ? `<button data-a="toPdf">${lab('toPdf')}</button>` : ''}</div><div class="plants" role="group" aria-label="${tr('status')}">${PLANTS.map(tab).join('')}</div><p class="mut small" style="margin-top:10px" role="status">${mineStage === 'known' ? `${tr('plantNotes').known} ${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button>` : tr('plantNotes')[mineStage || 'all']}</p><div class="row" style="margin-top:12px"><select id="minesort" aria-label="${tr('order')}">${['due', 'new', 'weak', 'az'].map((k) => `<option value="${k}" ${k === mineSort ? 'selected' : ''}>${k === 'az' ? tr('az') : tr('mineSorts')[k]}</option>`).join('')}</select>${a.length ? `<button data-go="cards/mine">${lab('cardsShort')}</button>` : ''}</div>${a.slice(0, shownRows).map(row).join('') || `<p class="mut" style="padding:16px 0">${tr('mineNone')}</p>`}${moreRows(a)}</section>`;
   }
 
   const fold = (s) => s.toLowerCase().replace(/ё/g, 'е').trim();
@@ -1956,7 +1995,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}${p || stepOf(id) ? ` <span class="nb small">${plantPic(plantOf(c))} ${tr('plants')[plantOf(c)]}</span>` : ''}<p class="small mut" style="margin-top:6px">${p ? tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days) : tr('notStarted')}</p><div id="past"></div>${p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}${p || stepOf(id) ? ` <span class="nb small">${plantPic(plantOf(c))} ${tr('plants')[plantOf(c)]}</span>` : ''}<p class="small mut" style="margin-top:6px">${!p ? tr('notStarted') : knownDone(p, knownMode()) ? tr('plantNotes').known + ' ' + tr('mineDone') + '.' : waits(c) ? tr('plantNotes').known + ' ' + tr('mineSoon') + '.' : tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days)}</p><div id="past"></div>${p?.known ? `<button data-a="learnKnown" data-id="${esc(id)}">${lab('learnKnown')}</button>` : p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -2886,6 +2925,7 @@
       `<section>${backLink('settings', tr('settings'))}<h2>${tr('goalsPage')}</h2><p class="mut">${tr('goalsPageText')}</p></section>
   <section><h2>${tr('courses')}</h2><div class="lrows">${COURSES.map(block).join('')}</div></section>
   ${toCheck() ? `<section><h2>${tr('quickCheck')}</h2><p class="mut">${tr('quickCheckText')}</p><div class="row" style="margin-top:12px"><button data-quick="">${lab('startCheck')}</button></div></section>` : ''}
+  <section id="knownset"><h2>${tr('knownTitle')}</h2><p class="mut">${tr('knownText')}</p><div class="stack" style="margin-top:12px">${KNOWN_MODES.map((x) => choice('known', x, `<span><b>${tr('knownModes')[x]}</b><span class="mut small">${tr('knownNotes')[x]}</span></span>`, knownMode() === x, 'knownrow')).join('')}</div></section>
   <section><h2>${tr('plan')}</h2><label for="perday">${tr('perDay')}</label><div class="stepper"><button data-a="less" aria-label="${tr('fewer')}">−</button><input id="perday" type="number" inputmode="numeric" min="0" max="200" step="1" value="${opt.day}"><button data-a="plus" aria-label="${tr('moreNumber')}">+</button></div><p id="perdaynote" class="mut small" style="margin-top:10px">${tr('planText', opt.day)}</p><p style="font-weight:600;margin:20px 0 8px">${tr('lessonSize')}</p><div class="seg wdn">${[3, 4, 5, 6, 8, 10, 15].map((n) => `<button data-size="${n}" aria-pressed="${opt.size === n}">${n}</button>`).join('')}</div><p class="mut small" style="margin-top:10px">${tr('lessonSizeText')}</p><p style="font-weight:600;margin:20px 0 8px">${tr('weekPlan')}</p><div class="seg wdn">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-week="${n}" aria-pressed="${weekGoal() === n}">${n}</button>`).join('')}</div></section><div id="goalsum" role="status">${goalSummary()}</div>`;
   }
   // ---------- courses: a list, one course, and importing
@@ -3851,6 +3891,12 @@
       setPerDay(+b.dataset.n);
       today();
       toast('✅ ' + tr('perDayShort', opt.day));
+    },
+    learnKnown: (b) => learnKnown(b.dataset.id),
+    knownSettings() {
+      markHint('known');
+      go('goals');
+      $('knownset').scrollIntoView({ block: 'center' });
     },
     hide(b) {
       markHint(b.dataset.key, T());

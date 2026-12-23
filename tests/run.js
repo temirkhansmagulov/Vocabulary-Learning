@@ -72,6 +72,25 @@ assert.equal(run('plant(step(step({ s: 60, d: 5, last: 40, n: 6, l: 0, at: 1 }, 
 assert.equal(run('plant(step(step({ s: 60, d: 5, last: 40, n: 6, l: 0, at: 1 }, 1, 100, 0.5), 1, 101, 0.5))'), 1);
 assert.equal(run('GROWTH.length'), 5);
 
+// words known before: checked once, always or never, a few a day
+ctx.many = Array.from({ length: 12 }, (_, i) => [
+  'w' + i,
+  { known: true, n: 1, last: 80, due: 100 - i, s: 16, row: 1 },
+]);
+const ask = (mode, day = 100) => run(`knownToday(many, '${mode}', ${day}).join()`);
+assert.equal(ask('once'), 'w11,w10,w9,w8,w7');
+assert.equal(ask('never'), '');
+assert.equal(ask('once', 80), '');
+ctx.many[11][1] = run('step(many[11][1], 3, 100, 0.5)'); // remembered
+ctx.many[10][1] = { ...run('step(many[10][1], 1, 100, 0.5)'), known: false }; // forgotten: learned like the others
+assert.equal(ask('once'), 'w9,w8,w7');
+assert.equal(run(`knownDone(many[11][1], 'once')`), true);
+assert.equal(run(`knownDone(many[11][1], 'review')`), false);
+assert.equal(run(`knownDone(many[10][1], 'never')`), false);
+assert(!ask('once', 5000).includes('w11'));
+assert(run(`knownDone({ ...many[11][1], again: 1 }, 'once')`) === false);
+assert.equal(run('step({ ...many[11][1], again: 1 }, 3, 101, 0.5).again'), undefined);
+
 // a drawing for every step and status
 assert.equal(run('[1, 2, 3, 4, 5, 6].map((n) => reviewKind(n)).join()'), 'listen,type,flip,type,type,flip');
 assert.equal(run('reviewKind(1, false)'), 'type');
