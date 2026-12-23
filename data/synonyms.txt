@@ -141,3 +141,49 @@ eliminate, remove
 generate, produce, create
 lifestyle, way of life
 medication, medicine, drug
+also, too
+though, although
+nobody, no one
+good, great, nice, excellent, wonderful, lovely
+bad, terrible, horrible, awful
+large, big, great
+little, small
+beside, by, next to
+should, must
+could, can, might, may
+sure, certain
+whatever, anything
+kid, child
+lady, woman
+gentleman, man
+mom, mother
+dad, father
+guy, boy, man
+shop, store
+truck, van
+bike, bicycle
+journey, trip, tour
+staff, employees
+rock, stone
+clothing, clothes
+bin, trash can
+ship, boat
+frequently, often, regularly
+occasionally, sometimes
+daily, every day
+scream, shout
+drag, pull
+silly, stupid
+mad, angry
+lucky, happy
+bit, piece
+lot, many, much
+sort, kind, type
+wrap, cover
+crash, hit
+mail, post
+speed, rate
+distance, length
+soil, ground, land
+rat, mouse
+every, each, all

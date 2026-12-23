@@ -59,6 +59,12 @@ https://temirkhansmagulov.github.io/Vocabulary-Learning/
 
 You can add your own columns, for example `kazakh`. They reach `content.json`; `js/app.js` then has to show them.
 
+### Where the words of the starter course come from
+
+The words are chosen with the New General Service List (credit below), the 2,800 most common words of modern English. The cards
+themselves were written for this app. Words of the list are added in parts, the simplest ones first. The selection is shared under
+CC BY-SA 4.0.
+
 ### Ready-made courses
 
 The starter course is in `data/`. Every folder in it with a `course.json` is one more course that comes with the app, off until the

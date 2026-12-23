@@ -1,9 +1,9 @@
 // Keeps the whole app on the device, so it works without the internet. scripts/build.py writes VERSION and FILES.
 // A new version is loaded in the background. Then js/app.js offers a button that opens it.
-const VERSION = 'ee553a98';
+const VERSION = '99c1e450';
 const FILES = [
   'index.html?v=3860db9c',
-  'content.json?v=28c06053',
+  'content.json?v=7f20f219',
   'style.css?v=7725b520',
   'js/memory.js?v=d5d02674',
   'js/storage.js?v=b2bc3a07',
