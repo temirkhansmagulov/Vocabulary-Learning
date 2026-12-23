@@ -1517,6 +1517,20 @@
   // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
   // Nothing is in a fixed order, the button at the bottom only offers what is best to do next.
   const HARD_NEEDS = 5;
+  // When nothing is left to review: the day of the next review, so that the learner knows when to expect it
+  function nextNote(done) {
+    const next = nextReview(
+      learn().map((c) => [c.id, P[c.id]]),
+      knownMode(),
+      T(),
+    );
+    if (!next) return tr(done ? 'reviseDone' : 'reviseNothing');
+    const day =
+      next.day === T() + 1
+        ? tr('inDays', 1)
+        : say(next.day, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/ /g, '\u00a0');
+    return tr('reviseNext', day, next.n, done);
+  }
   function choices() {
     const x = day(),
       n = due().length,
@@ -1536,12 +1550,7 @@
           : started
             ? tr('newContinue', started)
             : tr('newLeft', x.n, x.n + left);
-    const rev = card(
-        'rev',
-        tr('doRevise'),
-        n ? tr('waitingWords', n) : tr(x.r ? 'reviseDone' : 'reviseNothing'),
-        n ? '' : 'off',
-      ),
+    const rev = card('rev', tr('doRevise'), n ? tr('waitingWords', n) : nextNote(x.r), n ? '' : 'off'),
       fresh = card(
         'new',
         tr('doNew'),

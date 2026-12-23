@@ -40,6 +40,7 @@ these two when a page opens.
 | **Forgotten** | A wrong answer in a review. Mistakes in a lesson, in the speed review and in the practice of difficult words are not forgetting | `step` |
 | **Memory** (stability) | Days until the chance to remember the word falls to 90% | `P[id].s` |
 | **Due** | A started word whose day of review has come. Of the known words at most `KNOWN_A_DAY` come on one day | `due` |
+| **Next review** | The first later day with due words. The card on Today shows it when nothing is left for today | `nextReview` |
 
 The plant shows the memory of a word:
 

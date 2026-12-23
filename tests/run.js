@@ -81,6 +81,20 @@ ctx.many = Array.from({ length: 12 }, (_, i) => [
   'w' + i,
   { known: true, n: 1, last: 80, due: 100 - i, s: 16, row: 1 },
 ]);
+// The next day with reviews, as the card on Today shows it
+const next = (words, mode = 'once') => run(`JSON.stringify(nextReview(${JSON.stringify(words)}, '${mode}', 100))`);
+assert.equal(next([]), undefined);
+assert.equal(
+  next([
+    ['a', { due: 103 }],
+    ['b', { due: 102 }],
+    ['c', { due: 102 }],
+  ]),
+  '{"day":102,"n":2}',
+);
+const sixKnown = [1, 2, 3, 4, 5, 6].map((x) => ['k' + x, { due: 99, known: 1, n: 1 }]);
+assert.equal(next([...sixKnown, ['a', { due: 101 }]]), '{"day":101,"n":6}'); // five known words and one more
+assert.equal(next(sixKnown, 'never'), undefined);
 const ask = (mode, day = 100) => run(`knownToday(many, '${mode}', ${day}).join()`);
 assert.equal(ask('once'), 'w11,w10,w9,w8,w7');
 assert.equal(ask('never'), '');

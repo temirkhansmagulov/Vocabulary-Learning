@@ -72,6 +72,19 @@ function knownToday(words, mode, today) {
     .map(([id]) => id);
 }
 
+// The next day with reviews, when nothing is left for today: { day, n } or nothing if no word is waiting.
+// More known words than KNOWN_A_DAY go on to the day after.
+function nextReview(words, mode, today) {
+  const list = words
+    .filter(([, p]) => !knownDone(p, mode))
+    .map(([, p]) => ({ day: Math.max(p.due, today + 1), known: !!p.known }));
+  if (!list.length) return;
+  const day = Math.min(...list.map((x) => x.day)),
+    on = list.filter((x) => x.day === day),
+    known = on.filter((x) => x.known).length;
+  return { day, n: on.length - known + Math.min(known, KNOWN_A_DAY) };
+}
+
 // A difficult word was forgotten at least twice. Three right revisions in a row take it off the list.
 const isHard = (p) => !!p && p.l >= 2 && !(p.row >= 3);
 
