@@ -693,6 +693,8 @@ const TEXT = {
     drillAgain: 'Good practice. Listen to the words you missed and try again.',
 
     // progress
+    last7Note: 'This is what you did. It includes words that you later started again.',
+    countedTwice: 'A word that is in two courses is counted in both, but you learn it once.',
     last7: 'Last 7 days',
     studyDays: 'study days',
     newWords: 'new words',
@@ -1443,6 +1445,8 @@ Difficult words: ${r.hard || 'none'}`,
     drillGood: 'Отличный результат!',
     drillAgain: 'Послушайте слова с ошибками и попробуйте снова.',
 
+    last7Note: 'Это то, что вы сделали. Сюда входят и слова, которые вы потом начали заново.',
+    countedTwice: 'Слово из двух курсов считается в каждом из них, но учите вы его один раз.',
     last7: 'Последние 7 дней',
     studyDays: 'дней занятий',
     newWords: 'новых слов',

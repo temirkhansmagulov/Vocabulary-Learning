@@ -210,6 +210,10 @@
   });
   // How many steps of the lesson a new word has finished
   const stepOf = (id) => Math.min(begun[id]?.k || 0, LESSON_STEPS.length - 1);
+  // The only definition of a started word: it has progress, or its lesson is not finished. Every number on every page uses it.
+  // What a word is now comes from P and begun. What was done on a day comes from L, and starting again doesn't change it.
+  const isStarted = (c) => !!P[c.id] || stepOf(c.id) > 0,
+    countStarted = (cards) => cards.filter(isStarted).length;
   const day = () => (L[T()] ??= { n: 0, r: 0, ok: 0 });
   let view = 'today',
     q = [],
@@ -510,7 +514,7 @@
     );
   }
   // Starting a course again never touches other courses, unless the learner asks for it
-  const startedIn = (id) => wordsOf(id).filter((c) => P[c.id] || begun[c.id]);
+  const startedIn = (id) => wordsOf(id).filter(isStarted);
   function askResetCourse(id) {
     const mine = startedIn(id),
       shared = mine.filter((c) => linked(c.id).length > 1),
@@ -1855,8 +1859,8 @@
         : SETS.filter((s) => s.course === k.id);
     const tile = (s) => {
       const a = inSet(s.id),
-        n = a.filter((c) => P[c.id]).length,
-        fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
+        n = countStarted(a),
+        fresh = a.filter((c) => !isStarted(c) && levelFits(c)).length;
       const level = levelIn(s.id);
       return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${esc(s.id)}">${level ? `<span class="tic hue-${LEVEL_HUES[level[1]] || 'grey'}"><b>${esc(level[1])}</b></span>` : topicBadge(s)}<b>${esc(level ? text(s.text || level[1]) : topicName(s))}</b>${fresh ? `<span class="current">${tr(level ? 'newCount' : 'newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? icon('check') + ' ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
     };
@@ -1999,10 +2003,10 @@
     const level = levelIn(id),
       s = setOf(id) || { course: level[0] },
       a = inSet(id),
-      n = a.filter((c) => P[c.id]).length,
+      n = countStarted(a),
       k = s.course,
       mine = myTopics(k)?.includes(id),
-      fresh = a.filter((c) => !P[c.id] && levelFits(c)).length;
+      fresh = a.filter((c) => !isStarted(c) && levelFits(c)).length;
     neighbors = a.map((c) => c.id);
     $('pg').innerHTML =
       `<section>${backLink('words', tr('words'))}<h2 class="withbadge">${level ? '' : topicBadge(s)} ${esc(listName(id))}</h2><div class="row chips">${STAGES.slice(
@@ -2027,7 +2031,7 @@
         ? `<span class="plant known" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${icon('check')}</span>`
         : icon(k, `plant ${k}`, label);
   // Words of an unfinished lesson are seeds
-  const mine = once(() => WORDS.filter((c) => (P[c.id] || stepOf(c.id)) && leads(c)));
+  const mine = once(() => WORDS.filter((c) => isStarted(c) && leads(c)));
   // A known word that is due, but there are enough of them for today
   const waits = (c) => P[c.id].known && P[c.id].due <= T() && !due().includes(c);
   function mineList() {
@@ -2733,7 +2737,7 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div><div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
+      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div>${s.n > mine().length ? `<p class="mut small" style="margin-top:12px">${tr('last7Note')}</p>` : ''}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('myWords')}</h2>${STAGES.slice(1)
     .map(
@@ -3072,7 +3076,7 @@
       .join('')}</div>`;
   const openTopics = new Set(); // courses whose list of topics is open
   function goalsPage() {
-    const newIn = (cards) => cards.filter((c) => !P[c.id] && levelFits(c)).length;
+    const newIn = (cards) => cards.filter((c) => !isStarted(c) && levelFits(c)).length;
     // One block for each course; its levels and topics open when it is ticked
     const block = (x) => {
       const k = x.id,
@@ -3117,14 +3121,14 @@
   function coursesPage() {
     const row = (k) => {
       const all = wordsOf(k.id),
-        n = all.filter((c) => P[c.id]).length;
+        n = countStarted(all);
       if (ticked)
         return `<button class="pickrow" role="checkbox" aria-checked="${ticked.has(k.id)}" data-course1="${esc(k.id)}">${box(ticked.has(k.id))}<span><b>${esc(nameOf(k))}</b> <span class="mut small">${tr('cards', all.length)}</span></span></button>`;
       return `<button class="lrow topic" data-go="course/${esc(encodeURIComponent(k.id))}">${badge(k.starter ? 'words' : 'book')}<span><b>${esc(nameOf(k))}</b><span class="mut small">${tr('cards', all.length)} · ${tr('started', n, all.length)}</span>${changed(k) ? `<span class="small warn">${tr('notExported')}</span>` : ''}</span></button>`;
     };
     const lost = lostCourses();
     $('pg').innerHTML =
-      `<section>${backLink('settings', tr('settings'))}<div class="row minehead"><h2>${tr('manageCourses')}</h2>${COURSES.length > 1 ? `<button data-a="markCourses" aria-pressed="${!!ticked}">${lab('select')}</button>` : ''}</div><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${lost.map((x) => `<p class="note small" style="margin-top:12px">${icon('clock')} ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
+      `<section>${backLink('settings', tr('settings'))}<div class="row minehead"><h2>${tr('manageCourses')}</h2>${COURSES.length > 1 ? `<button data-a="markCourses" aria-pressed="${!!ticked}">${lab('select')}</button>` : ''}</div><p class="mut">${tr('manageText')}</p><div class="lrows">${COURSES.map(row).join('')}</div>${mine().some((c) => linked(c.id).length > 1) ? `<p class="mut small" style="margin-top:10px">${tr('countedTwice')}</p>` : ''}${lost.map((x) => `<p class="note small" style="margin-top:12px">${icon('clock')} ${tr('lostCourse', esc(namedBefore(x.id)), x.n)} <button class="quiet" data-forget="${esc(x.id)}">${tr('forgetIt')}</button></p>`).join('')}</section>
   <section><h2>${tr('importWords')}</h2><p class="mut">${tr('importText')}</p><div class="row" style="margin-top:12px"><button class="pri" data-go="import">${lab('importWords')}</button></div></section>
   <section><h2>${tr('newCourse')}</h2><form id="newcourse" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" placeholder="${tr('courseName')}"><button>${tr('create')}</button></form></section>${[
     ...READY.values(),
@@ -3183,7 +3187,7 @@
   function coursePage(id) {
     const k = courseOf(id),
       all = wordsOf(id),
-      n = all.filter((c) => P[c.id]).length;
+      n = countStarted(all);
     $('pg').innerHTML =
       `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}${READY.get(id)?.credit ? `<br><br>${esc(text(READY.get(id).credit))}` : ''}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
   ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr(n ? 'startAgain' : 'dropCourse')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
