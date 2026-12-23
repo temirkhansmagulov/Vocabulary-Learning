@@ -155,7 +155,8 @@ const base = run('Object.keys(TEXT.en).join()');
 for (const l of run('Object.keys(LANGUAGES)')) {
   ctx.l = l;
   assert.equal(run('Object.keys(TEXT[l]).join()'), base, `js/i18n.js: texts differ in ${l}`);
-  assert.equal(run('HELP[l].length'), run('HELP.en.length'), `js/help.js: ${l}`);
+  const helpIds = (x) => run(`JSON.stringify(HELP.${x}.map(([, list]) => list.map(([id, , , go]) => [id, go])))`);
+  assert.equal(helpIds(l), helpIds('en'), `js/help.js: ${l}`);
   for (const v of content.levels) assert(v.text[l], `levels.json: ${v.id} has no text in ${l}`);
   for (const s of content.sets) assert(s.name[l], `sets.json: ${s.id} has no name in ${l}`);
   const { chart, pages } = content.sounds;

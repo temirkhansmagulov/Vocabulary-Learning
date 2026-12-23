@@ -2228,3 +2228,33 @@ header .icon {
 .meter i.none {
   visibility: hidden;
 }
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 8px 6px 8px 14px;
+  border-radius: 14px;
+  background: #ffffff26;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.strip p {
+  flex: 1;
+}
+.strip button {
+  flex: none;
+  color: var(--ink);
+  background: var(--bg);
+  padding: 6px 12px;
+}
+.strip [data-a="hide"] {
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  padding: 6px 8px;
+}
+.helpgroup {
+  margin: 22px 0 6px;
+}

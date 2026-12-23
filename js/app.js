@@ -198,6 +198,42 @@
     tt = setTimeout(() => ($('toast').hidden = true), back ? 9000 : 4500);
   }
 
+  // ---------- hints that are shown once, at the moment when they are useful
+  const seenHint = (key) => !!opt.hints?.[key];
+  function markHint(key, value = 1) {
+    opt.hints = { ...opt.hints, [key]: value };
+    put('opt', opt);
+  }
+  function hintOnce(key) {
+    if (seenHint(key)) return;
+    markHint(key);
+    toast(tr('hints')[key]);
+  }
+  // Android lets the page install itself, on the iPhone the learner does it by hand
+  let installer = null;
+  addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installer = e;
+    if (ready && view === 'today' && mode === 'home') show();
+  });
+  const installed = () => navigator.standalone || matchMedia('(display-mode:standalone)').matches;
+  // The strip at the top of Today: install the app, or save the progress if the last copy is older than a week
+  function reminder() {
+    const strip = (key, text, name, buttons) =>
+      `<div class="strip">${icon(name)}<p>${text}</p>${buttons}<button data-a="hide" data-key="${key}" aria-label="${tr('close')}">${icon('close')}</button></div>`;
+    if (!installed() && matchMedia('(pointer:coarse)').matches && !seenHint('install')) {
+      if (installer)
+        return strip('install', tr('installNow'), 'phone', `<button data-a="install">${tr('install')}</button>`);
+      // The app on the iPhone's home screen starts with its own empty progress, so later it's no longer good advice
+      if (!learn().length)
+        return strip('install', tr('installFirst'), 'phone', `<button data-go="help/install">${tr('showMe')}</button>`);
+    }
+    const since = Math.max(get('backup', 0) / 864e5, opt.hints?.backup || 0, Math.min(...Object.keys(L), Infinity));
+    if (learn().length && T() - Math.floor(since) >= 7)
+      return strip('backup', tr('timeToSave'), 'save', `<button data-a="backup">${tr('save')}</button>`);
+    return '';
+  }
+
   // ---------- every answer, for the word pages and for better planning later. It never leaves the device by itself.
   let lastAnswer = null;
   function logAnswer(id, k, ok, chosen) {
@@ -746,7 +782,7 @@
         mark();
         reach();
       }
-      $('st').innerHTML = hi + (mode === 'home' ? '' : m) + finish();
+      $('st').innerHTML = hi + (mode === 'home' ? reminder() : m) + finish();
       if ($('st').querySelector('.picks')) startBar();
       news = [];
       credit();
@@ -888,6 +924,7 @@
     const word = BY.get(it.id).word,
       sound = canHear() && it.k !== 'hear';
     if (sound) speak(spoken(BY.get(it.id)));
+    if (ok && !info.stay) hintOnce('skip');
     if (ok && !info.stay) lessonTimer = setTimeout(nextQuestion, (sound ? 1200 : 900) + word.length * 40);
   }
   // Notes about reading are on the card itself, the others behind «More»
@@ -3017,9 +3054,11 @@
     .join('')}</div></section>
   <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askStartOver">${badge('seedling')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
   }
-  function help() {
+  function help(id) {
     $('pg').innerHTML =
-      `<section><h2>${tr('help')}</h2><p class="mut" style="margin-bottom:14px">${tr('helpText')}</p>${HELP[language].map(([t, b], i) => `<details ${i ? '' : 'open'}><summary>${t}</summary><div>${b}</div></details>`).join('')}</section>`;
+      `<section><h2>${tr('help')}</h2><p class="mut" style="margin-bottom:14px">${tr('helpText')}</p>${HELP[language].map(([group, list]) => `<h3 class="helpgroup">${group}</h3>${list.map(([key, title, html, to]) => `<details ${key === (id || 'day') ? 'open' : ''}><summary>${title}</summary><div>${html}${to ? `<button data-go="${to}">${tr('showMe')}${ARROW}</button>` : ''}</div></details>`).join('')}`).join('')}</section>`;
+    // go() scrolls to the top first
+    if (id) requestAnimationFrame(() => $('pg').querySelector('details[open]')?.scrollIntoView());
   }
   // The fixed part of the page and the chosen interface language
   function applyLanguage() {
@@ -3077,6 +3116,7 @@
     if (page === 'word' || page === 'edit') return BY.has(id);
     if (page === 'course') return !!courseOf(id);
     if (page === 'import') return !id || !!courseOf(id);
+    if (page === 'help') return !id || HELP[language].some(([, list]) => list.some(([key]) => key === id));
     if (page === 'sounds') return ['', 'alphabet', 'chart', 'practice'].includes(id) || !!soundPage(id);
     return page === 'today' || page in PAGE;
   }
@@ -3250,6 +3290,17 @@
       put('p', P);
       put('log', L);
       put('recent', recent);
+      today();
+    },
+    hide(b) {
+      markHint(b.dataset.key, T());
+      today();
+    },
+    async install() {
+      installer?.prompt();
+      const choice = await installer?.userChoice;
+      installer = null;
+      if (choice?.outcome === 'accepted') markHint('install');
       today();
     },
     home() {
@@ -3557,6 +3608,7 @@
     if (d.turn) {
       speak(d.say, d.turn === 'slow' ? 0.55 : 0.95);
       turnPlayer(b);
+      if (d.turn === 'slow') hintOnce('slow');
     } else if (d.say) speak(d.say, slow && view.startsWith('sounds') ? 0.55 : 0.95);
     else if (d.do) {
       // A fast tap on the last word must not start the next part

@@ -1,111 +1,226 @@
-// Text of the Help page in every interface language: [title, HTML].
+// Text of the Help page in every interface language: groups of [id, title, HTML, page to open with «Show me»].
+// A link to one text: help/install.
 const HELP = {
   en: [
     [
-      'How to study each day',
-      "<p>On <b>Today</b> choose what you want to do:</p><ol><li><b>Daily review</b>: best to do first, because these words are easy to forget now. The first time you listen and choose the meaning, later you write the word or remember it from a card.</li><li><b>Learn new words</b>: meet two or three words, choose their meanings and build them from letters. After a right answer the next word comes by itself, or tap to go on at once. After a mistake you see the word again and the question comes back later. You can leave at any time and go on from the same place.</li><li><b>Speed review</b>: a game with words you have started, 5 seconds for each and 3 lives. It does not replace the daily review.</li><li><b>Difficult words</b>: extra practice with the words you often forget.</li></ol><p>The first two are your daily plan, the others are extra.</p><p>20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts. In ⚙️ <b>Settings</b> open <b>Learning goals</b> to choose the levels and topics of your new words, how many you learn a day and how many days a week you study. If you miss a day, you lose nothing. Today's tasks and your week are in <b>Progress</b>.</p>",
+      'Every day',
+      [
+        [
+          'day',
+          'How to study each day',
+          '<p>On <b>Today</b> tap <b>Start</b> at the bottom. The app chooses what is best to do now, and after each part it offers the next one. You can also choose yourself:</p><ul><li><b>Daily review</b>: words you could forget soon. The first time you listen and choose the meaning, later you write the word or remember it from a card.</li><li><b>Learn new words</b>: meet two or three words, choose their meanings and build them from letters. After a right answer the next word comes by itself, or tap to go on at once. After a mistake you see the word again and the question comes back later. You can leave at any time and go on from the same place.</li><li><b>Speed review</b>: a game with words you have started. It goes on until you lose 3 lives, and you get less and less time. It does not replace the daily review.</li><li><b>Difficult words</b>: extra practice with the words you often forget.</li></ul><p>The first two are your daily plan, the others are extra. 20 to 25 minutes a day is enough. No time? Give 10 answers and the day still counts.</p>',
+          'today',
+        ],
+        [
+          'plan',
+          'Choose what and how much to learn',
+          '<p>In ⚙️ <b>Settings</b> open <b>Learning goals</b>. There you choose the levels and topics of your new words, how many you learn a day, how many are in one lesson, and how many days a week you study.</p><p>Every new word comes back about 8 times, so 6 new words a day later mean about 50 answers in the daily review. If it is too much, learn fewer new words for a while.</p>',
+          'goals',
+        ],
+        [
+          'why',
+          'Why words come back',
+          '<p>You remember a word best if you review it just before you would forget it. So after a lesson the word comes back in a few days, then after one or two weeks, then after a month or more. Each right answer makes the break longer.</p><p>If you forget a word, it comes back in the same lesson and again tomorrow. That is normal: words you had to work for stay longer.</p>',
+        ],
+        [
+          'miss',
+          'If you missed some days',
+          "<p>You lose nothing. The words simply wait for you in the daily review.</p><p>If many of them are waiting, the app asks you to review first and learn new ones later. Don't try to do everything in one evening: stop when you are tired and go on tomorrow.</p>",
+        ],
+        [
+          'check',
+          'The quick check',
+          "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>The app sometimes shows known words again to make sure you still remember them.</p><p>You can check more words at any time with “What do I already know?” in Learning goals or on a topic page. You can stop whenever you like and your answers are saved.</p>",
+        ],
+      ],
     ],
     [
-      'The quick check',
-      "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>The app sometimes shows known words again to make sure you still remember them.</p><p>You can check more words at any time with “What do I already know?” in Learning goals or on a topic page. You can stop whenever you like and your answers are saved.</p>",
+      'Words',
+      [
+        [
+          'buttons',
+          'Buttons on the cards',
+          "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>The speaker</b> next to a word or a sentence plays it. Tap again to hear it slowly: the icon turns into a turtle.</li><li><b>Undo</b>: goes back to your last answer.</li><li><b>My answer was right</b>: counts your typed answer. You can tick a box to accept it from now on.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p>",
+        ],
+        [
+          'statuses',
+          'What New, Learning, Learned and Active mean',
+          '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you used it in your diary.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word on two different days, it becomes <b>Difficult</b>. Practice it in “Difficult words” on Today, or write about yourself with it in your diary. After three right reviews in a row it is no longer difficult.</p>',
+        ],
+        [
+          'topics',
+          'Topics and word lists',
+          '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2. Tap <b>Levels</b> to see the words by level.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
+          'words',
+        ],
+        [
+          'courses',
+          'Courses and your own words',
+          '<p>The words are in courses. You begin with the starter course, and you can add your own: open ⚙️ <b>Settings</b>, then <b>Manage courses</b>, and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>Only have the words? The import page writes a prompt for ChatGPT, Claude or another AI. Paste its answer back and check every word before you save.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>You can change any course:</p><ul><li>The + button in Words adds one word. It is also on the page of a course.</li><li><b>Edit</b> and <b>Delete</b> are on the page of each word. An edited word has a button that shows the original.</li><li><b>Select</b> in a list lets you move or delete many words.</li><li><b>Edit the topic</b> is on the page of a topic.</li></ul><p>The original course is always kept, so you can go back to it. Your changes are only on this device. Export the course after big ones.</p>',
+          'courses',
+        ],
+      ],
     ],
     [
-      'Buttons on the cards',
-      "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>The speaker</b> next to a word or a sentence plays it. Tap again to hear it slowly: the icon turns into a turtle.</li><li><b>Undo</b>: goes back to your last answer.</li><li><b>My answer was right</b>: counts your typed answer. You can tick a box to accept it from now on.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p>",
+      'Sounds and diary',
+      [
+        [
+          'sounds',
+          'Sounds and pronunciation',
+          '<p><b>Sounds</b> has the alphabet, a chart of all the sounds and pages with the main rules. You do not need to read them in order: look something up when a word surprises you. A few times a week do 10 questions in Practice. Once a month, record yourself on the same topic and compare the recordings.</p><p>If a question in Practice is wrong, tap “Something is wrong here” after your answer. You can choose the right answer or hide the question.</p><p>No sound? Turn off silent mode on the iPhone, then use <b>Sound check</b> in Settings ⚙️.</p>',
+          'sounds',
+        ],
+        [
+          'diary',
+          'The diary',
+          '<p>The diary is for you. Write about your day, a film or your plans, as much and as often as you like. It is not a task, and nobody corrects it.</p><p>No ideas? Tap “Need ideas?” to see a few of your words. When you use a word you have learned, it becomes <b>Active</b>.</p><p>Entries stay on this device. They are in your backup, and in the report only if you tick “Include my diary”.</p>',
+          'diary',
+        ],
+      ],
     ],
     [
-      'Topics and word lists',
-      '<p>In <b>Words</b> you can open any topic, read its words, look through the cards, or add it to your topics. Every word has a level from A1 to B2. Tap <b>Levels</b> to see the words by level.</p><p><b>All words</b> has search and filters. “Hide translations” helps you test yourself with a list.</p>',
-    ],
-    [
-      'What New, Learning, Learned and Active mean',
-      '<ul><li><b>New</b>: you have not started it.</li><li><b>Learning</b>: you see it often.</li><li><b>Learned</b>: you remember it for 3 weeks or longer, or knew it from the start.</li><li><b>Active</b>: you used it in your diary.</li></ul><p>Some words have two cards because they have different meanings, for example <b>right</b>: “correct” and “something the law lets you do”. The second meaning comes at least a week after the first.</p><p>If you forget a word on two different days, it becomes <b>Difficult</b>. Practice it in “Difficult words” on Today, or write about yourself with it in your diary. After three right reviews in a row it is no longer difficult.</p>',
-    ],
-    [
-      'Courses and your own words',
-      '<p>The words are in courses. You begin with the starter course, and you can add your own: open ⚙️ <b>Settings</b>, then <b>Manage courses</b>, and tap “Import words”.</p><ul><li>Choose an Excel or CSV file, paste a list, or open a course that someone shared with you. Only the word and its translation are needed.</li><li>Only have the words? The import page writes a prompt for ChatGPT, Claude or another AI. Paste its answer back and check every word before you save.</li><li>In ⚙️ <b>Settings</b> open <b>Learning goals</b> and tick the courses you want to learn. New words come from each of them in turn.</li><li>A word that is in two courses with the same translation is learned once. On its page you can choose to learn it separately.</li><li><b>Manage courses</b> is the place to rename, export or delete a course. An exported course has only words, so you can share it.</li></ul><p>You can change any course:</p><ul><li>The + button in Words adds one word. It is also on the page of a course.</li><li><b>Edit</b> and <b>Delete</b> are on the page of each word. An edited word has a button that shows the original.</li><li><b>Select</b> in a list lets you move or delete many words.</li><li><b>Edit the topic</b> is on the page of a topic.</li></ul><p>The original course is always kept, so you can go back to it. Your changes are only on this device. Export the course after big ones.</p>',
-    ],
-    [
-      'Sounds and pronunciation',
-      '<p><b>Sounds</b> has the alphabet, a chart of all the sounds and pages with the main rules. You do not need to read them in order: look something up when a word surprises you. A few times a week do 10 questions in Practice. Once a month, record yourself on the same topic and compare the recordings.</p><p>If a question in Practice is wrong, tap “Something is wrong here” after your answer. You can choose the right answer or hide the question.</p><p>No sound? Turn off silent mode on the iPhone, then use <b>Sound check</b> in Settings ⚙️.</p>',
-    ],
-    [
-      'The diary',
-      '<p>The diary is for you. Write about your day, a film or your plans, as much and as often as you like. It is not a task, and nobody corrects it.</p><p>No ideas? Tap “Need ideas?” to see a few of your words. When you use a word you have learned, it becomes <b>Active</b>.</p><p>Entries stay on this device. They are in your backup, and in the report only if you tick “Include my diary”.</p>',
-    ],
-    [
-      'Install it on your phone',
-      '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. The internet is needed only the first time: later the app works without it. When a new version is ready, a message with an <b>Update</b> button appears.</p>',
-    ],
-    [
-      'Keep your progress safe',
-      '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save my progress”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore my progress” and choose the latest file. You see what is inside before anything changes.</li></ol><p>This file is about you: progress, every answer, diary and settings. Tick “Also include my courses” to add the words of your own courses. Don’t share it, because your diary is inside.</p>',
-    ],
-    [
-      'Bring things back or start again',
-      '<p>Deleted something by mistake? Tap <b>Undo</b> at once, or open ⚙️ <b>Settings</b>, then <b>Recently deleted</b>. Courses, words and diary entries stay there for 30 days. The app also keeps a copy before you import words or restore a backup.</p><p>You can learn again from the beginning:</p><ul><li><b>one word</b>: on its page</li><li><b>one course</b>: Settings, Manage courses</li><li><b>everything</b>: Start over at the end of Settings. Your courses stay.</li></ul>',
-    ],
-    [
-      'What the app remembers',
-      '<p>Everything stays on this device:</p><ul><li>your words and when to review each of them</li><li>every answer: the date, the kind of question and if it was right. The last ten are on the page of each word.</li><li>your study days, goals and practice results</li><li>your diary and settings</li><li>your courses and your changes in them</li><li>what you deleted in the last 30 days</li><li>the last technical problems, to help fix them</li></ul>',
-    ],
-    [
-      'The report',
-      '<p>“My report” in <b>Progress</b> makes a PDF that shows your helper how you are doing. It can include the list of all your words and your diary. The app never sends it by itself.</p>',
+      'The app and your progress',
+      [
+        [
+          'install',
+          'Install it on your phone',
+          '<p>Do this <b>before the first lesson</b>, because the app on the home screen keeps its own progress.</p><p><b>iPhone:</b> open the link in Safari, tap Share, then Add to Home Screen, then Add.</p><p><b>Android:</b> open the link in Chrome, tap the ⋮ menu, then Add to Home screen or Install.</p><p>After that, always use this icon. The internet is needed only the first time: later the app works without it. When a new version is ready, a message with an <b>Update</b> button appears.</p>',
+        ],
+        [
+          'backup',
+          'Keep your progress safe',
+          '<p>Your progress is only on this phone. If you clear the site data, it is lost.</p><ol><li>Once a week open <b>Progress</b> and tap “Save my progress”.</li><li>Keep the file in the cloud or in Telegram Saved Messages.</li><li>On a new phone tap “Restore my progress” and choose the latest file. You see what is inside before anything changes.</li></ol><p>This file is about you: progress, every answer, diary and settings. Tick “Also include my courses” to add the words of your own courses. Don’t share it, because your diary is inside.</p>',
+          'progress',
+        ],
+        [
+          'undo',
+          'Bring things back or start again',
+          '<p>Deleted something by mistake? Tap <b>Undo</b> at once, or open ⚙️ <b>Settings</b>, then <b>Recently deleted</b>. Courses, words and diary entries stay there for 30 days. The app also keeps a copy before you import words or restore a backup.</p><p>You can learn again from the beginning:</p><ul><li><b>one word</b>: on its page</li><li><b>one course</b>: Settings, Manage courses</li><li><b>everything</b>: Start over at the end of Settings. Your courses stay.</li></ul>',
+          'trash',
+        ],
+        [
+          'report',
+          'The report',
+          '<p>“My report” in <b>Progress</b> makes a PDF that shows your helper how you are doing. It can include the list of all your words and your diary. The app never sends it by itself.</p>',
+          'report',
+        ],
+        [
+          'data',
+          'What the app remembers',
+          '<p>Everything stays on this device:</p><ul><li>your words and when to review each of them</li><li>every answer: the date, the kind of question and if it was right. The last ten are on the page of each word.</li><li>your study days, goals and practice results</li><li>your diary and settings</li><li>your courses and your changes in them</li><li>what you deleted in the last 30 days</li><li>the last technical problems, to help fix them</li></ul>',
+        ],
+      ],
     ],
   ],
   ru: [
     [
-      'Как заниматься каждый день',
-      '<p>В разделе «Сегодня» выберите, чем заняться:</p><ol><li><b>Ежедневное повторение</b>: лучше начать с этого, эти слова сейчас легко забыть. В первый раз вы слушаете слово и выбираете перевод, потом пишете его или вспоминаете по карточке.</li><li><b>Учить новые слова</b>: сначала вы знакомитесь с двумя-тремя словами, выбираете перевод и собираете слова из букв. После верного ответа следующее слово появится само, а нажатие откроет его сразу. После ошибки слово показывается ещё раз, а задание вернётся чуть позже. Урок можно прервать и потом продолжить с того же места.</li><li><b>Повторение на скорость</b>: игра с уже начатыми словами, 5 секунд на слово и 3 жизни. Она не заменяет ежедневное повторение.</li><li><b>Трудные слова</b>: дополнительная практика с тем, что часто забывается.</li></ol><p>Первые два режима – план на день, остальные по желанию.</p><p>Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается. В настройках ⚙️ откройте «Цели обучения»: там можно выбрать уровни и темы новых слов, их число в день и количество дней занятий в неделю. Если пропустите день, ничего не потеряется. Задания на сегодня и вашу неделю можно посмотреть в разделе «Прогресс».</p>',
+      'Каждый день',
+      [
+        [
+          'day',
+          'Как заниматься каждый день',
+          '<p>В разделе «Сегодня» нажмите внизу <b>Начать</b>. Приложение само выберет, что сейчас полезнее, а после каждой части предложит следующую. Можно выбрать и самостоятельно:</p><ul><li><b>Ежедневное повторение</b>: слова, которые скоро могут забыться. В первый раз вы слушаете слово и выбираете перевод, потом пишете его или вспоминаете по карточке.</li><li><b>Учить новые слова</b>: сначала вы знакомитесь с двумя-тремя словами, выбираете перевод и собираете слова из букв. После верного ответа следующее слово появится само, а нажатие откроет его сразу. После ошибки слово показывается ещё раз, а задание вернётся чуть позже. Урок можно прервать и потом продолжить с того же места.</li><li><b>Повторение на скорость</b>: игра с уже начатыми словами. Она идёт, пока не закончатся 3 жизни, а времени на ответ становится всё меньше. Ежедневное повторение она не заменяет.</li><li><b>Трудные слова</b>: дополнительная практика с тем, что часто забывается.</li></ul><p>Первые два режима – план на день, остальные по желанию. Достаточно 20–25 минут в день. Нет времени? Дайте 10 ответов, и день засчитается.</p>',
+          'today',
+        ],
+        [
+          'plan',
+          'Что и сколько учить',
+          '<p>В настройках ⚙️ откройте «Цели обучения». Там можно выбрать уровни и темы новых слов, их число в день и в одном уроке, а также количество дней занятий в неделю.</p><p>Каждое новое слово возвращается примерно 8 раз, поэтому 6 новых слов в день позже означают около 50 ответов в ежедневном повторении. Если это много, на время уменьшите число новых слов.</p>',
+          'goals',
+        ],
+        [
+          'why',
+          'Почему слова возвращаются',
+          '<p>Слово запоминается лучше всего, если повторить его незадолго до того, как оно забудется. Поэтому после урока слово вернётся через несколько дней, потом через неделю-две, потом через месяц и позже. С каждым верным ответом перерыв становится длиннее.</p><p>Если вы забыли слово, оно появится ещё раз в этом же уроке и завтра. Это нормально: слова, над которыми пришлось потрудиться, запоминаются надолго.</p>',
+        ],
+        [
+          'miss',
+          'Если вы пропустили несколько дней',
+          '<p>Ничего не потеряется. Слова просто ждут вас в ежедневном повторении.</p><p>Если их накопилось много, приложение предложит сначала повторить их, а новые слова отложить. Не пытайтесь сделать всё за один вечер: устали – остановитесь и продолжите завтра.</p>',
+        ],
+        [
+          'check',
+          'Быстрая проверка',
+          '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Знакомые слова иногда будут появляться снова, чтобы убедиться, что вы их помните.</p><p>Проверить другие слова можно в любое время: кнопка «Что я уже знаю?» есть в «Целях обучения» и на странице каждой темы. Проверку можно прервать, ответы сохранятся.</p>',
+        ],
+      ],
     ],
     [
-      'Быстрая проверка',
-      '<p>Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если сомневаетесь, выбирайте «Не знаю».</p><p>Знакомые слова иногда будут появляться снова, чтобы убедиться, что вы их помните.</p><p>Проверить другие слова можно в любое время: кнопка «Что я уже знаю?» есть в «Целях обучения» и на странице каждой темы. Проверку можно прервать, ответы сохранятся.</p>',
+      'Слова',
+      [
+        [
+          'buttons',
+          'Кнопки на карточках',
+          '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Динамик</b> рядом со словом или предложением: послушать. Нажмите ещё раз, чтобы услышать медленно: значок станет черепахой.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li><li><b>Мой ответ правильный</b>: засчитывает то, что вы написали. Можно отметить, чтобы этот ответ принимался всегда.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p>',
+        ],
+        [
+          'statuses',
+          'Что значат статусы слов',
+          '<ul><li><b>Новое</b>: вы ещё не начали его учить.</li><li><b>Учу</b>: слово часто повторяется.</li><li><b>Выучено</b>: вы помните его 3 недели и дольше или знали с самого начала.</li><li><b>Активное</b>: вы использовали его в дневнике.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появляется не раньше чем через неделю после первого.</p><p>Если вы забыли слово в два разных дня, оно становится <b>трудным</b>. Потренируйте его в режиме «Трудные слова» на странице «Сегодня» или напишите с ним что-нибудь о себе в дневнике. Три правильных повторения подряд, и слово больше не считается трудным.</p>',
+        ],
+        [
+          'topics',
+          'Темы и списки слов',
+          '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2. Нажмите «Уровни», чтобы увидеть слова по уровням.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
+          'words',
+        ],
+        [
+          'courses',
+          'Курсы и свои слова',
+          '<p>Все слова собраны в курсах. Начинаете вы с начального курса, а другие можно добавить: откройте настройки ⚙️, затем «Управление курсами», и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>Есть только слова? На странице импорта можно получить готовый запрос для ChatGPT, Claude или другого ИИ. Вставьте его ответ и проверьте слова перед сохранением.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Любой курс можно менять:</p><ul><li>Кнопка + в разделе «Слова» добавляет одно слово. Она есть и на странице курса.</li><li><b>Изменить</b> и <b>Удалить</b> есть на странице каждого слова. У изменённого слова можно посмотреть и вернуть оригинал.</li><li><b>Выбрать</b> в списке позволяет перенести или удалить сразу много слов.</li><li><b>Изменить тему</b> можно на её странице.</li></ul><p>Исходный курс всегда сохраняется, к нему можно вернуться. Ваши изменения хранятся только на этом устройстве, поэтому после больших правок экспортируйте курс.</p>',
+          'courses',
+        ],
+      ],
     ],
     [
-      'Кнопки на карточках',
-      '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Динамик</b> рядом со словом или предложением: послушать. Нажмите ещё раз, чтобы услышать медленно: значок станет черепахой.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li><li><b>Мой ответ правильный</b>: засчитывает то, что вы написали. Можно отметить, чтобы этот ответ принимался всегда.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p>',
+      'Звуки и дневник',
+      [
+        [
+          'sounds',
+          'Звуки и произношение',
+          '<p>В разделе «Звуки» есть алфавит, таблица всех звуков и страницы с основными правилами. Читать их по порядку не нужно: заглядывайте, когда слово звучит неожиданно. Несколько раз в неделю отвечайте на 10 вопросов в тренировке. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Если в вопросе тренировки ошибка, после ответа нажмите «Здесь ошибка». Можно выбрать правильный ответ или скрыть вопрос.</p><p>Нет звука? Отключите беззвучный режим на iPhone и откройте «Проверка звука» в настройках ⚙️.</p>',
+          'sounds',
+        ],
+        [
+          'diary',
+          'Дневник',
+          '<p>Дневник только для вас. Пишите о своём дне, о фильме или о планах, сколько и когда хочется. Это не задание, и записи никто не проверяет.</p><p>Не знаете, о чём писать? Нажмите «Нужны идеи?», и появятся несколько ваших слов. Если вы используете выученное слово, оно станет <b>активным</b>.</p><p>Записи хранятся на этом устройстве. Они попадают в резервную копию, а в отчёт только если вы отметите «Добавить дневник».</p>',
+          'diary',
+        ],
+      ],
     ],
     [
-      'Темы и списки слов',
-      '<p>В разделе «Слова» можно открыть любую тему, прочитать её слова, посмотреть карточки или добавить её в свои темы. У каждого слова есть уровень от A1 до B2. Нажмите «Уровни», чтобы увидеть слова по уровням.</p><p>На странице «Все слова» есть поиск и фильтры. Кнопка «Скрыть перевод» поможет проверить себя по списку.</p>',
-    ],
-    [
-      'Что значат статусы слов',
-      '<ul><li><b>Новое</b>: вы ещё не начали его учить.</li><li><b>Учу</b>: слово часто повторяется.</li><li><b>Выучено</b>: вы помните его 3 недели и дольше или знали с самого начала.</li><li><b>Активное</b>: вы использовали его в дневнике.</li></ul><p>У некоторых слов две карточки, потому что у них разные значения, например <b>right</b>: «правильный» и «право». Второе значение появляется не раньше чем через неделю после первого.</p><p>Если вы забыли слово в два разных дня, оно становится <b>трудным</b>. Потренируйте его в режиме «Трудные слова» на странице «Сегодня» или напишите с ним что-нибудь о себе в дневнике. Три правильных повторения подряд, и слово больше не считается трудным.</p>',
-    ],
-    [
-      'Курсы и свои слова',
-      '<p>Все слова собраны в курсах. Начинаете вы с начального курса, а другие можно добавить: откройте настройки ⚙️, затем «Управление курсами», и нажмите «Импортировать слова».</p><ul><li>Выберите файл Excel или CSV, вставьте список или откройте курс, которым с вами поделились. Нужны только слово и перевод.</li><li>Есть только слова? На странице импорта можно получить готовый запрос для ChatGPT, Claude или другого ИИ. Вставьте его ответ и проверьте слова перед сохранением.</li><li>В настройках ⚙️ откройте «Цели обучения» и отметьте курсы, которые хотите учить. Новые слова берутся из них по очереди.</li><li>Если слово с одинаковым переводом есть в двух курсах, учить его нужно один раз. На странице слова можно выбрать «Учить отдельно».</li><li>В «Управлении курсами» курс можно переименовать, экспортировать или удалить. В экспортированном файле только слова, поэтому им можно делиться.</li></ul><p>Любой курс можно менять:</p><ul><li>Кнопка + в разделе «Слова» добавляет одно слово. Она есть и на странице курса.</li><li><b>Изменить</b> и <b>Удалить</b> есть на странице каждого слова. У изменённого слова можно посмотреть и вернуть оригинал.</li><li><b>Выбрать</b> в списке позволяет перенести или удалить сразу много слов.</li><li><b>Изменить тему</b> можно на её странице.</li></ul><p>Исходный курс всегда сохраняется, к нему можно вернуться. Ваши изменения хранятся только на этом устройстве, поэтому после больших правок экспортируйте курс.</p>',
-    ],
-    [
-      'Звуки и произношение',
-      '<p>В разделе «Звуки» есть алфавит, таблица всех звуков и страницы с основными правилами. Читать их по порядку не нужно: заглядывайте, когда слово звучит неожиданно. Несколько раз в неделю отвечайте на 10 вопросов в тренировке. Раз в месяц записывайте рассказ на одну и ту же тему и сравнивайте записи.</p><p>Если в вопросе тренировки ошибка, после ответа нажмите «Здесь ошибка». Можно выбрать правильный ответ или скрыть вопрос.</p><p>Нет звука? Отключите беззвучный режим на iPhone и откройте «Проверка звука» в настройках ⚙️.</p>',
-    ],
-    [
-      'Дневник',
-      '<p>Дневник только для вас. Пишите о своём дне, о фильме или о планах, сколько и когда хочется. Это не задание, и записи никто не проверяет.</p><p>Не знаете, о чём писать? Нажмите «Нужны идеи?», и появятся несколько ваших слов. Если вы используете выученное слово, оно станет <b>активным</b>.</p><p>Записи хранятся на этом устройстве. Они попадают в резервную копию, а в отчёт только если вы отметите «Добавить дневник».</p>',
-    ],
-    [
-      'Как установить на телефон',
-      '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Интернет нужен только в первый раз, потом всё работает и без него. Когда готова новая версия, появляется сообщение с кнопкой «Обновить».</p>',
-    ],
-    [
-      'Как не потерять прогресс',
-      '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить мой прогресс».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить мой прогресс» и выберите последний файл. Сначала вы увидите, что внутри.</li></ol><p>В этом файле всё о вас: прогресс, все ответы, дневник и настройки. Чтобы добавить слова своих курсов, отметьте «Добавить мои курсы». Не делитесь этим файлом: внутри ваш дневник.</p>',
-    ],
-    [
-      'Вернуть удалённое или начать заново',
-      '<p>Удалили что-то случайно? Сразу нажмите «Отменить» или откройте настройки ⚙️, раздел «Недавно удалённое». Курсы, слова и записи дневника хранятся там 30 дней. Ещё приложение сохраняет копию перед импортом слов и перед восстановлением прогресса.</p><p>Начать заново можно:</p><ul><li><b>одно слово</b>: на его странице</li><li><b>один курс</b>: Настройки, Управление курсами</li><li><b>всё</b>: «Начать всё сначала» внизу настроек. Курсы останутся.</li></ul>',
-    ],
-    [
-      'Что запоминает приложение',
-      '<p>Всё хранится только на этом устройстве:</p><ul><li>ваши слова и дни, когда их повторять</li><li>каждый ответ: дата, вид задания, верно или нет. Последние десять видны на странице слова.</li><li>дни занятий, цели и результаты практики</li><li>дневник и настройки</li><li>курсы и ваши изменения в них</li><li>всё удалённое за последние 30 дней</li><li>последние технические ошибки, чтобы их было легче исправить</li></ul>',
-    ],
-    [
-      'Отчёт',
-      '<p>Кнопка «Мой отчёт» в разделе «Прогресс» делает PDF, чтобы показать ваши успехи тому, кто помогает вам учиться. В него можно добавить список всех ваших слов и дневник. Само приложение ничего не отправляет.</p>',
+      'Приложение и прогресс',
+      [
+        [
+          'install',
+          'Как установить на телефон',
+          '<p>Сделайте это <b>до первого урока</b>: у приложения на экране телефона свой отдельный прогресс.</p><p><b>iPhone:</b> откройте ссылку в Safari, нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</p><p><b>Android:</b> откройте ссылку в Chrome, нажмите меню ⋮, затем «Добавить на главный экран» или «Установить».</p><p>После этого всегда открывайте приложение через этот значок. Интернет нужен только в первый раз, потом всё работает и без него. Когда готова новая версия, появляется сообщение с кнопкой «Обновить».</p>',
+        ],
+        [
+          'backup',
+          'Как не потерять прогресс',
+          '<p>Прогресс хранится только на этом телефоне. Если очистить данные сайта, он пропадёт.</p><ol><li>Раз в неделю открывайте «Прогресс» и нажимайте «Сохранить мой прогресс».</li><li>Храните файл в облаке или в «Избранном» в Telegram.</li><li>На новом телефоне нажмите «Восстановить мой прогресс» и выберите последний файл. Сначала вы увидите, что внутри.</li></ol><p>В этом файле всё о вас: прогресс, все ответы, дневник и настройки. Чтобы добавить слова своих курсов, отметьте «Добавить мои курсы». Не делитесь этим файлом: внутри ваш дневник.</p>',
+          'progress',
+        ],
+        [
+          'undo',
+          'Вернуть удалённое или начать заново',
+          '<p>Удалили что-то случайно? Сразу нажмите «Отменить» или откройте настройки ⚙️, раздел «Недавно удалённое». Курсы, слова и записи дневника хранятся там 30 дней. Ещё приложение сохраняет копию перед импортом слов и перед восстановлением прогресса.</p><p>Начать заново можно:</p><ul><li><b>одно слово</b>: на его странице</li><li><b>один курс</b>: Настройки, Управление курсами</li><li><b>всё</b>: «Начать всё сначала» внизу настроек. Курсы останутся.</li></ul>',
+          'trash',
+        ],
+        [
+          'report',
+          'Отчёт',
+          '<p>Кнопка «Мой отчёт» в разделе «Прогресс» делает PDF, чтобы показать ваши успехи тому, кто помогает вам учиться. В него можно добавить список всех ваших слов и дневник. Само приложение ничего не отправляет.</p>',
+          'report',
+        ],
+        [
+          'data',
+          'Что запоминает приложение',
+          '<p>Всё хранится только на этом устройстве:</p><ul><li>ваши слова и дни, когда их повторять</li><li>каждый ответ: дата, вид задания, верно или нет. Последние десять видны на странице слова.</li><li>дни занятий, цели и результаты практики</li><li>дневник и настройки</li><li>курсы и ваши изменения в них</li><li>всё удалённое за последние 30 дней</li><li>последние технические ошибки, чтобы их было легче исправить</li></ul>',
+        ],
+      ],
     ],
   ],
 };
