@@ -855,7 +855,7 @@
       h = `${kind('blue', 'think', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><div class="row"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button></div><p class="mut small">${tr('checkHint')}</p><div class="g end"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button>`;
     else if (it.k === 'flip')
       h = shown
-        ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
+        ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g grades"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
         : `${kind('active', 'recall', tr('recall'))}${en(c)}${c.example ? sentence(c) : ''}<div class="end">${tip(tr('tapCard'))}</div><div class="row"><button class="pri" data-a="peek">${lab('showTranslation')}</button></div>`;
     else if (!shown && it.k === 'listen') h = listenCard(c, it);
     else if (!shown) h = typeCard(c);
@@ -1108,8 +1108,26 @@
     if (mine.length < word.length) today();
     else settle(mine === word, { a: mine });
   }
-  // On a computer: 1–4 choose an answer, letters and Backspace build the word
+  // On a computer: the number on a button presses it, letters and Backspace build the word, Space turns a card over.
+  // style.css shows the numbers on the same buttons.
+  const NUMBERED = '.opts > button, .tiles2.long > button, .grades > button';
+  const plainKey = (e) =>
+    !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input,textarea,select') && !$('sheetbox').open;
   document.addEventListener('keydown', (e) => {
+    if (!/^\d$/.test(e.key) || e.repeat || !plainKey(e)) return;
+    const b = [...document.querySelectorAll(NUMBERED)].filter((x) => x.checkVisibility?.() ?? x.offsetParent)[
+      (+e.key || 10) - 1
+    ];
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    b.click();
+  });
+  document.addEventListener('keydown', (e) => {
+    const card = view === 'today' && $('st').querySelector('[data-tap]');
+    if (card && [' ', 'Enter'].includes(e.key) && plainKey(e) && !e.target.closest('button,a,summary')) {
+      e.preventDefault();
+      return act[card.dataset.tap]();
+    }
     const it = lesson?.item || speed?.item || (!shown && q[0]);
     if (canSkip() && view === 'today' && ['Enter', ' '].includes(e.key) && !e.target.closest('button:enabled')) {
       e.preventDefault();
@@ -1117,8 +1135,7 @@
     }
     if (!it || it.res || view !== 'today' || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea'))
       return;
-    if (it.options?.[+e.key - 1]) (speed ? speedAnswer : choose)(it.options[+e.key - 1]);
-    else if (it.k === 'build' && e.key === 'Backspace') act.erase();
+    if (it.k === 'build' && e.key === 'Backspace') act.erase();
     else if (it.k === 'build') {
       const i = it.tiles.findIndex((x, n) => x.toLowerCase() === e.key.toLowerCase() && !it.used.includes(n));
       if (i >= 0) putLetter(i);

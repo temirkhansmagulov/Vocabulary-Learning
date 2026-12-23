@@ -40,7 +40,7 @@ const HELP = {
         [
           'buttons',
           'Buttons on the cards',
-          "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>The speaker</b> next to a word or a sentence plays it. Tap again to hear it slowly: the icon turns into a turtle.</li><li><b>Undo</b>: goes back to your last answer.</li><li><b>My answer was right</b>: counts your typed answer. You can tick a box to accept it from now on.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p>",
+          "<ul><li><b>I remember / I don't remember</b>: be honest, because this decides when you see the word again.</li><li><b>Too easy</b>: the word comes back much later.</li><li><b>Hint</b>: shows one more letter, but the word comes back sooner.</li><li><b>The speaker</b> next to a word or a sentence plays it. Tap again to hear it slowly: the icon turns into a turtle.</li><li><b>Undo</b>: goes back to your last answer.</li><li><b>My answer was right</b>: counts your typed answer. You can tick a box to accept it from now on.</li></ul><p>A word you forgot comes back in the same lesson and again tomorrow.</p><p>On a computer you can use the keyboard: the small number on an answer is its key, Space turns a card over, and Enter goes on.</p>",
         ],
         [
           'statuses',
@@ -157,7 +157,7 @@ const HELP = {
         [
           'buttons',
           'Кнопки на карточках',
-          '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Динамик</b> рядом со словом или предложением: послушать. Нажмите ещё раз, чтобы услышать медленно: значок станет черепахой.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li><li><b>Мой ответ правильный</b>: засчитывает то, что вы написали. Можно отметить, чтобы этот ответ принимался всегда.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p>',
+          '<ul><li><b>Помню / Не помню</b>: отвечайте честно, от этого зависит, когда слово появится снова.</li><li><b>Слишком легко</b>: слово появится гораздо позже.</li><li><b>Подсказка</b>: открывает ещё одну букву, но слово вернётся раньше.</li><li><b>Динамик</b> рядом со словом или предложением: послушать. Нажмите ещё раз, чтобы услышать медленно: значок станет черепахой.</li><li><b>Отменить</b>: возвращает к последнему ответу.</li><li><b>Мой ответ правильный</b>: засчитывает то, что вы написали. Можно отметить, чтобы этот ответ принимался всегда.</li></ul><p>Забытое слово появится ещё раз в этом же уроке и завтра.</p><p>На компьютере можно отвечать с клавиатуры: маленькая цифра на ответе – это его клавиша, пробел переворачивает карточку, Enter – дальше.</p>',
         ],
         [
           'statuses',

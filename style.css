@@ -2518,3 +2518,40 @@ main.wrap {
   font-weight: 700;
   text-decoration: none;
 }
+
+/* with a mouse there is a keyboard too: the number of the key that presses the button, see NUMBERED in js/app.js */
+@media (hover: hover) and (pointer: fine) {
+  .opts,
+  .tiles2.long,
+  .grades {
+    counter-reset: key;
+  }
+  .opts > button,
+  .tiles2.long > button,
+  .grades > button {
+    position: relative;
+    counter-increment: key;
+  }
+  .opts > button::before,
+  .tiles2.long > button::before,
+  .grades > button::before {
+    content: counter(key);
+    position: absolute;
+    top: 4px;
+    left: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    opacity: 0.6;
+  }
+  .tiles2.long > button {
+    padding-left: 24px;
+  }
+  /* the tenth button is the key 0, more have no key */
+  .tiles2.long > button:nth-child(10)::before {
+    content: "0";
+  }
+  .tiles2.long > button:nth-child(n + 11)::before {
+    content: none;
+  }
+}
