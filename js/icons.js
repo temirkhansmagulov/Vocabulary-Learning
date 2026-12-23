@@ -259,7 +259,7 @@ Object.assign(ICONS, {
 // Colors of the other badges
 const HUES = {
   review: 'blue',
-  new: 'gold',
+  new: 'green',
   speed: 'violet',
   hard: 'coral',
   goal: 'coral',

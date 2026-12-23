@@ -1221,8 +1221,15 @@ main.wrap {
 .pickme.go {
   box-shadow: 0 0 0 4px #ffffff70;
 }
+/* not opened yet: almost white with grey text, so it doesn't mix with the color behind it */
 .pickme.off {
-  opacity: 0.75;
+  opacity: 1;
+  background: light-dark(#eef2f5, #1b242b);
+  color: var(--mut);
+}
+.pickme.off .tic {
+  --c: light-dark(#6b7a86, #8796a2);
+  --t: light-dark(#dde4ea, #28333b);
 }
 .card.short {
   min-height: 0;
@@ -1975,7 +1982,11 @@ form.row > button {
   --c: light-dark(#4f6b00, #c5dc74);
 }
 .hue-gold {
-  --c: light-dark(#806000, #f0d264);
+  --c: light-dark(#8a5a00, #f0d264);
+  --t: light-dark(#ffe9ae, #3b3517);
+}
+.hue-green {
+  --c: light-dark(#0f7a3d, #7fdc9f);
 }
 .hue-grey {
   --c: light-dark(#4a5a66, #bccad6);
@@ -1988,7 +1999,7 @@ form.row > button {
   border-radius: 14px;
   font-size: 20px;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 17%, var(--bg));
+  background: var(--t, color-mix(in srgb, var(--c) 17%, var(--bg)));
 }
 .bigbadge .tic {
   width: 76px;
@@ -2002,7 +2013,7 @@ form.row > button {
   gap: 12px;
 }
 .star {
-  color: light-dark(#806000, #f0d264);
+  color: light-dark(#b07800, #f0d264);
 }
 .star .ic {
   fill: currentColor;
