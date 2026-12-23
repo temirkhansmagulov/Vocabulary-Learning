@@ -422,6 +422,7 @@
         ['used', used],
       ])
         put(name, { ...store, ...data[name] });
+      // courses could be started again on their own until December 2026, and their words were unlinked
       if (data.pairs)
         put(
           'apart',
@@ -512,39 +513,6 @@
       `${name} (${words.length})`,
       tr('groupsReset', words.length),
     );
-  }
-  // Starting a course again never touches other courses, unless the learner asks for it
-  const startedIn = (id) => wordsOf(id).filter(isStarted);
-  function askResetCourse(id) {
-    const mine = startedIn(id),
-      shared = mine.filter((c) => linked(c.id).length > 1),
-      others = [...new Set(shared.flatMap((c) => linked(c.id)).map((x) => BY.get(x)?.course))]
-        .filter((k) => k && k !== id)
-        .map((k) => esc(nameOf(courseOf(k))))
-        .join(', '),
-      way = (value, on, name, note) =>
-        `<label class="pickrow"><input type="radio" name="resetway" value="${value}" ${on ? 'checked' : ''}><span><b>${name}</b><br><span class="mut small">${note}</span></span></label>`;
-    $('sheetbox').innerHTML =
-      `<h2>${tr('resetCourseAsk', esc(nameOf(courseOf(id))))}</h2><p>${tr('resetCourseText', mine.length)}</p>${shared.length ? `<div class="stack" style="margin:12px 0">${way('here', true, tr('resetHere'), tr('resetHereNote', shared.length, others))}${way('all', false, tr('resetAll'), tr('resetAllNote', others))}</div>` : ''}<div class="row"><button class="no" data-resetcourse="${esc(id)}">${tr('startAgain')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
-    $('sheetbox').showModal();
-  }
-  // Only this course: its started words are unlinked from the same words of other courses, which keep their progress
-  async function resetCourse(id) {
-    const ids = startedIn(id).map((c) => c.id),
-      take = (store) => Object.fromEntries(ids.filter((x) => store[x]).map((x) => [x, store[x]])),
-      pairs = ids.flatMap((x) =>
-        linked(x)
-          .filter((y) => y !== x)
-          .map((y) => pairKey(x, y)),
-      ),
-      key = await bin('part', nameOf(courseOf(id)), { p: take(P), begun: take(begun), used: take(used), pairs });
-    for (const x of ids) for (const store of [P, begun, used]) delete store[x];
-    apart = [...new Set([...apart, ...pairs])];
-    for (const [k, v] of Object.entries({ p: P, begun, used, apart })) put(k, v);
-    setUp();
-    build();
-    redraw('#none');
-    toast(tr('groupsReset', ids.length), key);
   }
   function askStartOver() {
     const tick = (id, on, name, note) =>
@@ -3190,7 +3158,7 @@
       n = countStarted(all);
     $('pg').innerHTML =
       `<section>${backLink('courses', tr('manageCourses'))}<h2>${esc(nameOf(k))}</h2><p class="mut">${tr('cards', all.length)}, ${tr('topicsCount', k.sets.length)}. ${tr('started', n, all.length)}</p>${progressBar(n, all.length || 1)}<p class="note small" style="margin-top:12px">${tr(k.starter ? 'mainCourse' : 'ownCourse')}${READY.get(id)?.credit ? `<br><br>${esc(text(READY.get(id).credit))}` : ''}</p><div class="row" style="margin-top:14px"><button data-look="${esc(id)}">${lab('seeWords')}</button><button data-go="add/${esc(encodeURIComponent(id))}">${lab('addWord')}</button><button data-go="import/${esc(encodeURIComponent(id))}">${lab('importHere')}</button></div>${hasChanges(k.mask) ? `<p class="mut small" style="margin-top:14px">${tr('changesHere', Object.keys(k.mask.edited || {}).length, k.mask.added?.length || 0, k.mask.deleted?.length || 0)} ${k.base.words.length ? `<button class="quiet" data-toorigin="${esc(id)}">${tr('courseOriginal')}</button>` : ''}</p>` : ''}</section>
-  ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr(n ? 'startAgain' : 'dropCourse')}</h2><div class="row">${n ? `<button data-askreset="${esc(id)}">${lab('resetCourse')}</button>` : ''}<button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
+  ${emptySection(k)}<section><h2>${tr('exportCourse')}</h2><p class="mut">${tr('exportText')}</p>${changed(k) ? `<p class="small warn" style="margin-top:8px">${tr('notExported')}</p>` : ''}<div class="row" style="margin-top:12px"><button class="pri" data-export="${esc(id)}">${lab('exportCourse')}</button><button data-csv="${esc(id)}">${lab('exportCsv')}</button></div></section>${`<section><h2>${tr('courseName')}</h2><form id="rename" data-course="${esc(id)}" class="row" style="flex-wrap:nowrap"><input id="coursename" maxlength="60" required aria-label="${tr('courseName')}" value="${esc(nameOf(k))}"><button>${tr('save')}</button></form></section><section><h2>${tr('dropCourse')}</h2><div class="row"><button class="no" data-drop="${esc(id)}">${lab('dropCourse')}</button></div></section>`}`;
   }
   // Puts all courses together: cards, topics and links between identical words
   function setUp() {
@@ -4556,16 +4524,7 @@
     else if (d.settopic) editTopic(d.settopic);
     else if (d.asktopic) askDeleteTopic(d.asktopic);
     else if (d.reset) resetWords([d.reset], BY.get(d.reset).word);
-    else if (d.askreset) askResetCourse(d.askreset);
-    else if (d.resetcourse) {
-      const all = document.querySelector('[name="resetway"]:checked')?.value === 'all';
-      $('sheetbox').close();
-      if (!all) return resetCourse(d.resetcourse);
-      resetWords(
-        wordsOf(d.resetcourse).map((c) => c.id),
-        nameOf(courseOf(d.resetcourse)),
-      );
-    } else if (d.forget)
+    else if (d.forget)
       resetWords(
         Object.keys(P).filter((id) => id.startsWith(d.forget + '/')),
         namedBefore(d.forget),
