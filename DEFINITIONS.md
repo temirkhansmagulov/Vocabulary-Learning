@@ -69,7 +69,8 @@ A forgotten word loses two stages at most (`plant`).
 | **Daily plan** | New words a day, and all the due words | `opt.day`, `tasks` |
 | **Study day** | A day with 10 answers (reviews, new words, verb forms), or with all the due words reviewed, or with all the new words of the plan, or with a finished practice of difficult words | `mark`, `counted` |
 | **Weekly goal** | Study days a week. A past week keeps the goal it had | `goalOf` |
-| **Long-term memory** | Right reviews out of the reviews of words that were not seen for `LONG_BREAK` days | `longMemory` |
+| **Long-term memory** | Right reviews out of the reviews of words that were not seen for `LONG_BREAK` days. Only in the report | `longMemory` |
+| **Streak** | Study days in a row. Today counts as soon as it is a study day, and until then the streak goes on from yesterday | `streak` |
 
 ## What disappears
 

@@ -867,7 +867,6 @@
 
   // ---------- задачи дня, неделя, достижения
   const counted = (x) => !!x && (x.c || x.r + x.n >= STUDY_DAY);
-  const solid = () => learn().filter((c) => P[c.id].s >= LEARNED_DAYS && !P[c.id].known).length;
   const weeks = () => {
     const w = {};
     for (const d in L) if (counted(L[d])) w[wk(+d)] = (w[wk(+d)] || 0) + 1;
@@ -907,13 +906,8 @@
     }
   }
   const GOALS = [
-    ['s', [10, 25, 50, 100, 250, 500, 1000], solid, (n) => tr('goalLearned', n)],
-    [
-      'u',
-      [10, 25, 50, 100, 250, 500],
-      () => WORDS.filter((c) => used[c.id] && leads(c)).length,
-      (n) => tr('goalActive', n),
-    ],
+    ['k', [3, 7, 14, 30, 60, 100, 200, 365], () => streak(L, T(), counted), (n) => tr('goalStreak', n)],
+    ['d', [1, 10, 30, 60, 100, 200, 365], studied, (n) => tr('goalDays', n)],
     [
       'w',
       [1, 4, 12, 24, 52],
@@ -2677,21 +2671,13 @@
       `<div class="did ${n ? '' : 'none'}"><div>${badge(sign)}<b>${n}</b></div><span>${name}</span></div>`;
     return `<div class="picks">${card('new', tr('doNew'), x.gn)}${card('speed', tr('speedRound'), x.gs)}${card('review', tr('doRevise'), x.gr)}${card('hard', tr('hardTitle'), x.gh)}</div>`;
   }
-  // How many words stay in memory for three weeks. The answers are in the database, so the number comes a moment later.
+  // How many words stay in memory for three weeks, for the report. The answers are in the database, so the number comes a moment later.
   let memoryNow = null;
   async function countMemory() {
     const answers = await database.all('answers').catch(() => []);
     memoryNow = longMemory(answers, (id) => [...linked(id)].sort()[0] || id, Date.now() - 180 * 864e5);
     return memoryNow;
   }
-  const memoryView = () => {
-    const { n, ok } = memoryNow || { n: 0, ok: 0 };
-    if (!memoryNow) return '';
-    const pct = Math.round((ok / n) * 100);
-    return n < LONG_NEEDS
-      ? `<p>${tr('memoryLater', n, LONG_NEEDS)}</p>`
-      : `<p class="memory"><b class="${pct >= 75 ? 'good' : ''}">${pct}%</b> <span>${tr('memoryText', ok, n)}</span></p><p class="mut small" style="margin-top:8px">${tr(pct >= 85 ? 'memoryGood' : pct >= 75 ? 'memoryFine' : 'memoryLow')}</p>`;
-  };
   function report() {
     const s = stats();
     return tr('report', {
@@ -2818,8 +2804,7 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><h2>${tr('last7')}</h2>${activities(s.did)}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
-  <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
+      `${tasksSection()}<section><h2>${tr('gamesPlayed')}</h2><p class="mut small" style="margin:-4px 0 12px">${tr('last7')}</p>${activities(s.did)}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('myWords')}</h2>${STAGES.slice(1)
     .map(
       (x) =>
@@ -2831,13 +2816,10 @@
   <section><h2>${tr('goals')}</h2>${GOALS.map(([k, ls, f, txt]) => {
     const v = f(),
       nx = ls.find((n) => n > v),
-      got = ls.filter((n) => n <= v).at(-1);
-    return `<div style="margin-bottom:16px"><b>${{ s: icon(STATUS.learned), u: icon(STATUS.active), w: icon('trophy') }[k]} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ s: 'learned', u: 'active', w: 'learning' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
-  }).join('')}<p class="mut small">${tr('goalsNote')}</p></section>
+      got = ls.filter((n) => n <= v || miles[k + n]).at(-1); // a streak can be over
+    return `<div style="margin-bottom:16px"><b>${icon({ k: 'streak', d: 'calendar', w: 'trophy' }[k])} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ k: 'learning', d: 'active', w: 'learned' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
+  }).join('')}</section>
   <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p>${ownCourses().length ? `<button class="pickrow" style="margin-top:12px" role="checkbox" aria-checked="${!!opt.backupCourses}" data-a="backupCourses">${box(!!opt.backupCourses)}<span><b>${tr('withCourses')}</b> <span class="mut small">${tr('withCoursesText')}</span></span></button>` : ''}<div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
-    countMemory().then(() => {
-      if ($('memory')) $('memory').innerHTML = memoryView();
-    });
   }
   // ---------- restoring a backup: js/backup.js reads the file
   let chosenBackup = null;

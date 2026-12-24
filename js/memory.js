@@ -131,6 +131,14 @@ function addDays(a = {}, b = {}) {
   return sum;
 }
 
+// Study days in a row until today. A day that is not over yet doesn't end the streak.
+function streak(log, today, counted) {
+  let day = counted(log[today]) ? today : today - 1,
+    n = 0;
+  for (; counted(log[day]); day--) n++;
+  return n;
+}
+
 // Is the number of new words a day right? Returns { plan, why, rate } or nothing if it is fine or too early to say.
 // log: { day: { n: new, r: reviewed, ok } }, waiting: words waiting for review now
 function planAdvice({ plan, log, today, waiting }) {

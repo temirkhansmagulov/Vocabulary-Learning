@@ -14,7 +14,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 4. **The learner decides, the default suits a beginner.** Most people never open the settings.
 5. **Fewer buttons.** A feature stays if we can name a real person who would miss it.
 6. **Compact, but not fanatically so.** Saving space must help the learner.
-7. **No guilt.** No withering plants, no lost streaks, no points for coming back.
+7. **No guilt.** No withering plants, no points for coming back. The streak is only on the Progress page, and nothing is said when it ends.
 8. **Emojis are pictures of words.** Everything else has line icons from one file.
 
 ## Learning
@@ -54,6 +54,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | Today: new words and speed review above, daily review and difficult words below, always in this order (Dec 2026) | The lower two are often empty. Buttons that jump around are hard to find | An order that depends on the day |
 | Last 7 days shows how many times each activity was finished, in the same grid as on Today. Counted since December 24, 2026 | The speed review was nowhere, and “86 new words” looked like 86 different words. The words are in History | A list with games and words, tried on the same morning |
 | No tiles above the activities of the last 7 days (Dec 2026) | Correct answers are empty until the first reviews, and This week already shows the study days | |
+| Milestones are about days: the streak, study days and weekly goals. Long-term memory is only in the report (Dec 2026) | Learned and active words are in My words. Long-term memory was empty for the first weeks | Milestones for learned and active words |
 | When there is nothing to review, the card says when the next words come and how many (Dec 2026) | “Nothing today” after a day of learning looked like a mistake | A separate line on the page |
 | Speed review is red, difficult words are amber (Dec 2026) | Red goes with the clock and the lives | Two reddish cards |
 | My words is on the Progress page, under the same name (Dec 2026) | It is about the learner, while Words is a dictionary. One name for the summary and the list | A card on the Words page |
@@ -65,6 +66,6 @@ in every section. When a decision changes, don't delete the old one, write what 
 
 ## Not decided yet
 
-- Progress: remove the Milestones section and keep its messages, show Long-term memory only when it has enough answers, move My words up.
+- Progress: move My words up.
 - Help: a short list “What the app can do” at the top.
 - Later: a grammar app with modal verbs, a listening mode.
