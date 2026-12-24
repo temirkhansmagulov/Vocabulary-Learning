@@ -2182,7 +2182,7 @@ header .icon {
   background: var(--g);
   color: #fff;
 }
-#update [data-a="later"] {
+#update [data-a="updateLater"] {
   background: none;
   box-shadow: none;
   padding: 0 8px;

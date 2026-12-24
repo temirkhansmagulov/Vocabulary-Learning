@@ -180,6 +180,16 @@ for (const block of fs.readFileSync(path.join(root, 'js', 'i18n.js'), 'utf8').sp
   assert.equal(keys.filter((k, i) => keys.indexOf(k) !== i).join(), '', 'js/i18n.js: written twice');
 }
 const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('');
+// two buttons with one name: the second would quietly replace the first
+{
+  const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8'),
+    from = app.indexOf('  const act = {'),
+    names = [...app.slice(from, app.indexOf('\n  };\n', from)).matchAll(/^    (?:async )?(\w+)(?=\(|:|,)/gm)].map(
+      (m) => m[1],
+    );
+  assert(names.length > 50);
+  assert.equal(names.filter((k, i) => names.indexOf(k) !== i).join(), '', 'js/app.js: two actions with one name');
+}
 const texts = run('Object.keys(TEXT.en)');
 for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g))
   assert(texts.includes(key), `js/i18n.js: no text "${key}"`);

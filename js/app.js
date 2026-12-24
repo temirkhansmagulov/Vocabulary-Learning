@@ -3941,7 +3941,7 @@
     $('update').hidden = !updateReady || !ready || !!busy;
     if (updateReady)
       $('update').innerHTML =
-        `<span>${tr('updateReady')}</span><button data-a="update">${tr('update')}</button><button data-a="later" aria-label="${tr('close')}">${icon('close')}</button>`;
+        `<span>${tr('updateReady')}</span><button data-a="update">${tr('update')}</button><button data-a="updateLater" aria-label="${tr('close')}">${icon('close')}</button>`;
   }
   const show = drawn(() => {
     const { page, id } = parse(view),
@@ -4438,7 +4438,7 @@
     update() {
       location.reload();
     },
-    later() {
+    updateLater() {
       updateReady = false; // the new version comes by itself the next time the app is opened
       offerUpdate();
     },
