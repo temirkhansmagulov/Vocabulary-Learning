@@ -378,16 +378,6 @@ main section {
 main section:last-child {
   border: 0;
 }
-.nums {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 18px;
-}
-.nums b {
-  display: block;
-  font-size: 42px;
-  line-height: 1.05;
-}
 .bar {
   display: grid;
   grid-template-columns: 124px 1fr 40px;
@@ -832,19 +822,6 @@ h1 {
 }
 .tasks li.y {
   padding: 8px 14px;
-}
-.nums {
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.nums > div {
-  border-radius: 16px;
-  padding: 14px 16px;
-  background: var(--t);
-}
-.nums b {
-  color: var(--c);
-  font-size: 38px;
 }
 
 /* settings */

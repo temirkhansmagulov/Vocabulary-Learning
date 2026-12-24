@@ -2765,7 +2765,7 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div></div>${activities(s.did)}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
+      `${tasksSection()}<section><h2>${tr('last7')}</h2>${activities(s.did)}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('myWords')}</h2>${STAGES.slice(1)
     .map(
