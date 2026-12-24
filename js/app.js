@@ -541,6 +541,60 @@
     refresh();
     toast(tr('historyCleared'), key);
   }
+  // ---------- the example year: js/example.js. It is written to its own storage, then the app starts again and reads that one
+  function askExample() {
+    $('sheetbox').innerHTML =
+      `<h2>${tr('exampleTitle')}</h2><p>${tr('exampleText')}</p><div class="row" style="margin-top:14px"><button class="pri" data-a="openExample">${tr('exampleOpen')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  async function openExample() {
+    $('sheetbox').close();
+    toast(tr('preparing'));
+    await new Promise((r) => setTimeout(r, 50)); // the message is drawn first
+    const seen = new Set(),
+      words = inTurn(onCourses().map((k) => WORDS.filter((c) => c.course === k.id && fits(c)).sort(inOrder))).filter(
+        (c) => !PREVIOUS.has(c.id) && !seen.has(c.id) && linked(c.id).forEach((id) => seen.add(id)) === undefined,
+      ),
+      { answers, ...year } = exampleYear({
+        words,
+        verbs: VERBS.slice(0, 60).map((v) => v.verb),
+        today: T(),
+        timeOf: (day) => day * 864e5 + new Date().getTimezoneOffset() * 6e4,
+        plan: opt.day,
+      });
+    for (const name of ['p', 'used', 'begun'])
+      for (const [id, value] of Object.entries(year[name])) for (const x of linked(id)) year[name][x] = value;
+    const speedBest = Math.max(...Object.values(year.log).map((x) => x.sb || 0));
+    Object.assign(year, {
+      opt: { ...opt, speedBest, lessonsRead: 1, weekGoals: undefined },
+      apart,
+      names,
+      backup: Date.now() - 9 * 864e5,
+    });
+    try {
+      clearExample();
+      const other = { ...database, db: null, name: DATABASE + '-example' };
+      await other.fill('courses', await database.all('courses').catch(() => []));
+      await other.fill('answers', answers);
+      for (const k in year) localStorage[INVENTED + k] = JSON.stringify(year[k]);
+      localStorage[REAL + 'example'] = '1';
+    } catch {
+      clearExample();
+      return toast(tr('cantSave'));
+    }
+    location.hash = 'progress';
+    location.reload();
+  }
+  function clearExample() {
+    delete localStorage[REAL + 'example'];
+    for (const k of Object.keys(localStorage)) if (k.startsWith(INVENTED)) delete localStorage[k];
+  }
+  function closeExample() {
+    clearExample();
+    indexedDB.deleteDatabase(DATABASE + '-example');
+    location.hash = 'settings';
+    location.reload();
+  }
   function askStartOver() {
     const tick = (id, on, name, note) =>
       `<label class="pickrow"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${name}</b> <span class="mut small">${note}</span></span></label>`;
@@ -3821,7 +3875,7 @@
   <section><h2>${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
     .join('')}</div></section>
-  <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askResetGroups">${badge('seedling')}<span><b>${tr('resetGroups')}</b><span class="mut small">${tr('resetGroupsShort')}</span></span></button><button class="lrow topic" data-a="askClearHistory">${badge('history')}<span><b>${tr('clearHistory')}</b><span class="mut small">${tr('clearHistoryShort')}</span></span></button><button class="lrow topic" data-a="askStartOver">${badge('again')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
+  <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askResetGroups">${badge('seedling')}<span><b>${tr('resetGroups')}</b><span class="mut small">${tr('resetGroupsShort')}</span></span></button><button class="lrow topic" data-a="askClearHistory">${badge('history')}<span><b>${tr('clearHistory')}</b><span class="mut small">${tr('clearHistoryShort')}</span></span></button>${EXAMPLE ? '' : `<button class="lrow topic" data-a="askExample">${badge('calendar')}<span><b>${tr('exampleTitle')}</b><span class="mut small">${tr('exampleShort')}</span></span></button>`}<button class="lrow topic" data-a="askStartOver">${badge('again')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
   }
   function help(id) {
     $('pg').innerHTML =
@@ -3921,6 +3975,10 @@
       .forEach((b) =>
         b.dataset.go === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'),
       );
+    $('example').hidden = !EXAMPLE;
+    if (EXAMPLE)
+      $('example').innerHTML =
+        `<span>${tr('exampleNow')}</span><button data-a="closeExample">${tr('exampleClose')}</button>`;
     $('stage').hidden = page !== 'today';
     $('pg').hidden = page === 'today';
     if (page !== 'today') clearTimeout(speedTimer);
@@ -4412,6 +4470,9 @@
     resetGroups,
     askClearHistory,
     clearHistory,
+    askExample,
+    openExample,
+    closeExample,
     askStartOver,
     startOver,
     async emptyTrash() {
@@ -4441,6 +4502,7 @@
       today();
     },
     async backup() {
+      if (EXAMPLE) return toast(tr('exampleNoFiles')); // a file with invented progress could replace the real one
       const started = (k) => Object.keys(P).filter((id) => id.startsWith(k.id + '/')).length,
         d = {
           app: 'english-words',
@@ -4466,6 +4528,7 @@
       chosenBackup = null;
     },
     restore() {
+      if (EXAMPLE) return toast(tr('exampleNoFiles'));
       $('file').click();
     },
   };
@@ -4871,6 +4934,10 @@
     setUp();
     rememberNames();
     await findHardLessons();
+    if (EXAMPLE && !Object.keys(miles).length) {
+      reach();
+      news = []; // a year of messages at once would be too much
+    }
     ready = true;
     // The formats of dates for the Progress page take the most time, so they are made while nothing happens
     setTimeout(() => (calendar(15), historyBars(period, 12)), 1500);

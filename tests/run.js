@@ -21,6 +21,7 @@ for (const f of [
   'courses',
   'tables',
   'verbs',
+  'example',
 ])
   vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx);
 const run = (code) => vm.runInContext(code, ctx);
@@ -207,6 +208,21 @@ assert.equal(
 );
 
 assert.equal(run('addDays({ sb: 24, gs: 1 }, { sb: 9, gs: 2 }).sb'), 24);
+
+// a year of example data: plausible, and the same rules as in the app
+ctx.year = run(
+  `exampleYear({ words: Array.from({ length: 1500 }, (_, i) => ({ id: 'w' + i, example: 'A [word].' })), today: 20000, timeOf: (d) => d * 864e5 })`,
+);
+{
+  const { p, log, answers, begun } = ctx.year,
+    all = Object.values(p);
+  assert(Object.keys(log).length > 200 && !log[20000]);
+  assert(all.length > 500 && all.length <= 1050);
+  assert(all.every((x) => x.s > 0 && x.due > x.last && x.last < 20000));
+  assert(all.some((x) => x.due <= 20000) && all.some((x) => run('isHard').call(null, x)));
+  assert(Object.keys(begun).every((id) => !p[id]));
+  assert(answers.every((x, i) => !i || x.t > answers[i - 1].t));
+}
 
 // mistakes in a lesson make a word difficult until the first right review on another day
 ctx.p = { ...run('step(null, 2, 1, 0.5)'), h: 1 };

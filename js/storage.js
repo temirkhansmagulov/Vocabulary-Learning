@@ -1,7 +1,17 @@
 // Everything the learner's progress needs: localStorage keys and saving.
 // Progress is linked to permanent ids, 'course/word', never to a word's text or position.
 
-const STORE = 'words_';
+// The example year is kept apart from the real data, with other keys and another database. See js/example.js
+const REAL = 'words_',
+  INVENTED = 'example_';
+const EXAMPLE = (() => {
+  try {
+    return localStorage[REAL + 'example'] === '1';
+  } catch {
+    return false;
+  }
+})();
+const STORE = EXAMPLE ? INVENTED : REAL;
 // p: progress per word id, log: totals per day (n new words, r answers in reviews, ok right ones, v verb forms, rw reviewed words,
 // hw words in the practice of difficult ones, gn gr gs gh finished lessons, reviews, speed rounds and practices, sb best speed score,
 // c h signs of a study day), used: day a word was first used in the diary,

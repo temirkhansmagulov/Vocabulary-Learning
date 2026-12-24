@@ -3,10 +3,12 @@
 // answers:  { t: time, w: card id, k: kind of question, ok: 1 or 0, x: the wrong option that was chosen }
 // trash:    { kind, name, data, at } things deleted in the last 30 days
 // Everything returns a promise. A private window may refuse, so callers must cope with a rejection.
+const DATABASE = 'english-words';
 const database = {
+  name: DATABASE + (EXAMPLE ? '-example' : ''),
   open() {
     return (this.db ??= new Promise((done, failed) => {
-      const r = indexedDB.open('english-words', 2);
+      const r = indexedDB.open(this.name, 2);
       r.onupgradeneeded = () => {
         const has = r.result.objectStoreNames;
         if (!has.contains('courses')) r.result.createObjectStore('courses', { keyPath: 'id' });

@@ -2729,3 +2729,29 @@ main.wrap {
 .did.none b {
   color: var(--mut);
 }
+
+/* the example year is open */
+#example {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: light-dark(#fff0c2, #4a3d14);
+  color: light-dark(#5a4300, #ffe08a);
+  font-size: 14px;
+  font-weight: 600;
+}
+#example[hidden] {
+  display: none;
+}
+#example button {
+  padding: 4px 12px;
+  min-height: 36px;
+  font-size: 14px;
+}
+@media print {
+  #example {
+    display: none;
+  }
+}
