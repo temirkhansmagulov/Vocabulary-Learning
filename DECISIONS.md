@@ -35,6 +35,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | Decision | Why | Rejected |
 |---|---|---|
 | A course can't be started again on its own (Dec 2026) | One word, some words or everything are enough. After a break the reviews adapt by themselves | A reset button next to “Delete course”. It also deleted the progress of other courses, because their words are linked |
+| The history can be cleared without touching the words, and brought back for 30 days (Dec 2026) | After trying the app out, the numbers of the first days say nothing. It is the opposite of starting words again | Only “Start over”, which deletes everything |
 | No “Make a copy” (Dec 2026) | The original of a ready-made course is always kept, and a copy has the same progress, so it only filled the list | |
 | Identical words of different courses share progress | A word is learned once, not once in every course. A learner can unlink a word | Separate progress for every course |
 | When a course is deleted, words that another course has keep their progress there (Dec 2026) | See principle 1 | |

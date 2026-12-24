@@ -373,7 +373,7 @@
 
   // ---------- recently deleted: js/database.js, kept for 30 days
   // kinds: course { record, on }, words { groups: [{ course, words, sets }] }, entry (of the diary), version { record } of a course,
-  // progress { keys, answers }, part { p, begun, used } of some words
+  // progress { keys, answers }, part { p, begun, used } of some words, history { log, recent, answers }
   const KEEP_DAYS = 30,
     KEEP_VERSIONS = 5;
   async function bin(kind, name, data) {
@@ -415,6 +415,14 @@
     } else if (kind === 'progress') {
       for (const k of KEYS) put(k, data.keys[k]);
       await database.fill('answers', data.answers).catch(() => {});
+    } else if (kind === 'history') {
+      // what was done since then stays: the same day is added up
+      const log = { ...data.log };
+      for (const d in L) log[d] = addDays(log[d], L[d]);
+      put('log', log);
+      put('recent', [...data.recent, ...recent].slice(-40));
+      const since = await database.all('answers').catch(() => []);
+      await database.fill('answers', [...data.answers, ...since]).catch(() => {});
     } else if (kind === 'part') {
       for (const [name, store] of [
         ['p', P],
@@ -514,11 +522,30 @@
       tr('groupsReset', words.length),
     );
   }
+  // Only what was done: the days, the answers and the numbers made of them. The words stay as they are.
+  const studied = () => Object.values(L).filter(counted).length;
+  function askClearHistory() {
+    $('sheetbox').innerHTML =
+      `<h2>${tr('clearHistory')}</h2>${tr('clearHistoryText', studied())}<p class="mut small">${tr('clearHistoryKept', KEEP_DAYS)}</p><div class="row" style="margin-top:14px"><button class="no" data-a="clearHistory">${lab('clearHistory')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+    $('sheetbox').showModal();
+  }
+  async function clearHistory() {
+    $('sheetbox').close();
+    const answers = await database.all('answers').catch(() => []),
+      key = await bin('history', '', { log: L, recent, answers });
+    // Without a copy nothing is deleted
+    if (!key) return toast(tr('cantSave'));
+    put('log', {});
+    put('recent', []);
+    await database.fill('answers', []).catch(() => {});
+    refresh();
+    toast(tr('historyCleared'), key);
+  }
   function askStartOver() {
     const tick = (id, on, name, note) =>
       `<label class="pickrow"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${name}</b> <span class="mut small">${note}</span></span></label>`;
     $('sheetbox').innerHTML =
-      `<h2>${tr('startOver')}</h2><p>${tr('startOverText')}</p><div class="stack">${tick('o-progress', true, tr('myProgress'), tr('progressNow', learn().length, Object.values(L).filter(counted).length))}${tick('o-diary', false, tr('diary'), tr('entries', diary.length))}${tick('o-settings', false, tr('settings'), tr('settingsNow'))}</div><div class="row"><button data-a="backup">${lab('saveBackup')}</button></div><div class="row"><button class="no" data-a="startOver">${tr('deleteChosen')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
+      `<h2>${tr('startOver')}</h2><p>${tr('startOverText')}</p><div class="stack">${tick('o-progress', true, tr('myProgress'), tr('progressNow', learn().length, studied()))}${tick('o-diary', false, tr('diary'), tr('entries', diary.length))}${tick('o-settings', false, tr('settings'), tr('settingsNow'))}</div><div class="row"><button data-a="backup">${lab('saveBackup')}</button></div><div class="row"><button class="no" data-a="startOver">${tr('deleteChosen')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
     $('sheetbox').showModal();
   }
   async function startOver() {
@@ -554,6 +581,8 @@
             `${icon('diary')} <span lang="en">${esc(x.data.t.length > 60 ? x.data.t.slice(0, 60) + '…' : x.data.t)}</span>`,
           progress: () => `${icon('progress')} ${tr('wholeProgress', Object.keys(x.data.keys.p || {}).length)}`,
           part: () => `${icon('progress')} ${tr('partProgress', esc(x.name))}`,
+          history: () =>
+            `${icon('history')} ${tr('history')}, ${tr('daysCount', Object.values(x.data.log).filter(counted).length)}`,
         })[x.kind](),
       when = (x) =>
         new Date(x.at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -3772,7 +3801,7 @@
   <section><h2>${tr('language')}</h2><div class="seg">${Object.entries(LANGUAGES)
     .map(([k, name]) => choice('lang', k, name, language === k))
     .join('')}</div></section>
-  <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askResetGroups">${badge('seedling')}<span><b>${tr('resetGroups')}</b><span class="mut small">${tr('resetGroupsShort')}</span></span></button><button class="lrow topic" data-a="askStartOver">${badge('again')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
+  <section><h2>${tr('myData')}</h2><div class="lrows"><button class="lrow topic" data-go="trash">${badge('remove')}<span><b>${tr('trash')}</b><span class="mut small">${tr('trashShort')}</span></span></button><button class="lrow topic" data-a="askResetGroups">${badge('seedling')}<span><b>${tr('resetGroups')}</b><span class="mut small">${tr('resetGroupsShort')}</span></span></button><button class="lrow topic" data-a="askClearHistory">${badge('history')}<span><b>${tr('clearHistory')}</b><span class="mut small">${tr('clearHistoryShort')}</span></span></button><button class="lrow topic" data-a="askStartOver">${badge('again')}<span><b>${tr('startOver')}</b><span class="mut small">${tr('startOverShort')}</span></span></button></div>${problemsSeen().length ? `<p class="note small" style="margin-top:14px">${tr('errorsText', problemsSeen().length)} <button class="quiet" data-a="copyErrors">${tr('copyErrors')}</button></p>` : ''}</section>`;
   }
   function help(id) {
     $('pg').innerHTML =
@@ -4361,6 +4390,8 @@
     },
     askResetGroups: (b) => askResetGroups(b.dataset.stage),
     resetGroups,
+    askClearHistory,
+    clearHistory,
     askStartOver,
     startOver,
     async emptyTrash() {

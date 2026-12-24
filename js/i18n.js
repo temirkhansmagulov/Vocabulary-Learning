@@ -242,6 +242,13 @@ const TEXT = {
       `Your other words, calendar and diary stay. You can bring these words back for ${n} days in “Recently deleted”.`,
     resetCount: (n) => `Start ${n} ${one(n, 'word', 'words')} again`,
     groupsReset: (n) => `Done. ${n} ${one(n, 'word is', 'words are')} new again.`,
+    clearHistory: 'Clear history',
+    clearHistoryShort: 'Study days and numbers, but not your words',
+    clearHistoryText: (n) =>
+      `<ul><li><b>Deleted:</b> your study days (${n}), calendar, charts, past answers and the numbers for this week. Today's plan starts from zero.</li><li><b>Stays:</b> your words with their progress and review dates, courses and diary.</li></ul>`,
+    clearHistoryKept: (n) => `You can bring the history back for ${n} days in “Recently deleted”.`,
+    historyCleared: 'Done. The history is empty.',
+    daysCount: (n) => `${n} ${one(n, 'study day', 'study days')}`,
     startOver: 'Start over',
     startOverShort: 'Clear your progress and keep the courses',
     startOverText:
@@ -975,6 +982,13 @@ Difficult words: ${r.hard || 'none'}`,
       `Остальные слова, календарь и дневник останутся. Эти слова можно вернуть в течение ${n} дней в разделе «Недавно удалённое».`,
     resetCount: (n) => `Начать заново ${n} ${ruPlural(n, 'слово', 'слова', 'слов')}`,
     groupsReset: (n) => `Готово. Снова ${ruPlural(n, 'стало новым', 'стали новыми', 'стали новыми')}: ${n}.`,
+    clearHistory: 'Очистить историю',
+    clearHistoryShort: 'Дни занятий и цифры, но не слова',
+    clearHistoryText: (n) =>
+      `<ul><li><b>Удалится:</b> дни занятий (${n}), календарь, графики, прошлые ответы и цифры за неделю. План на сегодня начнётся с нуля.</li><li><b>Останется:</b> слова с их прогрессом и датами повторений, курсы и дневник.</li></ul>`,
+    clearHistoryKept: (n) => `Историю можно вернуть в течение ${n} дней в разделе «Недавно удалённое».`,
+    historyCleared: 'Готово. История пуста.',
+    daysCount: (n) => `дней занятий: ${n}`,
     startOver: 'Начать всё сначала',
     startOverShort: 'Стереть прогресс, а курсы оставить',
     startOverText:

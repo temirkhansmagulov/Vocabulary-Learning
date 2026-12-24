@@ -124,6 +124,13 @@ function longMemory(answers, same = (id) => id, since = 0) {
   return { n, ok };
 }
 
+// One day of the history made of two: the numbers are added up. c, h: signs of a study day
+function addDays(a = {}, b = {}) {
+  const sum = { ...a };
+  for (const k in b) sum[k] = 'ch'.includes(k) ? 1 : (sum[k] || 0) + b[k];
+  return sum;
+}
+
 // Is the number of new words a day right? Returns { plan, why, rate } or nothing if it is fine or too early to say.
 // log: { day: { n: new, r: reviewed, ok } }, waiting: words waiting for review now
 function planAdvice({ plan, log, today, waiting }) {

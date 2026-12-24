@@ -201,6 +201,11 @@ assert(run('isHard(p)'));
 go(3, 12);
 assert(!run('isHard(p)'));
 
+assert.equal(
+  run('JSON.stringify(addDays({ n: 3, r: 1, ok: 1 }, { n: 2, r: 0, ok: 0, h: 1 }))'),
+  '{"n":5,"r":1,"ok":1,"h":1}',
+);
+
 // mistakes in a lesson make a word difficult until the first right review on another day
 ctx.p = { ...run('step(null, 2, 1, 0.5)'), h: 1 };
 assert(run('isHard(p)'));
