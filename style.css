@@ -2710,11 +2710,22 @@ main.wrap {
 
 /* what was done in the last seven days */
 .did {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  line-height: 1.25;
+}
+.did > div {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 0;
+  gap: 12px;
+  margin-bottom: 8px;
 }
-.did span span {
-  display: block;
+.did b {
+  font-size: 32px;
+  line-height: 1;
+}
+.did.none b {
+  color: var(--mut);
 }

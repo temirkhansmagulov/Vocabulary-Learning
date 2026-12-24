@@ -2617,12 +2617,11 @@
     const by = (s) => WORDS.filter((c) => stage(c) === s && leads(c)).length;
     return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, did, hard: hardWords() };
   }
-  // What was done in the last seven days, activity by activity. Days before the games were counted have only the words.
+  // How many times each activity was finished in the last seven days, in the same places as on Today
   function activities(x) {
-    const words = (n) => (n ? tr('wordCount', n) : ''),
-      row = (sign, name, ...parts) =>
-        `<div class="did">${badge(sign)}<span><b>${name}</b><span class="mut small">${parts.filter(Boolean).join(' · ') || '–'}</span></span></div>`;
-    return `<div class="lrows">${row('new', tr('doNew'), x.gn && tr('lessonsDone', x.gn), words(x.n))}${row('review', tr('doRevise'), x.gr && tr('timesDone', x.gr), words(x.rw))}${row('speed', tr('speedRound'), x.gs && tr('gamesDone', x.gs), x.sb && tr('bestOf', x.sb))}${row('hard', tr('hardTitle'), x.gh && tr('timesDone', x.gh), words(x.hw))}</div>`;
+    const card = (sign, name, n = 0) =>
+      `<div class="did ${n ? '' : 'none'}"><div>${badge(sign)}<b>${n}</b></div><span>${name}</span></div>`;
+    return `<div class="picks">${card('new', tr('doNew'), x.gn)}${card('speed', tr('speedRound'), x.gs)}${card('review', tr('doRevise'), x.gr)}${card('hard', tr('hardTitle'), x.gh)}</div>`;
   }
   // How many words stay in memory for three weeks. The answers are in the database, so the number comes a moment later.
   let memoryNow = null;
