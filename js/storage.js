@@ -1,7 +1,7 @@
 // Everything the learner's progress needs: localStorage keys and saving.
 // Progress is linked to permanent ids, 'course/word', never to a word's text or position.
 
-// The example year is kept apart from the real data, with other keys and another database. See js/example.js
+// The example data is kept apart from the real data, with other keys and another database. See js/example.js
 const REAL = 'words_',
   INVENTED = 'example_';
 const EXAMPLE = (() => {

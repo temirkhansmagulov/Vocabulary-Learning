@@ -1,4 +1,4 @@
-// A year of invented study, to see how the app looks for somebody who has used it for a long time.
+// Six months of invented study, to see how the app looks for somebody who has used it for a long time.
 // It lives in its own storage, see EXAMPLE in js/storage.js, so the learner's real data is never touched.
 // Pure functions, covered by tests/run.js.
 
@@ -14,7 +14,7 @@ function seededRandom(seed) {
 
 // words: [{ id, example }] in the order of learning, verbs: their names, today: a day number,
 // timeOf(day): the time in milliseconds when that day begins. Nothing is done today, so there are words to review.
-function exampleYear({ words, verbs = [], today, timeOf, plan = 6, days = 365, rand = seededRandom(7) }) {
+function exampleProgress({ words, verbs = [], today, timeOf, plan = 6, days = 183, rand = seededRandom(7) }) {
   const p = {},
     log = {},
     answers = [],
@@ -23,7 +23,7 @@ function exampleYear({ words, verbs = [], today, timeOf, plan = 6, days = 365, r
     drills = [],
     recent = [],
     chance = (x) => rand() < x,
-    away = (ago) => (ago > 118 && ago < 131) || (ago > 243 && ago < 250), // two holidays
+    away = (ago) => ago > 118 && ago < 131, // a holiday
     most = Math.floor(words.length * 0.7); // some words stay new
   let next = 0;
   for (let ago = days - 1; ago > 0; ago--) {

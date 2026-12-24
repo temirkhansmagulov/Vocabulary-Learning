@@ -2717,7 +2717,7 @@ main.wrap {
   color: var(--mut);
 }
 
-/* the example year is open */
+/* the example data is open */
 #example {
   display: flex;
   justify-content: center;

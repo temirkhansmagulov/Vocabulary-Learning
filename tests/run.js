@@ -212,14 +212,14 @@ assert.equal(run('addDays({ sb: 24, gs: 1 }, { sb: 9, gs: 2 }).sb'), 24);
 ctx.days = { 7: 1, 9: 1, 10: 1, 11: 1 };
 assert.equal(run('[streak(days, 11, Boolean), streak(days, 12, Boolean), streak(days, 13, Boolean)].join()'), '3,3,0');
 
-// a year of example data: plausible, and the same rules as in the app
-ctx.year = run(
-  `exampleYear({ words: Array.from({ length: 1500 }, (_, i) => ({ id: 'w' + i, example: 'A [word].' })), today: 20000, timeOf: (d) => d * 864e5 })`,
+// example data: plausible, and the same rules as in the app
+ctx.sample = run(
+  `exampleProgress({ words: Array.from({ length: 1500 }, (_, i) => ({ id: 'w' + i, example: 'A [word].' })), today: 20000, timeOf: (d) => d * 864e5 })`,
 );
 {
-  const { p, log, answers, begun } = ctx.year,
+  const { p, log, answers, begun } = ctx.sample,
     all = Object.values(p);
-  assert(Object.keys(log).length > 200 && !log[20000]);
+  assert(Object.keys(log).length > 120 && !log[20000]);
   assert(all.length > 500 && all.length <= 1050);
   assert(all.every((x) => x.s > 0 && x.due > x.last && x.last < 20000));
   assert(all.some((x) => x.due <= 20000) && all.some((x) => run('isHard').call(null, x)));

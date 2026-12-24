@@ -541,7 +541,7 @@
     refresh();
     toast(tr('historyCleared'), key);
   }
-  // ---------- the example year: js/example.js. It is written to its own storage, then the app starts again and reads that one
+  // ---------- the example data: js/example.js. It is written to its own storage, then the app starts again and reads that one
   function askExample() {
     $('sheetbox').innerHTML =
       `<h2>${tr('exampleTitle')}</h2><p>${tr('exampleText')}</p><div class="row" style="margin-top:14px"><button class="pri" data-a="openExample">${tr('exampleOpen')}</button><button data-a="closeSound">${tr('cancel')}</button></div>`;
@@ -555,7 +555,7 @@
       words = inTurn(onCourses().map((k) => WORDS.filter((c) => c.course === k.id && fits(c)).sort(inOrder))).filter(
         (c) => !PREVIOUS.has(c.id) && !seen.has(c.id) && linked(c.id).forEach((id) => seen.add(id)) === undefined,
       ),
-      { answers, ...year } = exampleYear({
+      { answers, ...year } = exampleProgress({
         words,
         verbs: VERBS.slice(0, 60).map((v) => v.verb),
         today: T(),
@@ -4918,7 +4918,7 @@
     await findHardLessons();
     if (EXAMPLE && !Object.keys(miles).length) {
       reach();
-      news = []; // a year of messages at once would be too much
+      news = []; // so many messages at once would be too much
     }
     ready = true;
     // The formats of dates for the Progress page take the most time, so they are made while nothing happens

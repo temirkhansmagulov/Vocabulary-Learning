@@ -78,7 +78,7 @@ A forgotten word loses two stages at most (`plant`).
 |---|---|
 | **Start again** | The words are new again. Their state is deleted, the history stays |
 | **Clear history** | The history is deleted: days, answers and the numbers made of them. The state of the words stays |
-| **Example data** | A year of invented study in its own storage. The real data is not read or changed while it is open, and closing it deletes only the example |
+| **Example data** | Six months of invented study in its own storage. The real data is not read or changed while it is open, and closing it deletes only the example |
 | **Delete a course** | Its cards leave the lessons. Words that another course has keep their progress there |
 | **Undo, Recently deleted** | Brings back exactly what was there, for `KEEP_DAYS` days |
 
