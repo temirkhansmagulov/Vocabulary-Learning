@@ -124,10 +124,10 @@ function longMemory(answers, same = (id) => id, since = 0) {
   return { n, ok };
 }
 
-// One day of the history made of two: the numbers are added up. c, h: signs of a study day
+// One day of the history made of two: the numbers are added up. c, h: signs of a study day, sb: the best score
 function addDays(a = {}, b = {}) {
   const sum = { ...a };
-  for (const k in b) sum[k] = 'ch'.includes(k) ? 1 : (sum[k] || 0) + b[k];
+  for (const k in b) sum[k] = 'ch'.includes(k) ? 1 : k === 'sb' ? Math.max(sum[k] || 0, b[k]) : (sum[k] || 0) + b[k];
   return sum;
 }
 

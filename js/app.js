@@ -1175,16 +1175,17 @@
     if (it && view === 'today' && !it.res && ['meet', 'meaning', 'hear', 'listen'].includes(it.k) && canHear())
       speak(spoken(BY.get(it.id)));
   }
+  // Finished lessons, reviews, speed rounds and practices of a day. Going back takes the last one off again, see keep.
+  const countGame = (k) => (day()[k] = (day()[k] || 0) + 1);
   function nextQuestion() {
     clearTimeout(lessonTimer);
     if (!lesson) return;
     lesson.asked.push(lesson.item.id);
     lesson.item = nextItem();
     if (!lesson.item) {
-      if (lesson.hard) {
-        day().h = 1; // a finished practice counts as a study day
-        put('log', L);
-      }
+      if (lesson.hard) day().h = 1; // a finished practice counts as a study day
+      if (lesson.worked) countGame(lesson.hard ? 'gh' : 'gn');
+      put('log', L);
       lesson = null;
     }
     today();
@@ -1203,6 +1204,7 @@
     if (it.res) return;
     keep();
     it.res = { ok, was: { ...was }, at: Date.now(), ...info };
+    lesson.worked = true;
     undos.at(-1).answer = logAnswer(it.id, it.k, ok, !ok && info.chosen);
     cue(ok ? 'right' : 'wrong');
     if (!ok) {
@@ -1216,6 +1218,7 @@
       const d = day();
       if (lesson.hard) {
         d.r++;
+        d.hw = (d.hw || 0) + 1;
         if (!was.m) d.ok++;
       } else {
         const h = was.m >= LESSON_MISTAKES ? 1 : 0;
@@ -1450,6 +1453,11 @@
       speed.item = null;
       speed.over = true;
       if (speed.ok) setTimeout(celebrate);
+      if (asked) {
+        countGame('gs');
+        if (speed.timed) day().sb = Math.max(day().sb || 0, speed.ok);
+        put('log', L);
+      }
       speed.record = speed.timed && speed.ok > (opt.speedBest || 0);
       if (speed.record) {
         opt.speedBest = speed.ok;
@@ -1686,7 +1694,10 @@
     q.shift();
     const d = day();
     d.r++;
-    if (g > 1) d.ok++;
+    if (g > 1) {
+      d.ok++;
+      d.rw = (d.rw || 0) + 1;
+    }
     recent.push(g > 1 ? 1 : 0);
     recent = recent.slice(-40);
     const next = step(P[c.id], g, T(), spread(c.id));
@@ -1694,10 +1705,11 @@
     setP(c.id, next);
     sess.push(c.id);
     put('p', P);
-    put('log', L);
     put('recent', recent);
     if (g === 1) q.splice(Math.min(3, q.length), 0, { id: c.id, k: it.k });
     else done++;
+    if (!q.length) countGame('gr');
+    put('log', L);
     shown = null;
     today();
     sayQuestion();
@@ -2590,7 +2602,8 @@
     let r = 0,
       ok = 0,
       days = 0,
-      n = 0;
+      n = 0,
+      did = {};
     for (let i = 0; i < 7; i++) {
       const x = L[t - i];
       if (x) {
@@ -2598,10 +2611,18 @@
         ok += x.ok;
         n += x.n;
         if (counted(x)) days++;
+        did = addDays(did, x);
       }
     }
     const by = (s) => WORDS.filter((c) => stage(c) === s && leads(c)).length;
-    return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, hard: hardWords() };
+    return { r, pct: r ? Math.round((ok / r) * 100) : null, days, n, by, did, hard: hardWords() };
+  }
+  // What was done in the last seven days, activity by activity. Days before the games were counted have only the words.
+  function activities(x) {
+    const words = (n) => (n ? tr('wordCount', n) : ''),
+      row = (sign, name, ...parts) =>
+        `<div class="did">${badge(sign)}<span><b>${name}</b><span class="mut small">${parts.filter(Boolean).join(' · ') || '–'}</span></span></div>`;
+    return `<div class="lrows">${row('new', tr('doNew'), x.gn && tr('lessonsDone', x.gn), words(x.n))}${row('review', tr('doRevise'), x.gr && tr('timesDone', x.gr), words(x.rw))}${row('speed', tr('speedRound'), x.gs && tr('gamesDone', x.gs), x.sb && tr('bestOf', x.sb))}${row('hard', tr('hardTitle'), x.gh && tr('timesDone', x.gh), words(x.hw))}</div>`;
   }
   // How many words stay in memory for three weeks. The answers are in the database, so the number comes a moment later.
   let memoryNow = null;
@@ -2744,7 +2765,7 @@
       mx = Math.max(1, ...STAGES.slice(1).map(s.by)),
       bk = get('backup', 0);
     $('pg').innerHTML =
-      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learning">${icon('new')}<b>${s.n}</b>${tr('newWords')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div><div class="s-blue">${icon('review')}<b>${s.r}</b>${tr('reportRevised')}</div></div>${s.n > mine().length ? `<p class="mut small" style="margin-top:12px">${tr('last7Note')}</p>` : ''}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
+      `${tasksSection()}<section><h2>${tr('last7')}</h2><div class="nums"><div class="s-blue">${icon('calendar')}<b>${s.days}</b>${tr('studyDays')}</div><div class="s-learned">${icon('goal')}<b>${s.pct === null ? '–' : s.pct + '%'}</b>${tr('correct')}</div></div>${activities(s.did)}<div class="row" style="margin-top:16px"><button class="pri" data-go="report">${lab('myReport')}</button></div></section>
   <section><h2>${tr('memoryTitle')}</h2><div id="memory">${memoryView()}</div></section>
   ${historySection()}${calendarSection()}<section><h2>${tr('myWords')}</h2>${STAGES.slice(1)
     .map(

@@ -2730,3 +2730,14 @@ main.wrap {
   flex: none;
   margin: 0;
 }
+
+/* what was done in the last seven days */
+.did {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+}
+.did span span {
+  display: block;
+}

@@ -63,6 +63,7 @@ A forgotten word loses two stages at most (`plant`).
 | **New word** in history | A word whose lesson was finished on that day. A word that was started again counts again, a known word doesn't count | `L[day].n` |
 | **Put aside** | A word with `ENOUGH` mistakes in one lesson. It comes back the next day, from its card | `aside`, `begun[id].t` |
 | **Review** | One graded answer to a due word, or a word finished in the practice of difficult words | `L[day].r` |
+| **Games** in the last 7 days | Lessons, daily reviews, speed reviews and practices of difficult words that were finished. The words count also when the learner stopped halfway | `countGame`, `L[day]` |
 | **Correct answers** | Right reviews out of all reviews. Lessons and the speed review don't count | `stats().pct` |
 | **Speed review** | A game with started words, each once. It doesn't count as a review. After a mistake the word is due the next day | `SPEED` |
 | **Daily plan** | New words a day, and all the due words | `opt.day`, `tasks` |

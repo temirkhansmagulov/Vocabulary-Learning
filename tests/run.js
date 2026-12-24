@@ -206,6 +206,8 @@ assert.equal(
   '{"n":5,"r":1,"ok":1,"h":1}',
 );
 
+assert.equal(run('addDays({ sb: 24, gs: 1 }, { sb: 9, gs: 2 }).sb'), 24);
+
 // mistakes in a lesson make a word difficult until the first right review on another day
 ctx.p = { ...run('step(null, 2, 1, 0.5)'), h: 1 };
 assert(run('isHard(p)'));

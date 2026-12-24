@@ -51,6 +51,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | Buttons that are tapped once per screen, such as Start, are at the bottom | They are under the thumb | |
 | After a lesson there is a page with the results and two buttons (Dec 2026) | A clear end, then one obvious next step | A window over Today, which has to be closed first |
 | Today: new words and speed review above, daily review and difficult words below, always in this order (Dec 2026) | The lower two are often empty. Buttons that jump around are hard to find | An order that depends on the day |
+| Last 7 days shows each activity with its games and words, counted since December 24, 2026 | The speed review was nowhere, and “86 new words” looked like 86 different words | Only the number of games: a lesson can have 3 words or 10 |
 | When there is nothing to review, the card says when the next words come and how many (Dec 2026) | “Nothing today” after a day of learning looked like a mistake | A separate line on the page |
 | Speed review is red, difficult words are amber (Dec 2026) | Red goes with the clock and the lives | Two reddish cards |
 | My words is on the Progress page, under the same name (Dec 2026) | It is about the learner, while Words is a dictionary. One name for the summary and the list | A card on the Words page |
