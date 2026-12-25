@@ -300,13 +300,13 @@ def load_json(name):
 
 
 def stamp_page():
-    """Add ?v=... to css and js links, so phones load new files right after an update."""
+    """Add ?v=... to css, js and icon links, so phones load new files right after an update."""
     def stamp(m):
         digest = hashlib.sha256((ROOT / m[2]).read_bytes()).hexdigest()[:8]
         return f'{m[1]}="{m[2]}?v={digest}"'
 
     html = PAGE.read_text("utf-8")
-    return re.sub(r'(href|src)="((?:js/)?[\w-]+\.(?:js|css))(?:\?v=\w+)?"', stamp, html)
+    return re.sub(r'(href|src)="((?:js/)?[\w-]+\.(?:js|css|svg|png))(?:\?v=\w+)?"', stamp, html)
 
 
 def stamp_worker(page):
@@ -315,7 +315,7 @@ def stamp_worker(page):
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
     files = [f"index.html?v={digest(page)}", f"content.json?v={digest(OUT.read_text('utf-8'))}"]
-    files += re.findall(r'(?:href|src)="((?:js/)?[\w-]+\.(?:js|css)\?v=\w+)"', page)
+    files += dict.fromkeys(re.findall(r'(?:href|src)="((?:js/)?[\w-]+\.(?:js|css|svg|png)\?v=\w+)"', page))
     text = WORKER.read_text("utf-8")
     text = re.sub(r"const VERSION = '\w*';", f"const VERSION = '{digest(' '.join(files))}';", text)
     listed = "".join(f"\n  '{f}'," for f in files) + "\n"

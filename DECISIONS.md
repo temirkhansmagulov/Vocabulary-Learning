@@ -63,6 +63,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | The timer stops where it is after an answer (Dec 2026) | An empty bar looked as if the time had run out | |
 | Messages can be swiped or tapped away (Dec 2026) | They covered buttons | Letting taps through to what is under them |
 | Answers are in rows, not in a 2×2 grid | Many translations would need three or more lines | |
+| Three color themes: Söz, Blue and Green (Dec 2026). Söz has the colors of the logo and is the default. Violet, Pink and Orange became Söz, Teal became Green | Six were too many next to the brand colors. Violet looked like Söz, Teal like Green, Orange like a mistake | Only one theme |
 
 ## Not decided yet
 

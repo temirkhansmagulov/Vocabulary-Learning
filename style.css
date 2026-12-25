@@ -38,29 +38,11 @@
   --link: light-dark(#14713a, #86efac);
   --page: light-dark(#ebfbf1, #111b1d);
 }
-[data-theme="violet"] {
-  --g: #7c3aed;
-  --soft: light-dark(#f1eaff, color-mix(in srgb, var(--link) 9%, #1c2433));
-  --link: light-dark(#6d28d9, #c4b5fd);
-  --page: light-dark(#f5f0ff, #161528);
-}
-[data-theme="pink"] {
-  --g: #d4226f;
-  --soft: light-dark(#ffe8f2, color-mix(in srgb, var(--link) 9%, #1c2433));
-  --link: light-dark(#be185d, #f9a8d4);
-  --page: light-dark(#fff0f7, #1c1523);
-}
-[data-theme="orange"] {
-  --g: #cc4a06;
-  --soft: light-dark(#ffeddd, color-mix(in srgb, var(--link) 9%, #1c2433));
-  --link: light-dark(#b03f08, #fdba74);
-  --page: light-dark(#fff4ea, #1c1719);
-}
-[data-theme="teal"] {
-  --g: #0f766e;
-  --soft: light-dark(#dcf6f2, color-mix(in srgb, var(--link) 9%, #1c2433));
-  --link: light-dark(#0c6a63, #5eead4);
-  --page: light-dark(#e8fbf8, #0f1b22);
+[data-theme="soz"] {
+  --g: #6d28d9;
+  --soft: light-dark(#f0e9ff, #33275a);
+  --link: light-dark(#6d28d9, #c9b6ff);
+  --page: light-dark(#f6f1ff, #150f26);
 }
 [data-mode="light"] {
   color-scheme: light;
@@ -2741,4 +2723,101 @@ main.wrap {
   #example {
     display: none;
   }
+}
+
+/* the logo is next to the name */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand img {
+  flex: none;
+  border-radius: 9px;
+}
+
+/* the Söz theme: the colors of the logo. Purple is the main one and the only one under white text.
+   Yellow, mint and pink have dark text. Green and red still mean right and wrong. */
+:root[data-theme="soz"] {
+  --bg: light-dark(#fff, #221a3a);
+  --ink: light-dark(#1f1535, #f5f1ff);
+  --mut: light-dark(#5d5475, #b9aed4);
+  --line: light-dark(#e6def5, #41345f);
+}
+.swatch [data-theme="soz"] {
+  background: conic-gradient(#fcd34d 25%, #5eead4 0 50%, #f472b6 0 75%, #6d28d9 0);
+}
+[data-theme="soz"] header {
+  color: #fff;
+  background: light-dark(#6d28d9, #4c1d95);
+}
+[data-theme="soz"] header :is(.icon, #lang, #helpb) {
+  color: #fff;
+  background: #ffffff26;
+}
+[data-theme="soz"] header :is(.icon, #lang, #helpb)[aria-current] {
+  color: #1f1535;
+  background: #fcd34d;
+}
+[data-theme="soz"] header :focus-visible {
+  outline-color: #fcd34d;
+}
+[data-theme="soz"] nav [aria-current] {
+  text-decoration-color: #fcd34d;
+}
+@media (max-width: 719px) {
+  [data-theme="soz"] nav [aria-current] {
+    color: #1f1535;
+    background: #fcd34d;
+  }
+  [data-theme="soz"] header nav :focus-visible {
+    outline-color: var(--link);
+  }
+}
+[data-theme="soz"] .tic {
+  --c: #fff;
+  --t: #6d28d9;
+}
+[data-theme="soz"] .tic:is(.hue-gold, .hue-orange, .hue-lime) {
+  --c: #1f1535;
+  --t: #fcd34d;
+}
+[data-theme="soz"] .tic:is(.hue-teal, .hue-green) {
+  --c: #1f1535;
+  --t: #5eead4;
+}
+[data-theme="soz"] .tic:is(.hue-coral, .hue-pink, .hue-red) {
+  --c: #1f1535;
+  --t: #f472b6;
+}
+[data-theme="soz"] .pickme.off .tic {
+  --c: light-dark(#7d7396, #9d90bd);
+  --t: light-dark(#e8e1f5, #33275a);
+}
+/* a card has a light shade of its icon */
+[data-theme="soz"] :is(.tile, .lrow.topic, .did, .pickme:not(.off)):has(.tic) {
+  --edge: light-dark(#cdb8f7, #51408a);
+  background: var(--card, var(--soft));
+}
+[data-theme="soz"] :is(.tile, .lrow.topic, .did, .pickme):has(:is(.hue-gold, .hue-orange, .hue-lime)) {
+  --card: light-dark(#fff3c4, #40351a);
+  --edge: light-dark(#ecc95a, #6b581f);
+}
+[data-theme="soz"] :is(.tile, .lrow.topic, .did, .pickme):has(:is(.hue-teal, .hue-green)) {
+  --card: light-dark(#d5f8f1, #163f41);
+  --edge: light-dark(#86dfcf, #26686a);
+}
+[data-theme="soz"] :is(.tile, .lrow.topic, .did, .pickme):has(:is(.hue-coral, .hue-pink, .hue-red)) {
+  --card: light-dark(#ffe3f0, #4a1f3c);
+  --edge: light-dark(#f5a3cb, #7a3563);
+}
+[data-theme="soz"] :is(.tile:not(.on), .lrow.topic, .did, .pickme:not(.off)):has(.tic) {
+  box-shadow: inset 0 -3px 0 var(--edge);
+}
+[data-theme="soz"] :is(.tile, .lrow.topic, .did, .pickme) .mut,
+[data-theme="soz"] .pickme:not(.off) b + span {
+  color: light-dark(#4f4668, #cfc5e6);
+}
+[data-theme="soz"] .pbar {
+  background: light-dark(#fffc, #0005);
 }

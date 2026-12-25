@@ -3092,15 +3092,17 @@
   });
 
   // ---------- settings
-  const THEMES = ['blue', 'green', 'violet', 'pink', 'orange', 'teal'];
+  const THEMES = ['soz', 'blue', 'green'];
+  // themes that were removed in December 2026: the closest one is used. The same line is in index.html
+  const themeNow = () => (opt.theme === 'teal' ? 'green' : THEMES.includes(opt.theme) ? opt.theme : 'soz');
   const choice = (key, value, inner, on, cls = '') =>
     `<button type="button" class="${cls}" data-opt="${key}" data-v="${value}" aria-pressed="${on}">${inner}</button>`;
   function colourPicker() {
-    return `<div><p style="font-weight:600;margin-bottom:8px">${tr('colour')}</p><div class="swatches">${THEMES.map((x) => choice('theme', x, `<i data-theme="${x}" aria-hidden="true"></i>${tr('colours')[x]}`, (opt.theme || 'blue') === x, 'swatch')).join('')}</div></div>`;
+    return `<div><p style="font-weight:600;margin-bottom:8px">${tr('colour')}</p><div class="swatches">${THEMES.map((x) => choice('theme', x, `<i data-theme="${x}" aria-hidden="true"></i>${tr('colours')[x]}`, themeNow() === x, 'swatch')).join('')}</div></div>`;
   }
   function applyLook() {
     const root = document.documentElement;
-    root.dataset.theme = THEMES.includes(opt.theme) ? opt.theme : 'blue';
+    root.dataset.theme = themeNow();
     root.dataset.mode = opt.mode || 'auto';
     root.classList.toggle('motion', opt.motion !== false);
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(

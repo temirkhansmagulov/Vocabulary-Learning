@@ -6,8 +6,11 @@
     <meta name="robots" content="noindex" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#eef4ff" />
+    <meta name="theme-color" content="#6d28d9" />
     <title>Söz</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg?v=bce5439b" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=d2835571" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=932af29c" />
     <script>
       // Only iPhones need the whole screen and space for their bars, see --below in style.css
       if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
@@ -17,17 +20,17 @@
       // Set the chosen colors before the page is drawn
       try {
         const o = JSON.parse(localStorage.words_opt || "{}");
-        document.documentElement.dataset.theme = o.theme || "blue";
+        document.documentElement.dataset.theme = { blue: "blue", green: "green", teal: "green" }[o.theme] || "soz";
         document.documentElement.dataset.mode = o.mode || "auto";
       } catch {}
     </script>
-    <link rel="stylesheet" href="style.css?v=ecdb27d8" />
+    <link rel="stylesheet" href="style.css?v=a8ac5889" />
   </head>
   <body>
     <header>
       <div class="wrap">
         <div class="row" style="justify-content: space-between; flex-wrap: nowrap">
-          <h1 data-t="title">Söz</h1>
+          <div class="brand"><img src="icon.svg?v=bce5439b" alt="" width="38" height="38" /><h1 data-t="title">Söz</h1></div>
           <div class="row" style="flex-wrap: nowrap">
             <button id="lang" class="icon" data-a="lang">EN</button>
             <button id="setb" class="icon" data-go="settings" data-label="settings" data-icon="settings"></button>
@@ -61,7 +64,7 @@
     <div id="toast" role="status" hidden></div>
     <script src="js/memory.js?v=c33432f8"></script>
     <script src="js/storage.js?v=96bda183"></script>
-    <script src="js/i18n.js?v=74f5fd2c"></script>
+    <script src="js/i18n.js?v=82b84153"></script>
     <script src="js/answers.js?v=9680f261"></script>
     <script src="js/icons.js?v=83fe90e7"></script>
     <script src="js/lesson.js?v=8ec58e82"></script>
@@ -77,6 +80,6 @@
     <script src="js/print.js?v=f39fb44b"></script>
     <script src="js/backup.js?v=1dde667f"></script>
     <script src="js/example.js?v=3ab74da2"></script>
-    <script src="js/app.js?v=52758a98"></script>
+    <script src="js/app.js?v=8ee1c15b"></script>
   </body>
 </html>
