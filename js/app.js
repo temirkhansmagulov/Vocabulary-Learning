@@ -211,7 +211,9 @@
     // begun[id].t: the day when a word that was put aside comes back
     const all = waiting().filter((c) => !tooEarly(c) && !(begun[c.id]?.t > T())),
       ordered = onCourses().map((k) => all.filter((c) => c.course === k.id).sort(inOrder));
-    return inTurn(ordered).sort((a, b) => stepOf(b.id) - stepOf(a.id));
+    // skipped words come after all the others, the one that was skipped first before the rest
+    const skipped = (c) => begun[c.id]?.z || 0;
+    return inTurn(ordered).sort((a, b) => stepOf(b.id) - stepOf(a.id) || skipped(a) - skipped(b));
   });
   // How many steps of the lesson a new word has finished
   const stepOf = (id) => Math.min(begun[id]?.k || 0, LESSON_STEPS.length - 1);
@@ -822,6 +824,7 @@
     knowIt: 'check',
     hint: 'hint',
     learnKnown: 'new',
+    skipWord: 'later',
     openCards: 'cards',
     cardsShort: 'cards',
     hideAll: 'hide',
@@ -1296,6 +1299,14 @@
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
   }
+  // Another new word takes the place of this one in the lesson
+  function replaceWord() {
+    const { ids, groups, item } = lesson,
+      other = freshAll().find((c) => !ids.includes(c.id));
+    lesson.again = lesson.again.filter((id) => id !== item.id);
+    for (const list of [ids, groups[0]]) list.splice(list.indexOf(item.id), 1, ...(other ? [other.id] : []));
+    nextQuestion();
+  }
   function remember(id, grade, { known, h } = {}) {
     setP(id, { ...step(null, grade, T(), spread(id)), ...(known && { known }), ...(h && { h }) });
     put('p', P);
@@ -1394,7 +1405,7 @@
   }
   const VIEWS = {
     meet: (c) =>
-      `${lesson.hard ? kind('hard', 'hard', tr('hardWord')) : kind('fresh', 'new', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button>${lesson.hard ? '' : `<button class="quiet" data-a="knew">${lab('alreadyKnow')}</button>`}</div>`,
+      `${lesson.hard ? kind('hard', 'hard', tr('hardWord')) : kind('fresh', 'new', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button>${lesson.hard ? '' : `<div class="row between"><button class="quiet" data-a="skipWord">${lab('skipWord')}</button><button class="quiet" data-a="knew">${lab('alreadyKnow')}</button></div>`}</div>`,
     meaning: (c, it) =>
       `${kind('blue', 'think', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, 'ru')}${dontKnow(it)}</div>`,
     hear: (c, it) =>
@@ -2298,7 +2309,7 @@
         ? `<button data-replace="${esc(wordRoute(BY.get(neighbors[k])))}">${text}</button>`
         : '<span></span>';
     $('pg').innerHTML =
-      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}${p || stepOf(id) ? ` <span class="nb small">${plantPic(plantOf(c))} ${tr('plants')[plantOf(c)]}</span>` : ''}<p class="small mut" style="margin-top:6px">${!p ? tr('notStarted') : knownDone(p, knownMode()) ? tr('plantNotes').known + ' ' + tr('mineDone') + '.' : waits(c) ? tr('plantNotes').known + ' ' + tr('mineSoon') + '.' : tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days)}</p><div id="past"></div>${p?.known ? `<button data-a="learnKnown" data-id="${esc(id)}">${lab('learnKnown')}</button>` : p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
+      `<section>${backLink('set/' + c.set, tr('back'))}<div class="wordpage">${pic(c)}${en(c)}<p class="ru">${esc(c.russian)}</p>${forms(c)}${defined(c)}${exampled(c)}<div class="row"><button data-go="edit/${esc(encodeURIComponent(id))}">${lab('edit')}</button><button data-kill="${esc(id)}">${lab('remove')}</button>${maskOf(c) ? `<button class="quiet" data-original="${esc(id)}">${tr('isEdited')}</button>` : ''}</div><p class="note small">${c.note ? esc(c.note) + '<br>' : ''}${dictionaryLink(c)}</p>${reportLink(c)}${otherMeanings(c, true)}${linkNote(c)}<div>${c.level ? `<span class="lvl">${esc(c.level)}</span>` : ''} ${chip(stage(c))}${p || stepOf(id) ? ` <span class="nb small">${plantPic(plantOf(c))} ${tr('plants')[plantOf(c)]}</span>` : ''}<p class="small mut" style="margin-top:6px">${!p ? (begun[id]?.z ? `${tr('isSkipped')} <button class="quiet inline" data-a="unskip" data-id="${esc(id)}">${tr('unskip')}</button>` : tr('notStarted')) : knownDone(p, knownMode()) ? tr('plantNotes').known + ' ' + tr('mineDone') + '.' : waits(c) ? tr('plantNotes').known + ' ' + tr('mineSoon') + '.' : tr('wordStatus', tr('stage')[stage(c)], p.n, p.l, days)}</p><div id="past"></div>${p?.known ? `<button data-a="learnKnown" data-id="${esc(id)}">${lab('learnKnown')}</button>` : p ? `<button class="quiet" data-reset="${esc(id)}">${lab('learnAgain')}</button>` : ''}</div><button class="quiet" style="justify-self:start" data-go="set/${c.set}">${tr('inTopic', setName(c.set))}${ARROW}</button></div>${i >= 0 && neighbors.length > 1 ? `<div class="g" style="grid-template-columns:1fr 1fr;margin-top:16px">${step(i - 1, '‹ ' + tr('previousWord'))}${step(i + 1, tr('nextWord') + ' ›')}</div>` : ''}</section>`;
     pastAnswers(id).catch(() => {});
   }
 
@@ -4123,11 +4134,20 @@
     // A known word gives its place in the lesson to another one
     knew() {
       keep();
-      const { ids, groups, item } = lesson;
-      remember(item.id, 4, { known: true });
-      const other = freshAll().find((c) => !ids.includes(c.id));
-      for (const list of [ids, groups[0]]) list.splice(list.indexOf(item.id), 1, ...(other ? [other.id] : []));
-      nextQuestion();
+      remember(lesson.item.id, 4, { known: true });
+      replaceWord();
+    },
+    // Neither learned nor known: it only moves to the end of the new words
+    skipWord() {
+      keep();
+      setBegun(lesson.item.id, { k: 0, z: Date.now() });
+      replaceWord();
+      hintOnce('skipWord');
+    },
+    unskip(b) {
+      setBegun(b.dataset.id, null);
+      redraw('#none');
+      toast(tr('unskipped'));
     },
     nextQuestion,
     cantListen() {
