@@ -669,17 +669,25 @@ h1 {
 .bar .chip {
   justify-self: start;
 }
+/* the bars are bright: the colors for text look dirty on a large area */
+.bar .s-learning {
+  --c: light-dark(#1f1535, #fcd34d);
+  --t: light-dark(#ffe999, #40351a);
+}
+.bar i[style="width:0%"] {
+  visibility: hidden;
+}
 .bar .c-new {
   background: var(--new);
 }
 .bar .c-learning {
-  background: var(--learning);
+  background: #fcd34d;
 }
 .bar .c-learned {
-  background: var(--learned);
+  background: #34d399;
 }
 .bar .c-active {
-  background: var(--active);
+  background: #8b5cf6;
 }
 .tip {
   color: var(--mut);
