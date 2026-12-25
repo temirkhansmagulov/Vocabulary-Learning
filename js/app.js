@@ -1335,7 +1335,7 @@
   }
   const VIEWS = {
     meet: (c) =>
-      `${lesson.hard ? kind('hard', 'hard', tr('hardWord')) : kind('learning', 'new', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button>${lesson.hard ? '' : `<button class="quiet" data-a="knew">${lab('alreadyKnow')}</button>`}</div>`,
+      `${lesson.hard ? kind('hard', 'hard', tr('hardWord')) : kind('fresh', 'new', tr('newWord'))}${wordCard(c)}<div class="end stack"><button class="pri" id="next" data-a="met">${tr('next')}${ARROW}</button>${lesson.hard ? '' : `<button class="quiet" data-a="knew">${lab('alreadyKnow')}</button>`}</div>`,
     meaning: (c, it) =>
       `${kind('blue', 'think', tr('chooseMeaning'))}${headword(c)}<div class="end stack">${options(it, (x) => x.russian, 'ru')}${dontKnow(it)}</div>`,
     hear: (c, it) =>

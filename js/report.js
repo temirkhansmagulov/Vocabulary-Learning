@@ -2,7 +2,7 @@
 
 const PAGE_W = 1240;
 const PAGE_H = 1754;
-const REPORT_COLORS = { new: '#8a99a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
+const REPORT_COLORS = { new: '#8a99a5', fresh: '#12a5a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
 
 // d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, by, words, hard, totals, history, calendar,
 //      all: [{ word, russian, level, stage }] or nothing, diary: [{ date, text }] or nothing }
@@ -153,7 +153,7 @@ function reportPage1(d, accent, scale) {
   // four numbers
   const tiles = [
     [`${d.studyDays}/7`, tr('studyDays'), accent],
-    [d.n, tr('newWords'), REPORT_COLORS.learning],
+    [d.n, tr('newWords'), REPORT_COLORS.fresh],
     [d.pct === null ? '–' : d.pct + '%', tr('correct'), REPORT_COLORS.learned],
     [d.r, tr('reportRevised'), REPORT_COLORS.active],
   ];
@@ -180,7 +180,7 @@ function reportPage1(d, accent, scale) {
       hn = (v.n / most) * 180;
     if (all) {
       box(l, base - h, bw, h, 8, accent);
-      if (v.n) box(l, base - hn, bw, hn, 8, REPORT_COLORS.learning);
+      if (v.n) box(l, base - hn, bw, hn, 8, REPORT_COLORS.fresh);
       text(all, l + bw / 2, base - h - 10, 22, { weight: 700, align: 'center' });
     } else box(l, base - 4, bw, 4, 2, LINE);
     text(v.label, l + bw / 2, base + 32, 22, { color: MUT, align: 'center' });
@@ -188,7 +188,7 @@ function reportPage1(d, accent, scale) {
   let l = M;
   for (const [color, label] of [
     [accent, tr('reportRevised')],
-    [REPORT_COLORS.learning, tr('newWords')],
+    [REPORT_COLORS.fresh, tr('newWords')],
   ]) {
     box(l, base + 58, 18, 18, 5, color);
     l += 28 + text(label, l + 28, base + 74, 21, { color: MUT, max: 260 }) + 34;
@@ -218,7 +218,7 @@ function reportPage1(d, accent, scale) {
       h = (all / high) * 130,
       hn = (v.n / high) * 130;
     box(left, hb - Math.max(h, 3), 46, Math.max(h, 3), 7, all ? accent : LINE);
-    if (v.n) box(left, hb - hn, 46, hn, 7, REPORT_COLORS.learning);
+    if (v.n) box(left, hb - hn, 46, hn, 7, REPORT_COLORS.fresh);
     if (all) text(all, left + 23, hb - h - 8, 20, { weight: 700, align: 'center' });
     text(v.label, left + 23, hb + 26, 20, { color: MUT, align: 'center' });
     text(v.second, left + 23, hb + 50, 18, { color: MUT, align: 'center' });
@@ -290,7 +290,7 @@ function reportPage2(d, accent, scale) {
     }
     return end + 56;
   };
-  const y = lists(tr('reportNew'), d.words, 110, 18, REPORT_COLORS.learning);
+  const y = lists(tr('reportNew'), d.words, 110, 18, REPORT_COLORS.fresh);
   lists(tr('reportHard'), d.hard, y, 6, REPORT_COLORS.bad);
   footer(2);
   return canvas;

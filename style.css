@@ -22,6 +22,7 @@
   --learning: light-dark(#955700, #f9c04d);
   --learned: light-dark(#0a7a3b, #6fe0a0);
   --active: light-dark(#6d3fe0, #c5b0ff);
+  --fresh: light-dark(#2dd4bf, #5eead4); /* words met for the first time, only for areas */
 }
 /* color themes: --g is the main color under white text, --link is for text and tints, --page is behind the cards.
    A mix with a dark color looks dirty, so the light backgrounds are written out. */
@@ -630,6 +631,10 @@ h1 {
 .s-learning {
   --c: var(--learning);
   --t: light-dark(#fff1d0, color-mix(in srgb, var(--learning) 16%, #1c2433));
+}
+.k-fresh {
+  --c: light-dark(#0b6b61, #5eead4);
+  --t: light-dark(#d5f8f1, #163f41);
 }
 .k-learned,
 .s-learned {
@@ -1326,10 +1331,14 @@ main.wrap {
   overflow: hidden;
   margin-bottom: 4px;
 }
+/* nothing was done in this period */
+.hist i[style="height:0px"] {
+  background: var(--line);
+}
 .hist u {
   display: block;
   width: 100%;
-  background: light-dark(#e09a1a, #f5b942);
+  background: var(--fresh);
 }
 .legend {
   display: flex;
@@ -1346,7 +1355,7 @@ main.wrap {
   background: var(--link);
 }
 .l-n {
-  background: light-dark(#e09a1a, #f5b942);
+  background: var(--fresh);
   margin-left: 10px;
 }
 .cal {
