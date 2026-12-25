@@ -190,6 +190,12 @@ const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js',
   assert(names.length > 50);
   assert.equal(names.filter((k, i) => names.indexOf(k) !== i).join(), '', 'js/app.js: two actions with one name');
 }
+{
+  const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8'),
+    names = [...app.matchAll(/^  (?:async )?function (\w+)/gm)].map((m) => m[1]);
+  assert(names.length > 100);
+  assert.equal(names.filter((k, i) => names.indexOf(k) !== i).join(), '', 'js/app.js: two functions with one name');
+}
 const texts = run('Object.keys(TEXT.en)');
 for (const [, key] of pages.matchAll(/\b(?:tr|lab)\('(\w+)'/g))
   assert(texts.includes(key), `js/i18n.js: no text "${key}"`);

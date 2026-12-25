@@ -255,6 +255,56 @@
     return used[c.id] ? 'active' : p.s >= LEARNED_DAYS || p.known ? 'learned' : 'learning';
   };
   const hardWords = () => learn().filter((c) => isHard(P[c.id]));
+
+  // ---------- how far the learner is. Only a word that stays in memory is finished: one used in the diary may still be forgotten
+  const isKept = (c) => !!P[c.id] && (P[c.id].s >= LEARNED_DAYS || !!P[c.id].known);
+  const finished = (cards) => cards.length > 0 && cards.every(isKept);
+  // One step at a time: the first chosen level that still has new words, then the first one that is not learned.
+  // A course without levels is one step.
+  const levelNow = once(() => {
+    const steps = onCourses().flatMap((k) => {
+        const own = WORDS.filter((c) => c.course === k.id),
+          levels = myLevels(k.id);
+        return levels.length
+          ? levels.map((l) => ({ k, l, id: `level:${k.id}/${l}`, cards: own.filter((c) => c.level === l) }))
+          : [{ k, l: '', cards: own }];
+      }),
+      full = steps.filter((x) => x.cards.length);
+    return full.find((x) => !x.cards.every(isStarted)) || full.find((x) => !finished(x.cards)) || full.at(-1);
+  });
+  // One digit after the point while the number is small, so that every lesson moves it. 100% only when it is all
+  const share100 = (n, of) => {
+    const x = (n / of) * 100,
+      cut = x < 10 ? Math.floor(x * 10) / 10 : Math.floor(x);
+    return `${cut.toLocaleString(locale())}%`;
+  };
+  function levelLine() {
+    const x = levelNow();
+    if (!x) return '';
+    const of = x.cards.length,
+      n = countStarted(x.cards),
+      kept = x.cards.filter(isKept).length,
+      name = x.l || nameOf(x.k);
+    return `<button class="levelline" data-go="${x.id ? `set/${esc(x.id)}` : 'words'}"><span class="top"><b>${esc(name)}</b><span>${tr('levelStarted', n, of)}</span><b>${share100(n, of)}</b></span><span class="two" aria-hidden="true"><i class="on" style="width:${(n / of) * 100}%"></i><i class="kept" style="width:${(kept / of) * 100}%"></i></span><span class="mut small">${kept === of ? `${icon('flower')} ${tr('levelAll', name)}` : tr('levelKept', kept)}</span></button>`;
+  }
+  // What a lesson or a review has changed: new words, plants that grew, words that became learned
+  let plantsBefore = new Map();
+  const rememberPlants = () =>
+    (plantsBefore = new Map(learn().map((c) => [c.id, { plant: plant(P[c.id]), kept: isKept(c) }])));
+  function gains() {
+    let grew = 0,
+      kept = 0;
+    for (const [id, was] of plantsBefore) {
+      const c = BY.get(id);
+      if (!c || !P[id] || P[id].known) continue;
+      if (!was.kept && isKept(c)) kept++;
+      else if (plant(P[id]) > was.plant) grew++;
+    }
+    const fresh = taught.hard ? 0 : taught.length,
+      part = (n, sign, key) => (n ? `<span>${icon(sign)} <b>+${n}</b> ${tr(key, n)}</span>` : ''),
+      parts = part(fresh, 'new', 'gainNew') + part(grew, 'sprout', 'gainGrew') + part(kept, 'flower', 'gainKept');
+    return parts ? `<div class="gains">${parts}</div>` : '';
+  }
   const SIGNS = {
     '✅': 'check',
     '🔇': 'mute',
@@ -1020,6 +1070,7 @@
     if (what === 'new' && !freshAll().length) return go('goals');
     if (what === 'new' && course === undefined && unfinished().length) return askLesson();
     build();
+    rememberPlants();
     mode = 'study';
     if (what === 'rev')
       q = due()
@@ -1597,7 +1648,7 @@
       return `<div class="card"><div class="bigbadge">${badge('trophy')}</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
     }
     if (mode === 'study')
-      return `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="taught">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}${aside.length ? `<p>${tr(P[aside[0]] ? 'asideHard' : 'aside', aside.length)}</p><div class="taught">${aside.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p>${tasks().every(([y]) => y) ? `<p class="note good"><b>${tr('allDone')}</b></p>` : ''}</div>`;
+      return `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${gains()}${levelLine()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="taught">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}${aside.length ? `<p>${tr(P[aside[0]] ? 'asideHard' : 'aside', aside.length)}</p><div class="taught">${aside.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p>${tasks().every(([y]) => y) ? `<p class="note good"><b>${tr('allDone')}</b></p>` : ''}</div>`;
     return `${praise()}<h2 class="ask">${tr('whatNow')}</h2>${choices()}`;
   }
   // The four modes. The first two are the daily plan; the small ones are extra and need enough words to work.
@@ -1659,7 +1710,7 @@
         hard < HARD_NEEDS ? tr('hardNeeds', hard, HARD_NEEDS) : tr('hardNote', hard),
         hard < HARD_NEEDS ? 'off' : '',
       );
-    return `<div class="picks">${fresh}${speedy}${rev}${tough}</div><button class="goalline" data-go="goals">${icon('goal')} ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
+    return `<div class="picks">${fresh}${speedy}${rev}${tough}</div>${levelLine()}<button class="goalline" data-go="goals">${icon('goal')} ${tr('newGoals')}: ${goalsText()} <u>${tr('change')}</u></button>`;
   }
   // The big button at the bottom of Today: what is best to do now. After the daily plan it offers the extra
   // modes in turn, so the same one doesn't come twice in a row.
@@ -1912,6 +1963,9 @@
   const listOf = (id) => (id === 'all' ? found() : id === 'mine' ? mineList() : inSet(id));
   const wordRoute = (c) => 'word/' + encodeURIComponent(c.id);
   const backLink = (parent, text) => `<button class="quiet up" data-a="up" data-parent="${parent}">‹ ${text}</button>`;
+  // all: the topic has no words of other levels
+  const topicDone = (all) =>
+    `<span class="topicdone">${icon('flower')} ${tr(all ? 'topicDone' : 'topicDoneLevel')}</span>`;
   const progressBar = (n, of) =>
     `<span class="pbar" aria-hidden="true"><i style="width:${(n / of) * 100}%"></i></span>`;
 
@@ -1928,8 +1982,9 @@
       const a = inSet(s.id),
         n = countStarted(a),
         fresh = a.filter((c) => !isStarted(c) && levelFits(c)).length;
-      const level = levelIn(s.id);
-      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${esc(s.id)}">${level ? `<span class="tic hue-${LEVEL_HUES[level[1]] || 'grey'}"><b>${esc(level[1])}</b></span>` : topicBadge(s)}<b>${esc(level ? text(s.text || level[1]) : topicName(s))}</b>${fresh ? `<span class="current">${tr(level ? 'newCount' : 'newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? icon('check') + ' ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
+      const level = levelIn(s.id),
+        whole = finished(level ? a : a.filter(levelFits));
+      return `<button class="tile ${mine?.includes(s.id) ? 'on' : ''}" data-go="set/${esc(s.id)}">${level ? `<span class="tic hue-${LEVEL_HUES[level[1]] || 'grey'}"><b>${esc(level[1])}</b></span>` : topicBadge(s)}<b>${esc(level ? text(s.text || level[1]) : topicName(s))}</b>${whole ? topicDone(finished(a)) : fresh ? `<span class="current">${tr(level ? 'newCount' : 'newAtLevel', fresh)}</span>` : ''}<span class="mut small">${n === a.length ? icon('check') + ' ' : ''}${tr('started', n, a.length)}</span>${progressBar(n, a.length)}</button>`;
     };
     const group = (title, sets) =>
       sets.length ? `<section><h2>${title}</h2><div class="tiles">${sets.map(tile).join('')}</div></section>` : '';
@@ -2076,7 +2131,7 @@
       fresh = a.filter((c) => !isStarted(c) && levelFits(c)).length;
     neighbors = a.map((c) => c.id);
     $('pg').innerHTML =
-      `<section>${backLink('words', tr('words'))}<h2 class="withbadge">${level ? '' : topicBadge(s)} ${esc(listName(id))}</h2><div class="row chips">${STAGES.slice(
+      `<section>${backLink('words', tr('words'))}<h2 class="withbadge">${level ? '' : topicBadge(s)} ${esc(listName(id))}</h2>${finished(level ? a : a.filter(levelFits)) ? `<p style="margin-bottom:12px">${topicDone(finished(a))}</p>` : ''}<div class="row chips">${STAGES.slice(
         1,
       )
         .map((x) => `${chip(x)}<b>${a.filter((c) => stage(c) === x).length}</b>`)
@@ -2817,7 +2872,7 @@
     const v = f(),
       nx = ls.find((n) => n > v),
       got = ls.filter((n) => n <= v || miles[k + n]).at(-1); // a streak can be over
-    return `<div style="margin-bottom:16px"><b>${icon({ k: 'streak', d: 'calendar', w: 'trophy' }[k])} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--${{ k: 'learning', d: 'active', w: 'learned' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
+    return `<div style="margin-bottom:16px"><b>${icon({ k: 'streak', d: 'calendar', w: 'trophy' }[k])} ${tr('goalNames')[k]}: ${v}</b>${nx ? `<div style="height:12px;background:var(--soft);border-radius:9px;margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${(v / nx) * 100}%;background:var(--fill-${{ k: 'learning', d: 'active', w: 'learned' }[k]})"></i></div>` : ''}<span class="mut small">${nx ? tr('nextGoal', nx) : tr('goalsDone')}${got ? tr('reached', got) : ''}</span></div>`;
   }).join('')}</section>
   <section><h2>${tr('backup')}</h2><p>${bk ? tr('lastBackup', new Date(bk).toLocaleDateString(locale())) : tr('noBackup')} ${tr('backupText')}</p>${ownCourses().length ? `<button class="pickrow" style="margin-top:12px" role="checkbox" aria-checked="${!!opt.backupCourses}" data-a="backupCourses">${box(!!opt.backupCourses)}<span><b>${tr('withCourses')}</b> <span class="mut small">${tr('withCoursesText')}</span></span></button>` : ''}<div class="row" style="margin-top:12px"><button data-a="backup">${lab('saveBackup')}</button><button data-a="restore">${lab('restore')}</button><input id="file" type="file" accept=".json,application/json" hidden></div></section>`;
   }

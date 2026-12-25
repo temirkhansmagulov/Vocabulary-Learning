@@ -34,6 +34,8 @@ these two when a page opens.
 | **New** | Not started | `stage` |
 | **Learning** | Started, and neither learned nor active | `stage` |
 | **Learned** | It should stay in memory for `LEARNED_DAYS` or longer, or it was known from the start | `stage` |
+| **Completed** topic or level | All its words at the chosen levels stay in memory for `LEARNED_DAYS` or longer, or were known. Using a word in the diary is not enough. New cards can open it again | `finished`, `isKept` |
+| **Current level** | The first chosen level that still has new words. Its percentage is the started cards, the green part the learned ones | `levelNow` |
 | **Active** | Started, and the learner has used it in the diary. It counts only as active, not as learned | `stage`, `used` |
 | **Known** | The learner marked it as known without a lesson. A mistake in a review ends this | `P[id].known` |
 | **Difficult** | Two or more mistakes in its lesson and no right review since then, or forgotten on at least two different days, with fewer than three right reviews in a row since then. It is still learning, learned or active | `isHard` |
