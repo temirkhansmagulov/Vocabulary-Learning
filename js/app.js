@@ -1092,7 +1092,7 @@
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
   });
-  // Quick check: one topic, or 50 words mixed from the learner's goals
+  // Quick check: one topic, or CHECK_SIZE words mixed from the learner's goals
   function quick(set) {
     build();
     const seen = (c) => checked['w:' + c.id];
@@ -1109,7 +1109,7 @@
           key = c.course + '|' + (l?.choose === false ? l.with : c.level);
         groups.set(key, [...(groups.get(key) || []), c]);
       }
-      q = inTurn([...groups.values()]).slice(0, 50);
+      q = inTurn([...groups.values()]).slice(0, CHECK_SIZE);
     }
     mode = 'check';
     q = q.map((c) => ({ id: c.id, k: 'check' }));
@@ -1646,7 +1646,7 @@
     if (meeting())
       return `<div class="card"><div class="bigbadge">${badge('smile')}</div><p class="ru">${tr('meet')}</p><p>${tr('meetText')}</p><form id="meet" style="display:grid;gap:18px"><label>${tr('yourName')}<input id="name" maxlength="30" autocomplete="given-name" value="${esc(opt.name || '')}"></label>${courseOf(MAIN) ? `<div><p style="font-weight:600;margin-bottom:8px">${tr('whichLevels')}</p>${levelPicker(MAIN)}</div>` : ''}${colourPicker()}<div class="row"><button class="pri">${tr('continue')}${ARROW}</button><button type="button" class="quiet" data-a="skipName">${tr('skip')}</button></div></form></div>`;
     if (start && mode === 'home')
-      return `<div class="card"><div class="bigbadge">${badge('think')}</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(50, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
+      return `<div class="card"><div class="bigbadge">${badge('think')}</div><p class="ru">${tr('welcome')}</p><p>${tr('welcomeText', Math.min(CHECK_SIZE, toCheck()), opt.day)}</p><div class="row end"><button class="pri" data-quick="">${tr('startCheck')}${ARROW}</button><button data-do="new">${tr('skipCheck')}</button><button class="quiet" data-go="help">${tr('howItWorks')}</button></div></div>`;
     if (mode === 'check') {
       const known = learn().filter((c) => P[c.id].known).length;
       if (known) markHint('known');

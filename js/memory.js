@@ -62,6 +62,7 @@ function step(p, g, d0, k) {
 // once: they are asked one time, review: like other words, never: not at all.
 // again: a mistake in the speed round brings the word back for one more check. A mistake in a review ends p.known.
 const KNOWN_MODES = ['once', 'review', 'never'];
+const CHECK_SIZE = 20; // words in one quick check: about two minutes, more is tiring for a first visit
 const KNOWN_A_DAY = 5; // many words are marked in one evening, they must not all come back together
 const knownDone = (p, mode) => !!p.known && (mode === 'never' || (mode === 'once' && p.n > 1 && !p.again));
 // words: [[id, progress]] of all words. Returns the ids of the known ones to ask today.

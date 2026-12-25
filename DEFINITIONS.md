@@ -94,6 +94,7 @@ Checked by the tests.
 | `LEARNED_DAYS` | 21 |
 | `LONG_BREAK` | 21 |
 | `LONG_NEEDS` | 10 |
+| `CHECK_SIZE` | 20 |
 | `KNOWN_A_DAY` | 5 |
 | `ENOUGH` | 3 |
 | `HARD_SIZE` | 6 |

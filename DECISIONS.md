@@ -52,7 +52,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | Decision | Why | Rejected |
 |---|---|---|
 | New learners begin in Russian, and one tap on RU changes it to English (Dec 2026) | A beginner has to understand where to tap. Everybody who can use the translations reads Russian | English for everyone. The language of the phone: many people have an English phone and still need help |
-| The quick check ends on Today, not in a lesson (Dec 2026) | After up to 50 questions a lesson feels hard. On Today the learner sees what there is and chooses when to begin | Going straight to the first lesson |
+| The quick check has 20 words and ends on Today, not in a lesson (Dec 2026) | A lesson right after a test feels hard, and 50 words were too many for a first visit. The other known words are marked in the lessons. On Today the learner sees what there is and chooses when to begin | Going straight to the first lesson |
 | Answers are right under the word, at the top of the screen (Dec 2026) | With a gap the eyes run around the page | Tried on the same evening: the whole card at the bottom, the word in the middle, the word at the top with the answers at the bottom |
 | Buttons that are tapped once per screen, such as Start, are at the bottom | They are under the thumb | |
 | After a lesson there is a page with the results and two buttons (Dec 2026) | A clear end, then one obvious next step | A window over Today, which has to be closed first |

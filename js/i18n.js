@@ -566,7 +566,7 @@ const TEXT = {
     // end of a lesson
     welcome: "Let's see what you already know",
     welcomeText: (n, day) =>
-      `${n} words, about 4 minutes. You won't have to study the ones you know. We'll learn the rest, ${day} a day.`,
+      `${n} ${one(n, 'word', 'words')}, about 2 minutes. You won't have to study the ones you know. We'll learn the rest, ${day} a day.`,
     startCheck: 'Start',
     skipCheck: 'Skip and start learning',
     howItWorks: 'How it works',
@@ -1318,7 +1318,7 @@ Difficult words: ${r.hard || 'none'}`,
 
     welcome: 'Посмотрим, что вы уже знаете',
     welcomeText: (n, day) =>
-      `${n} слов, около 4 минут. Знакомые слова учить не придётся, а остальные будем проходить по ${day} в день.`,
+      `${n} ${ruPlural(n, 'слово', 'слова', 'слов')}, около 2 минут. Знакомые слова учить не придётся, а остальные будем проходить по ${day} в день.`,
     startCheck: 'Начать',
     skipCheck: 'Пропустить и начать учить',
     howItWorks: 'Как это работает',
