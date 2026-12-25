@@ -2,7 +2,14 @@
 
 const PAGE_W = 1240;
 const PAGE_H = 1754;
-const REPORT_COLORS = { new: '#8a99a5', fresh: '#12a5a5', learning: '#d98a00', learned: '#1c8a56', active: '#7a4fc4', bad: '#b3261e' };
+const REPORT_COLORS = {
+  new: '#8a99a5',
+  fresh: '#12a5a5',
+  learning: '#d98a00',
+  learned: '#1c8a56',
+  active: '#7a4fc4',
+  bad: '#b3261e',
+};
 
 // d: { name, dates, days: [{ label, n, r }], studyDays, weekGoal, n, r, pct, by, words, hard, totals, history, calendar,
 //      all: [{ word, russian, level, stage }] or nothing, diary: [{ date, text }] or nothing }

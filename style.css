@@ -2909,3 +2909,17 @@ main.wrap {
   color: #06402b;
   background: var(--fill-learned);
 }
+
+/* a link inside a sentence */
+.inlink {
+  display: inline;
+  min-height: 0;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
