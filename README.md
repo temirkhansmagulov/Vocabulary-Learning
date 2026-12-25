@@ -1,4 +1,4 @@
-# Vocabulary Learning
+# Söz
 
 https://temirkhansmagulov.github.io/Vocabulary-Learning/
 

@@ -10,7 +10,7 @@ const ruPlural = (n, a, b, c) =>
 
 const TEXT = {
   en: {
-    title: 'English words',
+    title: 'Söz',
     today: 'Today',
     words: 'Words',
     sounds: 'Sounds',
@@ -155,7 +155,7 @@ const TEXT = {
       mistakeIn: 'A mistake in the card',
       version: 'version',
       whatIsWrong: 'What is wrong:',
-      feedbackAbout: 'About the app “English words”',
+      feedbackAbout: 'About the app “Söz”',
       yourMessage: 'My message:',
     },
     isEdited: 'Edited, see the original',
@@ -731,7 +731,7 @@ const TEXT = {
     saveBackup: 'Save my progress',
     restore: 'Restore my progress',
     language: 'Interface language',
-    report: (r) => `English words: my last 7 days (${r.date})
+    report: (r) => `Söz: my last 7 days (${r.date})
 Study days: ${r.days} of 7 (goal ${r.goal})${r.days >= r.goal ? ', goal reached' : ''}
 New words: ${r.n}
 Reviewed: ${r.r}${r.pct === null ? '' : `, ${r.pct}% correct`}
@@ -753,7 +753,7 @@ Difficult words: ${r.hard || 'none'}`,
   },
 
   ru: {
-    title: 'Английские слова',
+    title: 'Söz',
     today: 'Сегодня',
     words: 'Слова',
     sounds: 'Звуки',
@@ -896,7 +896,7 @@ Difficult words: ${r.hard || 'none'}`,
       mistakeIn: 'Ошибка в карточке',
       version: 'версия',
       whatIsWrong: 'Что не так:',
-      feedbackAbout: 'О приложении «Английские слова»',
+      feedbackAbout: 'О приложении «Söz»',
       yourMessage: 'Моё сообщение:',
     },
     isEdited: 'Изменено, показать оригинал',
@@ -1477,7 +1477,7 @@ Difficult words: ${r.hard || 'none'}`,
     saveBackup: 'Сохранить мой прогресс',
     restore: 'Восстановить мой прогресс',
     language: 'Язык интерфейса',
-    report: (r) => `Английские слова: мои последние 7 дней (${r.date})
+    report: (r) => `Söz: мои последние 7 дней (${r.date})
 Дней занятий: ${r.days} из 7 (цель ${r.goal})${r.days >= r.goal ? ', цель достигнута' : ''}
 Новых слов: ${r.n}
 Повторено: ${r.r}${r.pct === null ? '' : `, верных ответов ${r.pct}%`}
