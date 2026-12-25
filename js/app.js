@@ -1386,7 +1386,10 @@
     let n = 0;
     return `<p class="slots ${it.res ? 'good' : ''}" lang="en" aria-label="${esc(it.used.map((i) => it.tiles[i]).join('')) || tr('answer')}">${c.word
       .split(' ')
-      .map((w) => `<span>${[...w].map((x) => (isLetter(x) ? slot(it, n++) : `<b>${x}</b>`)).join('')}</span>`)
+      .map(
+        (w) =>
+          `<span>${[...w].map((x) => (!isLetter(x) ? `<b>${x}</b>` : it.res?.ok ? `<i>${x}</i>` : slot(it, n++))).join('')}</span>`,
+      )
       .join('')}</p>`;
   }
   const VIEWS = {
@@ -1474,7 +1477,7 @@
   }
   function buildWord(word, mine) {
     if (mine.length < word.length) today();
-    else settle(mine === word, { a: mine });
+    else settle(looksLike(mine, word), { a: mine });
   }
   // On a computer: the number on a button presses it, letters and Backspace build the word, Space turns a card over.
   // style.css shows the numbers on the same buttons.

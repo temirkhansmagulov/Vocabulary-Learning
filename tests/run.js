@@ -192,6 +192,8 @@ for (const c of [content, ...content.courses]) {
   }
 }
 
+assert(run("looksLike('ldIike', 'Idlike')") && !run("looksLike('Idilke', 'Idlike')"));
+
 // two buttons with one name: the second would quietly replace the first
 {
   const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8'),

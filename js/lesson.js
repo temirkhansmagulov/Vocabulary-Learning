@@ -125,6 +125,9 @@ function letterTiles(word, rand = Math.random) {
 }
 
 // A long phrase is built from its words: make yourself at home. Two small words are extra.
+// In most fonts a capital I and a small l look the same, so in a built word one may stand for the other
+const looksLike = (a, b) => a.replace(/I/g, 'l') === b.replace(/I/g, 'l');
+
 const isLong = (word) => word.trim().split(/\s+/).length > 2;
 function wordTiles(phrase, rand = Math.random) {
   const words = phrase.trim().split(/\s+/),
