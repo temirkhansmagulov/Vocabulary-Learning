@@ -4917,6 +4917,11 @@
   // ---------- запуск
   async function start() {
     opt = load('opt', {});
+    // A new learner begins in Russian, the language of the translations. Those who came when it was English keep it.
+    if (!opt.lang) {
+      opt.lang = Object.keys(opt).length || Object.keys(load('p', {})).length ? 'en' : 'ru';
+      put('opt', opt);
+    }
     applyLanguage();
     applyLook();
     // Usually this takes a moment, so the message appears only on a slow connection

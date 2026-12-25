@@ -51,6 +51,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 
 | Decision | Why | Rejected |
 |---|---|---|
+| New learners begin in Russian, and one tap on RU changes it to English (Dec 2026) | A beginner has to understand where to tap. Everybody who can use the translations reads Russian | English for everyone. The language of the phone: many people have an English phone and still need help |
 | Answers are right under the word, at the top of the screen (Dec 2026) | With a gap the eyes run around the page | Tried on the same evening: the whole card at the bottom, the word in the middle, the word at the top with the answers at the bottom |
 | Buttons that are tapped once per screen, such as Start, are at the bottom | They are under the thumb | |
 | After a lesson there is a page with the results and two buttons (Dec 2026) | A clear end, then one obvious next step | A window over Today, which has to be closed first |
