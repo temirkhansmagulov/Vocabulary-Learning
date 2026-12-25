@@ -1650,7 +1650,7 @@
     if (mode === 'check') {
       const known = learn().filter((c) => P[c.id].known).length;
       if (known) markHint('known');
-      return `<div class="card"><div class="bigbadge">${badge('trophy')}</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-do="new">${tr('startLearning')}${ARROW}</button></div></div>`;
+      return `<div class="card"><div class="bigbadge">${badge('trophy')}</div><p class="ru">${tr('checkDone')}</p><p>${tr('checkDoneText', known, opt.day)}</p>${known ? `<p class="mut small">${tr('knownNotes')[knownMode()]} <button class="quiet inline" data-a="knownSettings">${tr('change')}</button></p>` : ''}<div class="end"><button class="pri" data-a="home">${tr('toToday')}${ARROW}</button></div></div>`;
     }
     if (mode === 'study')
       return `<div class="card short"><p class="kind k-learned">${icon('trophy')} ${esc(tr('wellDone', opt.name))}</p>${praise()}${gains()}${levelLine()}${taught.length ? `<p>${tr(taught.hard ? 'hardPractised' : 'nowYouKnow', taught.length)}</p><div class="taught">${taught.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}${aside.length ? `<p>${tr(P[aside[0]] ? 'asideHard' : 'aside', aside.length)}</p><div class="taught">${aside.map((id) => sayWord(BY.get(id))).join('')}</div>` : ''}<p>${tr('todayTotal', d.n, d.r)}</p>${tasks().every(([y]) => y) ? `<p class="note good"><b>${tr('allDone')}</b></p>` : ''}</div>`;
