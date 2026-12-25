@@ -184,6 +184,11 @@ learners give to an AI, and the order of its columns, are in `js/tables.js`.
 Progress is linked to ids such as `english/borrow` (course/word). If a course is missing, its progress waits until the course is imported.
 Identical words of different courses (same word, a common translation, no different part of speech) share progress. If the format of a file changes, raise `COURSE_FORMAT` or `BACKUP_FORMAT`.
 
+## The letters l and I
+
+In most fonts a small l and a capital I look the same. English words use a font with only these two letters, inside `style.css`. They
+were cut out of [Inter](https://rsms.me/inter/) by Rasmus Andersson (SIL Open Font License 1.1), and the cut font keeps this license.
+
 ## Learners' progress
 
 It stays in the browser on the learner's own phone and never reaches GitHub. Changing the site's address, or the ids of words,

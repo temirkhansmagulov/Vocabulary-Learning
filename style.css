@@ -61,6 +61,24 @@
 [hidden] {
   display: none !important;
 }
+/* Only two letters: a small l with a tail and a capital I with bars. In most phones' fonts they look the same, and in an app about
+   spelling the learner has to see which is which. Cut out of Inter, SIL Open Font License, see README. */
+@font-face {
+  font-family: "Clear l and I";
+  src: url("data:font/woff2;base64,d09GMgABAAAAAATwABMAAAAAC4gAAASHAAQAQgAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbIBwqP0hWQVJXP01WQVJeBmA/U1RBVIFOJyYAPC9+CmxuMIFSATYCJAMMCwgABCAFiiwHIBs0CigehXHDXaLeZih5/ZY4UcwIorqoyKrugRfAifKPHCNtbV+1Ag8iWolq/i78hdNJgngHFRX9l0jTUXfwfHSjt38gDLWAS+Oi5OR05eBAZfyHe/fatfSBd7DlOJeN6WNS0dqUcBRna1jRmIBtwDgMfIFQ/WGd7L8pwngyb875Zr0s2gGBFiCEJIRAw2g1fEsvu7KDqAL6DQg0TNXKD9WW3nkL5aAMleOXwGCwOgACPX6MB7PySY97HCxuAhIS4urDQEgSon+Ad+RIBKgpzf3ZW7j/JmqEJcA+r+5SkHTb/ykqSPbgKgOjbx7zyo3fmFWwHBenKynnKl7BheXjpVecnMtIyoykQADAmsfqNv6swFoe/38gVB+P7xFQbFq+ifGSQqjJGCyBmfl3210++GaE/W5D+ULssDe1fLPwG6pet3Fz9hQ4Hrw5U0DMJI0QRLK1g8LzMJWYmXJsilqcTnoYcDXiV0UrrQ/5HRC9PB5sA/PRgZRss4K2I0CovuscrVeax4y4cFhj6rYTT5trrtmvXtwEkEhuC4iGCZpOlYYhWYHVfUhN/fv7XPFtwsNgMY2X+jdChzidfDRERMLWEDkKPE+UUSFmhqhGjTidqEeD+JVoRou0PkQ7OqSHiW70II+HGBADIR9NDAJkUEHCaDARQAEI0eo1o11vRVer1rbF/92oN2uHP9E86bph61z99sbX14+sX//a9bUja9c7fzn04LcDPrz7llVWHR3z1lOTztt3mRgQCAmjBcB4wASHG/4cHi2D+YyAaiWSRY3Oo5fqb9Lf6+x9QHHsgR5+R6RP3/90Kb9uFYHjdqXe8vAlbEozhmaIWAAMWGeYbqwrV/L5H58/et9ld/3o6pkrPz583xFO3Pr7VI84+9wzTv1b7ahis+bzYlvB1z7ldc5yoqMc4tNZOdjrzCmNXPWIWG7PGXzIPpzspHTb6SgChSW/y/HYrLvwb7VcA19dZ88JfHeu3uKk/8wzlW8iSyD4ScZycYStvFJNUeb+PcTy+TgbZ24lgazHB4KOGj3WFRBFHauDgzDaBpKOndGO8R44HXOPC7kitOJVJLX4ENnk8SUKg1NBafaMREUjrYiqqVkbNR07o25kDkRDK52Npum5HC29PI+2mfM+Omq5QNfkaqEnX7NjgO5aEgPF8+4YpLkOxIzK6nLMJJrvxyyS+fH3PKt4ftlSXJ57AldkUIh+vfoMI3YYGGKRQ2EEYoPgusJoFGLSNcXgEiRu20PDt0EVWJgtTNE1CyXsMHASMcdlGxHbXJeUW0w8XqqTWjgN45AYHXHNoQ/TqVmv3bZoBbHOwzjxhSsx1KnZ22wSB91En+6LNHvq4fKZYqkbFGfl8xC3+DQ2ghbbpE3nca+MIwyK4hnXo4ekETiPInWTOEs3l1DUY92cFdK1jy1TmsXkWEvyw9AFMrPu/AK1EpI2nZrKvGaOalYXTbxsO7AAbNzmkF3XKS6Ljk5KZE7KVZE/YzYVU+8pFkpj1niUWedNx2koC7GNe8DsYO4oi1RfjN3YFpeNcgSA/692MgMAAA==")
+    format("woff2");
+  font-weight: 100 900;
+  unicode-range: U+49, U+6C;
+}
+[lang="en"]:not(html) {
+  font-family:
+    "Clear l and I",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
 body {
   margin: 0;
   background: light-dark(#fff, var(--page));
