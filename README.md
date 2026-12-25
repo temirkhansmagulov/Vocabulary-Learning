@@ -68,7 +68,8 @@ You can add your own columns, for example `kazakh`. They reach `content.json`; `
 ### Where the words of the starter course come from
 
 The words are chosen with the New General Service List (credit below), the 2,800 most common words of modern English. The cards
-themselves were written for this app. A few words of the list have no card on purpose, such as *the* and *a*. The selection is shared
+themselves were written for this app. A few words of the list have no card on purpose, such as *the* and *a*. Everyday
+words that are too rare in texts for the list, such as *umbrella*, *sock* and *sunny*, were added by hand. The selection is shared
 under CC BY-SA 4.0.
 
 ### The order of learning
