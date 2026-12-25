@@ -44,6 +44,19 @@ def root(word):
     return word[:5] if len(word) >= 6 and " " not in word else word
 
 
+def file_order(rows, levels):
+    """For situations: the order of words.csv inside a topic, the topics in turn. Course.json says "order": "file"."""
+    result = []
+    for level in levels:
+        topics = defaultdict(list)
+        for r in rows:
+            if r["level"] == level:
+                topics[r["set"]].append(r["id"])
+        longest = max(map(len, topics.values()), default=0)
+        result += [ids[i] for i in range(longest) for ids in topics.values() if i < len(ids)]
+    return result
+
+
 def order(rows, levels, same):
     """rows of words.csv -> ids"""
     seen = set()
@@ -93,7 +106,9 @@ def main():
     for folder in [DATA, *sorted(p.parent for p in DATA.glob("*/course.json"))]:
         rows = list(csv.DictReader((folder / "words.csv").read_text("utf-8-sig").splitlines()))
         levels = [x["id"] for x in json.loads((folder / "levels.json").read_text("utf-8"))]
-        ids = order(rows, levels, same)
+        course = folder / "course.json"
+        by_file = course.exists() and json.loads(course.read_text("utf-8")).get("order") == "file"
+        ids = file_order(rows, levels) if by_file else order(rows, levels, same)
         assert sorted(ids) == sorted(r["id"] for r in rows), folder
         (folder / "order.txt").write_text("\n".join(ids) + "\n", "utf-8")
         print(folder.name, len(ids))

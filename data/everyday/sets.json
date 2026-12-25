@@ -1,0 +1,7 @@
+[
+  {"id": "meeting", "icon": "message-circle", "name": {"en": "Meeting people", "ru": "Знакомство"}},
+  {"id": "city", "icon": "map-pin", "name": {"en": "In the city", "ru": "В городе"}},
+  {"id": "cafe", "icon": "utensils", "name": {"en": "In a café", "ru": "В кафе"}},
+  {"id": "travel", "icon": "plane", "name": {"en": "Traveling", "ru": "В поездке"}},
+  {"id": "doctor", "icon": "heart-pulse", "name": {"en": "At the doctor's", "ru": "У врача"}}
+]

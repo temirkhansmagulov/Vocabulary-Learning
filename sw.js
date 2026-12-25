@@ -1,9 +1,9 @@
 // Keeps the whole app on the device, so it works without the internet. scripts/build.py writes VERSION and FILES.
 // A new version is loaded in the background. Then js/app.js offers a button that opens it.
-const VERSION = 'b8fb0f03';
+const VERSION = 'ae5d97de';
 const FILES = [
-  'index.html?v=85569cee',
-  'content.json?v=335e19a2',
+  'index.html?v=8fd0faf6',
+  'content.json?v=fb6eefe5',
   'icon.svg?v=bce5439b',
   'icon-192.png?v=d2835571',
   'apple-touch-icon.png?v=932af29c',
@@ -21,7 +21,7 @@ const FILES = [
   'js/effects.js?v=8e104f02',
   'js/prompts.js?v=e8562ffb',
   'js/contact.js?v=f9e35ec3',
-  'js/help.js?v=cc936013',
+  'js/help.js?v=9c162088',
   'js/report.js?v=e9ade598',
   'js/print.js?v=f39fb44b',
   'js/backup.js?v=1dde667f',

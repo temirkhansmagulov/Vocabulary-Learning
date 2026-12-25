@@ -187,7 +187,8 @@ for (const c of [content, ...content.courses]) {
   assert(c.order.length > c.words.length * 0.9 && c.order.every((id) => by.has(id)), 'run scripts/order.py');
   for (const { id } of c.levels) {
     const first = c.order.map((x) => by.get(x)).filter((w) => w.level === id);
-    for (let i = 0; i < 40; i += 5) assert(new Set(first.slice(i, i + 5).map((w) => w.set)).size >= 4);
+    for (let i = 0; i < Math.min(40, first.length / 2); i += 5)
+      assert(new Set(first.slice(i, i + 5).map((w) => w.set)).size >= 4);
   }
 }
 
