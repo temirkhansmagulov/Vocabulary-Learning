@@ -180,6 +180,17 @@ for (const block of fs.readFileSync(path.join(root, 'js', 'i18n.js'), 'utf8').sp
   assert.equal(keys.filter((k, i) => keys.indexOf(k) !== i).join(), '', 'js/i18n.js: written twice');
 }
 const pages = ['app', 'report'].map((f) => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('');
+// The order of learning has every word once, and a lesson has words from different topics
+for (const c of [content, ...content.courses]) {
+  const by = new Map(c.words.map((w) => [w.id, w]));
+  assert.equal(new Set(c.order).size, c.order.length);
+  assert(c.order.length > c.words.length * 0.9 && c.order.every((id) => by.has(id)), 'run scripts/order.py');
+  for (const { id } of c.levels) {
+    const first = c.order.map((x) => by.get(x)).filter((w) => w.level === id);
+    for (let i = 0; i < 40; i += 5) assert(new Set(first.slice(i, i + 5).map((w) => w.set)).size >= 4);
+  }
+}
+
 // two buttons with one name: the second would quietly replace the first
 {
   const app = fs.readFileSync(path.join(root, 'js', 'app.js'), 'utf8'),

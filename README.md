@@ -71,6 +71,13 @@ The words are chosen with the New General Service List (credit below), the 2,800
 themselves were written for this app. A few words of the list have no card on purpose, such as *the* and *a*. The selection is shared
 under CC BY-SA 4.0.
 
+### The order of learning
+
+`data/order.txt` (and `data/ielts/order.txt`) holds the ids in the order in which the app teaches them: common words first inside every
+level, with the topics mixed. `scripts/order.py` makes it from the word frequencies of
+[wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (CC BY-SA 4.0; its data includes SUBTLEX by Marc Brysbaert et al. and
+OpenSubtitles), so the order is shared under CC BY-SA 4.0 too. Run the script after adding many words, or move a line by hand.
+
 ### Ready-made courses
 
 The starter course is in `data/`. Every folder in it with a `course.json` is one more course that comes with the app, off until the

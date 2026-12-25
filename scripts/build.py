@@ -129,6 +129,17 @@ def read_verbs(words):
     return verbs
 
 
+def read_order(folder, words):
+    """order.txt: ids in the order of learning, made by scripts/order.py. New words may be missing, removed ones are left out."""
+    path, ids = folder / "order.txt", {w["id"] for w in words}
+    if not path.exists():
+        return []
+    order = [i for i in read_text(path).split("\n") if i.strip() in ids]
+    if len(order) < len(ids):
+        warnings.append(f"{len(ids) - len(order)} words are not in order.txt, they come first in their level. Run scripts/order.py")
+    return order
+
+
 def read_course(folder):
     """One more course that comes with the app: course.json, levels.json, sets.json and words.csv in a folder of data/."""
     def load(name):
@@ -142,9 +153,10 @@ def read_course(folder):
         if not any(w["set"] == s["id"] for w in words):
             errors.append(f"set '{s['id']}' has no words")
     check_removed(words, course["id"])
+    order = read_order(folder, words)
     errors[first:] = [f"{folder.name}/ {e}" for e in errors[first:]]
     warnings[first_warning:] = [f"{folder.name}/ {w}" for w in warnings[first_warning:]]
-    return {**course, "levels": levels, "sets": sets, "words": words}
+    return {**course, "levels": levels, "sets": sets, "words": words, "order": order}
 
 
 def topic_icons():
@@ -332,6 +344,7 @@ def main():
         if not any(w["set"] == i for w in words):
             errors.append(f"set '{i}' has no words")
     check_removed(words)
+    order = read_order(DATA, words)
     courses = [read_course(f.parent) for f in sorted(DATA.glob("*/course.json"))]
     verbs = read_verbs(words)
     sounds = check_sounds(sounds, words)
@@ -357,8 +370,8 @@ def main():
 
     more = ",\n".join(
         json.dumps({k: c[k] for k in ("id", "name", "credit") if k in c}, ensure_ascii=False)[:-1]
-        + f',"levels":{lines(c["levels"])},\n"sets":{lines(c["sets"])},\n"words":{lines(c["words"])}}}' for c in courses)
-    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"verbs":{lines(verbs)},\n"words":{lines(words)},\n"courses":[{more}]}}\n', "utf-8")
+        + f',"levels":{lines(c["levels"])},\n"sets":{lines(c["sets"])},\n"words":{lines(c["words"])},\n"order":{lines(c["order"])}}}' for c in courses)
+    OUT.write_text(f'{{"levels":{lines(levels)},\n"sets":{lines(sets)},\n"synonyms":{lines(synonyms)},\n"sounds":{json.dumps(sounds, ensure_ascii=False, separators=(",", ":"))},\n"verbs":{lines(verbs)},\n"words":{lines(words)},\n"order":{lines(order)},\n"courses":[{more}]}}\n', "utf-8")
     page = stamp_page()
     PAGE.write_text(page, "utf-8")
     WORKER.write_text(stamp_worker(page), "utf-8")

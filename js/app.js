@@ -4,6 +4,7 @@
     STARTER = null, // the course from content.json, also when the learner has deleted it: Sounds and answer options use it
     READY = new Map(), // id -> course: all the courses that come with the app, the starter one too
     RESERVE = new Map(), // cards of the starter course
+    RANK = new Map(), // card id -> its place in the order of learning, for the courses that come with the app
     COURSES = [], // { id, name, levels, sets, words, base, mask, edited, exported, starter }, the starter one first
     SETS = [], // topics of all courses
     WORDS = [],
@@ -198,10 +199,14 @@
     const p = P[before.id];
     return p ? !p.known && T() - p.at < 7 : fits(before);
   };
-  // New words come from every ticked course in turn. Built-in course: easier levels first, topics mixed.
+  // New words come from every ticked course in turn. Built-in course: easier levels first, then common words first with the topics
+  // mixed (RANK). Words that the learner added to it come first in their level.
   // The learner's own courses: levels, then the order of the file.
   const inOrder = (a, b) =>
-    levelRank(a) - levelRank(b) || (courseOf(a.course).starter ? mixd(a.id) - mixd(b.id) : a.n - b.n);
+    levelRank(a) - levelRank(b) ||
+    (courseOf(a.course).starter
+      ? (RANK.get(a.id) ?? -1) - (RANK.get(b.id) ?? -1) || mixd(a.id) - mixd(b.id)
+      : a.n - b.n);
   const freshAll = once(() => {
     // begun[id].t: the day when a word that was put aside comes back
     const all = waiting().filter((c) => !tooEarly(c) && !(begun[c.id]?.t > T())),
@@ -4935,9 +4940,11 @@
         levels: content.levels,
         sets: content.sets,
         words: content.words,
+        order: content.order,
       };
       RESERVE = new Map(placed(STARTER).words.map((c) => [c.id, c]));
       READY = new Map([STARTER, ...content.courses].map((k) => [k.id, { language: 'en', ...k }]));
+      for (const { id, order = [] } of READY.values()) order.forEach((x, i) => RANK.set(id + '/' + x, i));
     } catch {
       clearTimeout(slowly);
       $('st').innerHTML =
