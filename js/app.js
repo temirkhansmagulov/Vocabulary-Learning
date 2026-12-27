@@ -1189,7 +1189,7 @@
       return `<small>${tr('inDays', n)}</small>`;
     };
     if (it.k === 'check')
-      h = `${kind('blue', 'think', tr('quickCheck'))}${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p><p class="mut small">${tr('checkHint')}</p><div class="end stack"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button><div class="g"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button></div>`;
+      h = `<div class="notehead">${kind('blue', 'think', tr('quickCheck'))}<button class="quiet infobutton" data-a="checkNote" aria-expanded="${checkNote()}" aria-label="${tr('checkHelp')}">${icon('info')}</button></div>${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p>${checkNote() ? `<p class="mut small">${tr('checkHint')}</p>` : ''}<div class="end stack"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button><div class="g"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button></div>`;
     else if (it.k === 'flip')
       h = shown
         ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g grades"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
@@ -1299,6 +1299,8 @@
     if (view === 'today') scrollTo(0, 0);
     sayQuestion();
   }
+  // The advice of the quick check: on the first card only, until the learner opens or hides it. The choice holds for every card.
+  const checkNote = () => opt.checkNote ?? !done;
   // Another new word takes the place of this one in the lesson
   function replaceWord() {
     const { ids, groups, item } = lesson,
@@ -4136,6 +4138,10 @@
       keep();
       remember(lesson.item.id, 4, { known: true });
       replaceWord();
+    },
+    checkNote() {
+      put('opt', Object.assign(opt, { checkNote: !checkNote() }));
+      today();
     },
     // Neither learned nor known: it only moves to the end of the new words
     skipWord() {

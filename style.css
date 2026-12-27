@@ -2941,3 +2941,21 @@ main.wrap {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* the name of a question with an “i” that shows and hides advice */
+.notehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.infobutton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.infobutton[aria-expanded="false"] {
+  color: var(--mut);
+}

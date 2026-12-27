@@ -53,6 +53,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | Decision | Why | Rejected |
 |---|---|---|
 | New learners begin in Russian, and one tap on RU changes it to English (Dec 2026) | A beginner has to understand where to tap. Everybody who can use the translations reads Russian | English for everyone. The language of the phone: many people have an English phone and still need help |
+| The advice of the quick check is on its first card. The “i” opens or hides it on every card (Dec 2026) | It has to be read once, or people mark half-known words as known. After that it is in the way | Hidden from the start: few people tap an “i”. Open on one card only: it would close while the learner is still reading other cards |
 | The quick check has 20 words and ends on Today, not in a lesson (Dec 2026) | A lesson right after a test feels hard, and 50 words were too many for a first visit. The other known words are marked in the lessons. On Today the learner sees what there is and chooses when to begin | Going straight to the first lesson |
 | English words have their own l and I, everything else keeps the font of the phone (Dec 2026) | “I'd like” could not be built: the two letters looked the same. Two letters weigh 1 KB | A whole new font: slower to load, and it would change every page |
 | Answers are right under the word, at the top of the screen (Dec 2026) | With a gap the eyes run around the page | Tried on the same evening: the whole card at the bottom, the word in the middle, the word at the top with the answers at the bottom |

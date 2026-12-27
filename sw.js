@@ -1,18 +1,18 @@
 // Keeps the whole app on the device, so it works without the internet. scripts/build.py writes VERSION and FILES.
 // A new version is loaded in the background. Then js/app.js offers a button that opens it.
-const VERSION = 'a6a6b515';
+const VERSION = 'a8fdb508';
 const FILES = [
-  'index.html?v=34082b46',
+  'index.html?v=4999ba4d',
   'content.json?v=fb6eefe5',
   'icon.svg?v=bce5439b',
   'icon-192.png?v=d2835571',
   'apple-touch-icon.png?v=932af29c',
-  'style.css?v=e071d3a6',
+  'style.css?v=38fff5bf',
   'js/memory.js?v=72a10e69',
   'js/storage.js?v=b37e7bbd',
-  'js/i18n.js?v=3c5a464d',
+  'js/i18n.js?v=aced8a8e',
   'js/answers.js?v=9680f261',
-  'js/icons.js?v=765154a9',
+  'js/icons.js?v=18022a24',
   'js/lesson.js?v=afa8d651',
   'js/database.js?v=072d50c2',
   'js/courses.js?v=131f3147',
@@ -26,7 +26,7 @@ const FILES = [
   'js/print.js?v=f39fb44b',
   'js/backup.js?v=1dde667f',
   'js/example.js?v=3ab74da2',
-  'js/app.js?v=a5454deb',
+  'js/app.js?v=dbdd8ad3',
 ];
 const CACHE = 'english-words-' + VERSION;
 const HOME = new URL('./', self.location).href;

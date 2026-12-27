@@ -433,6 +433,7 @@ const TEXT = {
         : n < 30
           ? `in ${n} days`
           : `in ${Math.round(n / 30)} ${one(Math.round(n / 30), 'month', 'months')}`,
+    checkHelp: 'How to answer',
     checkHint: 'Choose “I know it” only if you remember the meaning at once and can use the word in a sentence.',
     dontKnowIt: "I don't know it",
     knowIt: 'I know it',
@@ -618,7 +619,7 @@ const TEXT = {
     gainGrew: (n) => one(n, 'plant grew', 'plants grew'),
     gainKept: (n) => one(n, 'word learned', 'words learned'),
     openCards: 'Open cards',
-    quickCheck: 'What do I already know?',
+    quickCheck: 'What do I know?',
     list: 'Words',
     hideAll: 'Hide translations',
     showAll: 'Show translations',
@@ -1190,6 +1191,7 @@ Difficult words: ${r.hard || 'none'}`,
         : n < 30
           ? `через ${n} ${ruPlural(n, 'день', 'дня', 'дней')}`
           : `через ${Math.round(n / 30)} мес.`,
+    checkHelp: 'Как отвечать',
     checkHint: 'Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение.',
     dontKnowIt: 'Не знаю',
     knowIt: 'Знаю',
