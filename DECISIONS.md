@@ -68,6 +68,7 @@ in every section. When a decision changes, don't delete the old one, write what 
 | When there is nothing to review, the card says when the next words come and how many (Dec 2026) | “Nothing today” after a day of learning looked like a mistake | A separate line on the page |
 | Speed review is red, difficult words are amber (Dec 2026) | Red goes with the clock and the lives | Two reddish cards |
 | My words is on the Progress page, under the same name (Dec 2026) | It is about the learner, while Words is a dictionary. One name for the summary and the list | A card on the Words page |
+| “Write the word you hear” can play the word in its example sentence (Dec 2026) | The voice of a phone says “pool” and “cool” almost alike. In life people understand such words from the sentence | Leaving out such words: too many short words differ in one sound |
 | The kinds of sound practice are on the first page of Sounds (Dec 2026) | One tap less | A separate page to choose from |
 | Back in every exercise, up to ten steps in lessons and reviews (Dec 2026) | A wrong tap must not count | Undo in some places only |
 | The timer stops where it is after an answer (Dec 2026) | An empty bar looked as if the time had run out | |

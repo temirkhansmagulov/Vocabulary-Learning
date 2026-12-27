@@ -824,6 +824,7 @@
     knowIt: 'check',
     hint: 'hint',
     learnKnown: 'new',
+    inSentence: 'sound',
     skipWord: 'later',
     openCards: 'cards',
     cardsShort: 'cards',
@@ -2595,6 +2596,7 @@
           q: tr('askWrite'),
           write: true,
           say: [c.word, c.ipa],
+          sentence: plain(c),
           options: [],
         })),
     };
@@ -2622,7 +2624,9 @@
     const x = items[i],
       done = picked !== null,
       good = done && picked === (x.write ? 'right' : x.right);
-    const play = x.say ? `<div class="hearit">${player(clean(x.say[0]), 'large')}</div>` : '';
+    const play = x.say
+      ? `<div class="hearit">${player(clean(x.say[0]), 'large')}${x.sentence ? `<button class="quiet" data-say="${esc(x.sentence)}">${lab('inSentence')}</button>` : ''}</div>`
+      : '';
     const options = x.options
       .map((o, n) => {
         const cls = !done ? '' : n === x.right ? 'yes' : n === picked ? 'no' : '',
