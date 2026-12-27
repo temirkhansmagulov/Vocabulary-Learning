@@ -434,10 +434,11 @@ const TEXT = {
           ? `in ${n} days`
           : `in ${Math.round(n / 30)} ${one(Math.round(n / 30), 'month', 'months')}`,
     checkHelp: 'How to answer',
-    checkHint: 'Choose “I know it” only if you remember the meaning at once and can use the word in a sentence.',
-    dontKnowIt: "I don't know it",
+    checkHint:
+      "Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you don't need the word, tap “Skip”.",
+    dontKnowIt: "I don't know",
     knowIt: 'I know it',
-    endCheck: 'Finish the check',
+    endCheck: 'Finish',
     speedRound: 'Speed review',
     speedNote: 'Play until you lose all lives',
     rightAnswers: (n) => `Right: ${n}`,
@@ -1193,10 +1194,11 @@ Difficult words: ${r.hard || 'none'}`,
           ? `через ${n} ${ruPlural(n, 'день', 'дня', 'дней')}`
           : `через ${Math.round(n / 30)} мес.`,
     checkHelp: 'Как отвечать',
-    checkHint: 'Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение.',
+    checkHint:
+      'Выбирайте «Знаю», только если сразу вспомнили перевод и можете составить с этим словом предложение. Если слово вам не нужно, нажмите «Пропустить».',
     dontKnowIt: 'Не знаю',
     knowIt: 'Знаю',
-    endCheck: 'Завершить проверку',
+    endCheck: 'Завершить',
     speedRound: 'Повторение на скорость',
     speedNote: 'Играйте, пока не кончатся жизни',
     rightAnswers: (n) => `Верно: ${n}`,

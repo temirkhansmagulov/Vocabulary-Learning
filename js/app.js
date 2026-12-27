@@ -1098,7 +1098,7 @@
   // Quick check: one topic, or CHECK_SIZE words mixed from the learner's goals
   function quick(set) {
     build();
-    const seen = (c) => checked['w:' + c.id];
+    const seen = (c) => checked['w:' + c.id] || begun[c.id]?.z;
     if (set) {
       const all = inSet(set).filter((c) => !P[c.id]),
         mine = all.filter(levelFits);
@@ -1120,7 +1120,7 @@
     put('checked', checked);
     go('today');
   }
-  const toCheck = () => freshAll().filter((c) => !checked['w:' + c.id]).length;
+  const toCheck = () => freshAll().filter((c) => !checked['w:' + c.id] && !begun[c.id]?.z).length;
 
   // The Back button: a few steps in lessons and reviews, one in the other exercises. what: the action
   const STEPS_BACK = 10;
@@ -1189,7 +1189,7 @@
       return `<small>${tr('inDays', n)}</small>`;
     };
     if (it.k === 'check')
-      h = `<div class="notehead">${kind('blue', 'think', tr('quickCheck'))}<button class="quiet infobutton" data-a="checkNote" aria-expanded="${checkNote()}" aria-label="${tr('checkHelp')}">${icon('info')}</button></div>${pic(c)}${en(c)}<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p>${checkNote() ? `<p class="mut small">${tr('checkHint')}</p>` : ''}<div class="end stack"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button><div class="g"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><button class="quiet" data-a="home">${tr('endCheck')}</button></div>`;
+      h = `<div class="notehead">${kind('blue', 'think', tr('quickCheck'))}<button class="quiet infobutton" data-a="checkNote" aria-expanded="${checkNote()}" aria-label="${tr('checkHelp')}">${icon('info')}</button></div>${checkNote() ? `<p class="mut small">${tr('checkHint')}</p>` : ''}${pic(c)}${en(c)}${shown || !checkNote() ? `<p class="ru" ${shown ? '' : 'style="visibility:hidden" aria-hidden="true"'}>${esc(c.russian)}</p>` : ''}<div class="end stack"><button class="quiet" data-a="toggle">${shown ? lab('hideTranslation') : lab('showTranslation')}</button><div class="g"><button class="no" data-a="no">${lab('dontKnowIt')}</button><button class="yes" data-a="yes">${lab('knowIt')}</button></div><div class="row between"><button class="quiet" data-a="skipWord">${lab('skipWord')}</button><button class="quiet" data-a="home">${tr('endCheck')}</button></div></div>`;
     else if (it.k === 'flip')
       h = shown
         ? `${full(c)}<div class="end" style="display:grid;gap:10px"><div class="g grades"><button class="no" data-g="1">${lab('forgot')}${due1(1)}</button><button class="yes" data-g="3">${lab('remembered')}${due1(3)}</button></div></div>`
@@ -1301,6 +1301,14 @@
   }
   // The advice of the quick check: on the first card only, until the learner opens or hides it. The choice holds for every card.
   const checkNote = () => opt.checkNote ?? !done;
+  function nextCheck(id) {
+    checked['w:' + id] = 1; // not asked again in the next check
+    put('checked', checked);
+    q.shift();
+    done++;
+    shown = null;
+    today();
+  }
   // Another new word takes the place of this one in the lesson
   function replaceWord() {
     const { ids, groups, item } = lesson,
@@ -4147,8 +4155,10 @@
     // Neither learned nor known: it only moves to the end of the new words
     skipWord() {
       keep();
-      setBegun(lesson.item.id, { k: 0, z: Date.now() });
-      replaceWord();
+      const { id } = lesson ? lesson.item : q[0];
+      setBegun(id, { k: 0, z: Date.now() });
+      if (lesson) replaceWord();
+      else nextCheck(id);
       hintOnce('skipWord');
     },
     unskip(b) {
@@ -4170,12 +4180,7 @@
     },
     no() {
       keep();
-      checked['w:' + q[0].id] = 1; // not asked again in the next check
-      put('checked', checked);
-      q.shift();
-      done++;
-      shown = null;
-      today();
+      nextCheck(q[0].id);
     },
     yes() {
       keep();
