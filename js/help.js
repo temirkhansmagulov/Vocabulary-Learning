@@ -30,7 +30,7 @@ const HELP = {
         [
           'check',
           'The quick check',
-          "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>A word you marked as known comes up once in your reviews, to make sure you really remember it. If you do, you are done with it. If not, you learn it like the others. In <b>Learning goals</b> you can choose to keep reviewing these words or never see them. Marked a word by mistake? Tap “Learn this word” on its page.</p><p>You can check more words at any time with “What do I already know?” in Learning goals or on a topic page. You can stop whenever you like and your answers are saved.</p>",
+          "<p>Choose “I know it” only if you remember the meaning at once and can use the word in a sentence. If you are not sure, choose “I don't know it”.</p><p>A word you marked as known comes up once in your reviews, to make sure you really remember it. If you do, you are done with it. If not, you learn it like the others. In <b>Learning goals</b> you can choose to keep reviewing these words or never see them. Marked a word by mistake? Tap “Learn this word” on its page.</p><p>You can check more words at any time with “What do I know?” in Learning goals or on a topic page. You can stop whenever you like and your answers are saved.</p>",
         ],
       ],
     ],
