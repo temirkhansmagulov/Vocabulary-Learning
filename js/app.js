@@ -2094,22 +2094,38 @@
       res ? `<u>${w}</u>` : `<span class="gap" role="img" aria-label="${tr('gap')}"></span>`,
     );
     $('pg').innerHTML =
-      `<section><div class="meter" style="color:inherit"><span>${tr('of', i + 1, items.length)}</span>${progressBar(i + (res ? 1 : 0), items.length)}${goBack(test.before, 'verbBack')}${leave}</div><div class="card vtest">${
+      `<section><div class="meter" style="color:inherit"><span>${tr('of', i + 1, items.length)}</span>${progressBar(i + (res ? 1 : 0), items.length)}${goBack(test.before, 'verbBack')}${leave}</div><div class="card vtest">${kind('blue', it.write ? 'write' : 'think', tr(it.write ? 'writeForm' : 'chooseForm'))}<p><b class="base" lang="en">${esc(it.verb)}</b> <span class="mut">${c ? esc(c.russian) : ''}</span></p><p class="sent" lang="en">${gap}</p><p class="mut">${esc(it.translation)}</p>${
+        it.write
+          ? res
+            ? ''
+            : `<form id="vtry" class="end stack"><input id="vans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" class="quiet" data-a="noVerb">${lab('giveUp')}</button></div></form>`
+          : `<div class="end stack"><div class="opts two">${it.options
+              .map((x) => {
+                const cls = !res ? '' : it.accepted.includes(cleanTyped(x)) ? 'yes' : x === res.a ? 'no' : '';
+                return `<button class="${cls}" data-form="${esc(x)}" ${res ? 'disabled' : ''} lang="en">${cls ? icon(cls === 'yes' ? 'check' : 'close') + ' ' : ''}${esc(x)}</button>`;
+              })
+              .join('')}</div>${res ? '' : `<button class="quiet" data-a="noVerb">${lab('giveUp')}</button>`}</div>`
+      }${
+        // The question stays where it is, the explanation comes under it
         res
-          ? `<p class="verdict v${res.ok ? 3 : 1}" role="status"><b>${res.ok ? `${icon('check')} ${tr('right')}` : `${icon('close')} ${tr('wrongPick')}`}</b>${res.ok || !hasLetters(res.a) ? '' : ` <span class="mut">${tr(it.write ? 'youWrote' : 'youChose', esc(res.a))}</span>`}</p><div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div>`
-          : kind('blue', it.write ? 'write' : 'think', tr(it.write ? 'writeForm' : 'chooseForm')) +
-            `<p><b class="base" lang="en">${esc(it.verb)}</b> <span class="mut">${c ? esc(c.russian) : ''}</span></p>`
-      }<div class="heard">${res ? player(say, 'mini') : ''}<p class="sent" lang="en">${gap}</p></div><p class="mut ${res ? 'under' : ''}">${esc(it.translation)}</p>${
-        res
-          ? ''
-          : it.write
-            ? `<form id="vtry" class="end stack"><input id="vans" lang="en" aria-label="${tr('answer')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:21px"><div class="row"><button class="pri">${tr('checkAnswer')}</button><button type="button" class="quiet" data-a="noVerb">${lab('giveUp')}</button></div></form>`
-            : `<div class="end stack"><div class="opts two">${it.options.map((x) => `<button data-form="${esc(x)}" lang="en">${esc(x)}</button>`).join('')}</div><button class="quiet" data-a="noVerb">${lab('giveUp')}</button></div>`
+          ? `<div class="why">${
+              // The colors of the options already say if it was right
+              it.write
+                ? `<p class="verdict v${res.ok ? 3 : 1}" role="status"><b>${res.ok ? `${icon('check')} ${tr('right')}` : `${icon('close')} ${tr('wrongPick')}`}</b>${res.ok || !hasLetters(res.a) ? '' : ` <span class="mut">${tr('youWrote', esc(res.a))}</span>`}</p>`
+                : `<p class="sr" role="status">${tr(res.ok ? 'right' : 'wrongPick')}</p>`
+            }<div class="heard forms">${player(sayForms(v), 'mini')}<p lang="en">${formsLine(v)}</p></div><button class="quiet" data-say="${esc(say)}">${lab('inSentence')}</button></div>`
+          : ''
       }</div></section>`;
     if (res) next(tr('next'));
     else bar();
     scene('verb ' + i + it.verb, $('pg').querySelector('.card'));
     if (it.write && !res) $('vans').focus({ preventScroll: true });
+    if (res) {
+      // On a short screen the explanation would be behind the button
+      const under =
+        $('pg').querySelector('.why').getBoundingClientRect().bottom + 10 - $('bar').getBoundingClientRect().top;
+      if (under > 0) scrollBy(0, under);
+    }
   }
   function answerVerb(typed) {
     const it = test?.items[test.i];

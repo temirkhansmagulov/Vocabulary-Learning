@@ -2346,6 +2346,22 @@ header .icon {
   border: 1.5px solid var(--line);
   margin-top: 12px;
 }
+/* the word is as wide as the gap was, so nothing moves after an answer */
+.vtest .sent u {
+  display: inline-block;
+  min-width: 4em;
+  text-align: center;
+  box-shadow: 0 2px 0 var(--link);
+}
+/* under the question after an answer */
+.why {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.why .verdict {
+  width: 100%;
+}
 /* phrases built from words */
 .slots.long {
   gap: 8px 10px;
