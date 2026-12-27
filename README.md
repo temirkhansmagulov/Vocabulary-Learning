@@ -11,7 +11,7 @@ What the words of the app mean exactly (started, learned, due, study day…): [D
 |---|---|
 | Words, translations, examples, pictures | `data/words.csv` |
 | Irregular verbs: forms and practice sentences | `data/verbs.csv`. `\|` separates two right forms, `/` forms for different persons. `card` is needed only if the word's id differs from the verb |
-| Other ready-made courses: IELTS Academic, Everyday English | `data/ielts/`, `data/everyday/` |
+| Other ready-made courses: IELTS Academic, Everyday English, Work and Study | `data/ielts/`, `data/everyday/`, `data/work/` |
 | Topic names, icons and their order | `data/sets.json` |
 | Levels: descriptions, and which ones learners can choose | `data/levels.json` |
 | Synonyms that get a hint, not a mistake | `data/synonyms.txt` |
@@ -95,7 +95,8 @@ The selection in `data/ielts` is therefore shared under CC BY-SA 4.0.
 
 `data/everyday` is Everyday English: words and phrases for situations. It was written for this app without a word list. `"order": "file"`
 in its `course.json` keeps the order of `words.csv` inside a situation. A new situation should end with something the learner can do,
-such as “I can order food”.
+such as “I can order food”. `data/work` is Work and Study, made in the same way: every phrase is in one section only, and the
+words that other courses have too share their progress.
 
 ### Two meanings of one word
 

@@ -1,0 +1,8 @@
+[
+  {"id": "job", "icon": "key", "name": {"en": "Finding a job", "ru": "Поиск работы"}},
+  {"id": "work", "icon": "briefcase", "name": {"en": "Work", "ru": "На работе"}},
+  {"id": "business", "icon": "banknote", "name": {"en": "Business", "ru": "Бизнес"}},
+  {"id": "tech", "icon": "monitor-smartphone", "name": {"en": "Tech", "ru": "IT и дизайн"}},
+  {"id": "science", "icon": "flask-conical", "name": {"en": "Science and engineering", "ru": "Наука и инженерия"}},
+  {"id": "education", "icon": "graduation-cap", "name": {"en": "Education", "ru": "Образование"}}
+]
