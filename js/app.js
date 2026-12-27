@@ -2488,7 +2488,7 @@
     });
   }
   function questions(mode) {
-    const { spelling, rhymes, hear, silent } = SOUNDS.practice,
+    const { spelling, rhymes, hear, silent, sentences = {} } = SOUNDS.practice,
       twice = groupBy([...RESERVE.values()], (c) => c.word.toLowerCase()),
       single = [...RESERVE.values()].filter(
         (c) =>
@@ -2588,7 +2588,7 @@
       hear: (count) =>
         sample(hear, count).map((a) => {
           const w = one(a);
-          return ask('hear:' + w[0], tr('askHear'), a, w, { say: w });
+          return ask('hear:' + w[0], tr('askHear'), a, w, { say: w, sentence: sentences[w[0]] });
         }),
       write: (count) =>
         sample(bank, count).map((c) => ({

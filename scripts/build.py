@@ -298,6 +298,9 @@ def check_sounds(data, words):
                 errors.append(f"sounds.json, rhymes: {w} rhymes with {word} too")
     for x in practice["hear"]:
         spoken = [w[1] if len(w) > 1 else w[0] for w in x]
+        for w in x:
+            if " " not in w[0] and w[0] not in practice["sentences"]:
+                errors.append(f"sounds.json, sentences: there is no sentence for '{w[0]}'")
         if len(set(spoken)) < len(x):
             errors.append(f"sounds.json, hear: two answers sound the same: {x}")
     return {"alphabet": {**data["alphabet"], "confused": [examples(x, "alphabet") for x in data["alphabet"]["confused"]]},

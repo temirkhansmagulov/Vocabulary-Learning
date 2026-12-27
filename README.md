@@ -132,7 +132,7 @@ Everything is in `data/sounds.json`:
 - `chart`: every sound with a tip, example words and `pairs` of similar words.
 - `pages`: the rule pages. Each rule has a title, a tip and rows of words.
 - `practice`: material for the exercises. `spelling` groups words by how the same letters sound, `rhymes` is a word, the right
-  answer, then wrong ones, `hear` lists similar words, `silent` is a word and its silent letter. Questions about stress and
+  answer, then wrong ones, `hear` lists similar words, `sentences` has a sentence for each of them, `silent` is a word and its silent letter. Questions about stress and
   transcriptions are made from `words.csv`. The build compares transcriptions and stops if an answer would be wrong.
 
 In any word, `"[th]ink"` highlights the letters in brackets, and `"gonna /ˈɡʌnə/"` sets the transcription by hand.
